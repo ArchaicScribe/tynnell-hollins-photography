@@ -238,6 +238,7 @@ const POLAROID_CSS = `
 const FREEFORM_CSS = `
 .freeform-canvas > [data-puck-dropzone]{position:absolute !important;inset:0}
 .freeform-canvas > [data-puck-dropzone] > [data-puck-component]{position:absolute !important;inset:0}
+.freeform-canvas:has([data-freeform-photo]) [data-freeform-text="auto"],.freeform-canvas[data-freeform-backdrop] [data-freeform-text="auto"]{color:#ECE9E0 !important}
 `
 // Detects a YouTube/Vimeo URL and extracts its video ID so it can be rendered
 // as a proper embed iframe; anything else is treated as a direct video file
@@ -2495,7 +2496,7 @@ export const config: Config = {
       defaultProps: { canvasHeight: '65vh', elements: [], ...styleDefaults, ...responsiveDefaults },
       render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div className="freeform-canvas" style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
+          <div className="freeform-canvas" data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
             <Elements />
           </div>
         </Section>
@@ -2521,9 +2522,18 @@ export const config: Config = {
           ],
         },
         align: alignField,
+        textColour: {
+          type: 'select',
+          label: 'Text colour',
+          options: [
+            { label: 'Automatic (light over a photo)', value: 'auto' },
+            { label: 'Light', value: 'light' },
+            { label: 'Theme colours', value: 'theme' },
+          ],
+        },
       },
-      defaultProps: { text: 'Tell your story here.', variant: 'body', align: 'left', x: 8, y: 8, width: 40, height: 20, rotate: 0 },
-      render: ({ text, variant, align, x, y, width, height, rotate, pageHeading }: any) => {
+      defaultProps: { text: 'Tell your story here.', variant: 'body', align: 'left', textColour: 'auto', x: 8, y: 8, width: 40, height: 20, rotate: 0 },
+      render: ({ text, variant, align, textColour, x, y, width, height, rotate, pageHeading }: any) => {
         // pageHeading is set per request (markPageHeading), never saved: this text is the
         // page's main heading.
         const Tag = pageHeading ? 'h1' : 'p'
@@ -2539,7 +2549,9 @@ export const config: Config = {
               : { color: C.body, fontSize: '1.05rem', lineHeight: 1.6, fontFamily: BODY_FONT }
         return (
           <div style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, textAlign: align, overflow: 'auto' }}>
-            <Tag style={{ ...style, whiteSpace: 'pre-wrap', margin: 0 }}>{text}</Tag>
+            {/* Saved text from before the control has no value, which counts as automatic:
+                FREEFORM_CSS turns it light when it sits on a photo. */}
+            <Tag data-freeform-text={textColour || 'auto'} style={{ ...style, ...(textColour === 'light' && { color: HERO_TEXT }), whiteSpace: 'pre-wrap', margin: 0 }}>{text}</Tag>
           </div>
         )
       },
@@ -2611,6 +2623,8 @@ export const config: Config = {
         ]
         return (
           <Wrapper
+            // A photo covering (nearly) the whole canvas: words over it need to be light.
+            {...(url && width >= 90 && height >= 90 ? { 'data-freeform-photo': '' } : {})}
             {...(anchorHref ? { href: anchorHref } : {})}
             style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, display: 'block' }}
           >
