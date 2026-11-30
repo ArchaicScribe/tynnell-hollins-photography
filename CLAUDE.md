@@ -15,7 +15,7 @@
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 16.x (pinned to an exact version in package.json, currently 16.3.1), App Router, TypeScript |
+| Framework | Next.js 16.x (pinned to an exact version in package.json, currently 16.4.6), App Router, TypeScript |
 | CMS | Payload v3 (embedded in Next.js at `/app/(payload)`) |
 | Database | Neon serverless PostgreSQL (Postgres 17, AWS US East 1) |
 | Media | Cloudflare R2 via `@payloadcms/storage-s3` |
