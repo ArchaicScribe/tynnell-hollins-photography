@@ -83,7 +83,9 @@
   --theme-elevation-200:  #2c2c2c;
   --theme-elevation-250:  #303030;
   --theme-elevation-500:  #232323;
-  --theme-elevation-800:  #383838;
+  /* The text end of the scale: Payload fills its main buttons with this and
+     writes field labels in it, so it has to be light on this dark theme. */
+  --theme-elevation-800:  #D6D1CE;
   --theme-elevation-1000: #424242;
 
   /* Text */
