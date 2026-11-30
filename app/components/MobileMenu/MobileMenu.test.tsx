@@ -268,3 +268,26 @@ describe('MobileMenu.module.css, reference layout', () => {
     expect(wideBody('.workHeading')).toMatch(/clip:\s*rect\(0, 0, 0, 0\)|clip-path:\s*inset\(50%\)/)
   })
 })
+
+// The pill's olive text on the bone ground measured about 4.2:1, under the 4.5:1 that small
+// text needs. Checked with the live palette: olive #6F6950 on bone #E4E2D8.
+describe('MobileMenu "Work with me" pill contrast', () => {
+  const css = readFileSync(path.resolve(__dirname, 'MobileMenu.module.css'), 'utf8').replace(/\r/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  const luminance = (c: number[]) => {
+    const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+
+  it('darkens the olive text enough to read on the bone pill', () => {
+    const body = css.match(/\n\.workBtn\s*\{([^}]*)\}/)?.[1] ?? ''
+    const colour = body.match(/(?:^|;)\s*color:\s*([^;]+);/)?.[1] ?? ''
+    expect(colour).toContain('--color-nav-bg')
+    // Share of olive left after mixing with black; 100 when it is used as it is.
+    const share = Number(colour.match(/(\d+)%,\s*#000/)?.[1] ?? 100) / 100
+    const text = rgb('#6F6950').map((v) => v * share)
+    const ratio = (luminance(rgb('#E4E2D8')) + 0.05) / (luminance(text) + 0.05)
+
+    expect(ratio).toBeGreaterThanOrEqual(4.5)
+  })
+})

@@ -46,3 +46,20 @@ describe('headings that are not section headings keep their own, smaller size', 
     expect(sectionHeading(card, 'h3')).not.toContain(SECTION)
   })
 })
+
+// The public stylesheet makes headings light, but the editor canvas does not load it, so a
+// heading with no weight of its own drew bold there. The inline style carries the weight.
+describe('section headings keep their light weight in the editor too', () => {
+  it.each(cases)('%s: weight from the heading variable, 400 unless set', (name, props) => {
+    expect(sectionHeading(html(name, props))).toContain('font-weight:var(--heading-weight, 400)')
+  })
+})
+
+describe('Split Image + Text with a blank heading', () => {
+  it.each(['split', 'stacked', 'overlay'])('%s: draws no empty h2', (layout) => {
+    const markup = html('SplitImageText', { heading: '  ', body: 'Some words', layout, imageUrl: '/a.jpg' })
+
+    expect(markup).toContain('Some words')
+    expect(markup).not.toContain('<h2')
+  })
+})

@@ -69,7 +69,9 @@ export default function Navbar({
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
   const brand = splitBrand(siteTitle)
-  const allMenuLinks = [...menuLinks, ...builderLinks]
+  // A builder page can replace a fixed page at the same address; that address is listed once,
+  // under the fixed menu label.
+  const allMenuLinks = [...menuLinks, ...builderLinks.filter((link) => !menuLinks.some((fixed) => fixed.href === link.href))]
 
   const renderLink = (link: NavLink) => (
     <li key={link.href}>
