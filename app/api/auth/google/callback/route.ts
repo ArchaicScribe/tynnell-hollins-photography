@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { SignJWT } from 'jose'
+import { SESSION_SECONDS } from '@/app/lib/session'
 
 export const runtime = 'nodejs'
 
@@ -9,9 +10,6 @@ export const runtime = 'nodejs'
 // site (the same people who can sign in with a password), matched on the
 // email Google has verified. Their role still decides what they can do. There
 // is deliberately no separate list of emails to keep in step.
-
-// Payload v3 default token expiration is 7200 seconds (2 hours)
-const TOKEN_EXPIRATION_SECONDS = 7200
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl
@@ -89,7 +87,7 @@ export async function GET(request: NextRequest) {
     // access: { update: () => false } restriction, mirroring addSessionToUser internally.
     const sid = crypto.randomUUID()
     const now = new Date()
-    const expiresAt = new Date(now.getTime() + TOKEN_EXPIRATION_SECONDS * 1000)
+    const expiresAt = new Date(now.getTime() + SESSION_SECONDS * 1000)
 
     type SessionEntry = { id: string; createdAt: Date; expiresAt: Date }
     const userAny = user as unknown as { sessions?: SessionEntry[] }
@@ -111,7 +109,7 @@ export async function GET(request: NextRequest) {
     // Using process.env.PAYLOAD_SECRET directly would produce a mismatched signature.
     const secretKey = new TextEncoder().encode(payload.secret)
     const issuedAt = Math.floor(Date.now() / 1000)
-    const exp = issuedAt + TOKEN_EXPIRATION_SECONDS
+    const exp = issuedAt + SESSION_SECONDS
 
     const token = await new SignJWT({
       id: user.id,
@@ -129,7 +127,7 @@ export async function GET(request: NextRequest) {
     response.cookies.set('payload-token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      maxAge: TOKEN_EXPIRATION_SECONDS,
+      maxAge: SESSION_SECONDS,
       path: '/',
       sameSite: 'lax',
     })
