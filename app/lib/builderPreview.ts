@@ -1,6 +1,7 @@
 import { draftMode } from 'next/headers'
 import type { Data } from '@measured/puck'
 import { markNavHero } from '@/app/lib/navHero'
+import { hidePlaceholders } from '@/app/builder/hidePlaceholders'
 
 // TYN-343: "View Page" in the Page Builder only ever showed the live,
 // published version - there was no way to see draft/unpublished edits in
@@ -23,10 +24,12 @@ export async function isPreviewMode(): Promise<boolean> {
 const EMPTY: Data = { content: [], root: {} }
 
 // The Puck document a builder page should render for this request. Visitors
-// always get `content`, the published version. In Draft Mode the page's
-// unpublished `draftContent` wins when there is one, so Preview shows the
-// edits that are not live yet.
-export async function pageRenderData(page: { content?: unknown; draftContent?: unknown }): Promise<Data> {
-  const doc = (await isPreviewMode()) ? (page.draftContent ?? page.content) : page.content
-  return markNavHero((doc as Data | null | undefined) ?? EMPTY)
+// always get `content`, the published version, with any "[Placeholder]" words
+// treated as blank (the launch guard, hidePlaceholders). In Draft Mode the
+// page's unpublished `draftContent` wins when there is one and nothing is
+// hidden, so Preview shows the edits that are not live yet.
+export async function pageRenderData(page: { title?: string | null; content?: unknown; draftContent?: unknown }): Promise<Data> {
+  const preview = await isPreviewMode()
+  const doc = ((preview ? (page.draftContent ?? page.content) : page.content) as Data | null | undefined) ?? EMPTY
+  return markNavHero(preview ? doc : hidePlaceholders(doc, page.title))
 }
