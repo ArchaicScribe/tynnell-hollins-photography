@@ -87,7 +87,8 @@ export async function POST(request: Request) {
   const loginUrl = `${process.env.APP_URL ?? 'https://tynnellhollinsphotography.com'}/admin/login`
 
   try {
-    await resend.emails.send({
+    // Resend reports a refusal in its answer instead of throwing.
+    const { error } = await resend.emails.send({
       from: EMAIL_FROM,
       to: email,
       subject: 'Your Tynnell Hollins Photography dashboard invite',
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
         loginUrl,
       }),
     })
+    if (error) throw error
   } catch (err) {
     payload.logger.error({ msg: 'Invited user created but invite email failed to send', err })
     return NextResponse.json(

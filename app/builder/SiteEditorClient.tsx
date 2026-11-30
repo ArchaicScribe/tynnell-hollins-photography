@@ -5,6 +5,7 @@ import { ImagePickerField } from './ImagePickerField'
 import { DesignSections, useDesignPreviewSync } from './DesignPanelShared'
 import { getTemplateContent } from './templates'
 import type { SiteTheme } from '@/app/lib/siteTheme'
+import { saveRequest, publishAllPages } from './saveRequest'
 
 // System font stack matches Pixieset's clean UI look
 const ui = "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
@@ -646,12 +647,13 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
   const publishDesign = async () => {
     setDesignSaving(true)
     try {
-      const res = await fetch('/api/design/save', {
+      const problem = await saveRequest('/api/design/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(theme),
       })
-      if (res.ok) setDesignSaved(true)
+      if (problem) alert(problem)
+      else setDesignSaved(true)
     } finally {
       setDesignSaving(false)
     }
@@ -696,16 +698,18 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
 
   const deletePage = async (id: string | number) => {
     if (!confirm('Delete this page? This cannot be undone.')) return
-    await fetch(`/api/pages/${id}`, { method: 'DELETE', credentials: 'include' })
+    const problem = await saveRequest(`/api/pages/${id}`, { method: 'DELETE' })
+    if (problem) alert(problem)
     reload()
   }
 
   const toggleNav = async (id: string | number, current: boolean) => {
-    await fetch(`/api/pages/${id}`, {
-      method: 'PATCH', credentials: 'include',
+    const problem = await saveRequest(`/api/pages/${id}`, {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ showInNav: !current }),
     })
+    if (problem) alert(problem)
     reload()
   }
 
@@ -730,26 +734,12 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
 
   // Publish puts every page's latest saved version live: unpublished pages
   // get published, and any saved draft (`draftContent`, see
-  // collections/Pages.ts) is copied into the live `content`. Reads fresh docs
-  // rather than `pages`, which is mapped without the draft field.
+  // collections/Pages.ts) is copied into the live `content`.
   const publishAll = async () => {
     setPublishing(true)
     try {
-      const res = await fetch('/api/pages?limit=100&depth=0', { credentials: 'include' })
-      const { docs = [] } = (await res.json()) as { docs?: (SitePage & { draftContent?: unknown })[] }
-      await Promise.all(
-        docs.filter(p => !p.published || p.draftContent != null).map(p =>
-          fetch(`/api/pages/${p.id}`, {
-            method: 'PATCH', credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(
-              p.draftContent != null
-                ? { published: true, content: p.draftContent, draftContent: null }
-                : { published: true },
-            ),
-          })
-        )
-      )
+      const problem = await publishAllPages()
+      if (problem) alert(problem)
     } finally {
       reload()
       setPublishing(false)

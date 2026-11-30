@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { saveRequest } from './saveRequest'
 
 // Up/down reorder controls for the builder page list (TYN-225).
 export function ReorderButtons({ id, isFirst, isLast }: { id: number | string; isFirst: boolean; isLast: boolean }) {
@@ -11,12 +12,12 @@ export function ReorderButtons({ id, isFirst, isLast }: { id: number | string; i
   const move = async (direction: 'up' | 'down') => {
     setBusy(true)
     try {
-      await fetch('/api/builder/reorder', {
+      const problem = await saveRequest('/api/builder/reorder', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ id, direction }),
       })
+      if (problem) window.alert(problem)
       router.refresh()
     } finally {
       setBusy(false)

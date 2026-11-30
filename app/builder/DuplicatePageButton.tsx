@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { saveRequest } from './saveRequest'
 
 // Duplicate a builder page (TYN-224). Creates an unpublished copy, then
 // refreshes the list so it appears.
@@ -12,12 +13,12 @@ export function DuplicatePageButton({ id }: { id: number | string }) {
   const duplicate = async () => {
     setBusy(true)
     try {
-      await fetch('/api/builder/duplicate', {
+      const problem = await saveRequest('/api/builder/duplicate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ id }),
       })
+      if (problem) window.alert(problem)
       router.refresh()
     } finally {
       setBusy(false)

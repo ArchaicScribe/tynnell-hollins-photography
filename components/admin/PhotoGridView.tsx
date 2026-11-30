@@ -390,7 +390,15 @@ export function PhotoGridView() {
       if (res.ok) {
         setPhotos(prev => prev.filter(p => p.id !== id))
         setTotal(n => n - 1)
+      } else {
+        // Payload says why, for example which galleries still use the photo.
+        const body = (await res.json().catch(() => null)) as { errors?: { message?: string }[] } | null
+        setToggleError(body?.errors?.[0]?.message ?? "Couldn't delete - please try again.")
+        setTimeout(() => setToggleError(''), 10000)
       }
+    } catch {
+      setToggleError("Couldn't delete - check your connection and try again.")
+      setTimeout(() => setToggleError(''), 10000)
     } finally {
       setDeletingIds(prev => { const next = new Set(prev); next.delete(id); return next })
       setConfirmDeleteId(null)

@@ -1,0 +1,42 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const send = vi.fn()
+const create = vi.fn()
+vi.mock('resend', () => ({ Resend: class { emails = { send } } }))
+vi.mock('@payload-config', () => ({ default: {} }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
+vi.mock('payload', () => ({
+  getPayload: async () => ({
+    auth: async () => ({ user: { id: 1, role: 'admin' } }),
+    find: async () => ({ docs: [] }),
+    create,
+    logger: { error: vi.fn() },
+  }),
+  ValidationError: class extends Error {},
+}))
+
+const { POST } = await import('./route')
+const invite = () => POST(new Request('https://example.test/api/admin/invite-user', { method: 'POST', body: JSON.stringify({ name: 'Sam', email: 'sam@example.com' }) }))
+
+beforeEach(() => {
+  send.mockReset()
+  create.mockReset().mockResolvedValue({ id: 2 })
+})
+
+describe('POST /api/admin/invite-user', () => {
+  it('succeeds when the invite email was accepted', async () => {
+    send.mockResolvedValue({ data: { id: 'x' }, error: null })
+
+    expect((await invite()).status).toBe(200)
+  })
+
+  // The mail service answers a refusal with an error value, not an exception.
+  it('does not report success when the mail service refused the invite email', async () => {
+    send.mockResolvedValue({ data: null, error: { message: 'domain not verified' } })
+
+    const res = await invite()
+
+    expect(res.status).toBe(502)
+    expect((await res.json()).error).toMatch(/invite email failed/i)
+  })
+})
