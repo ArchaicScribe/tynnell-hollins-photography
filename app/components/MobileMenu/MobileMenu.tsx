@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { menuLinks, type NavLink } from '@/app/constants/nav'
@@ -22,7 +22,6 @@ export default function MobileMenu({ isOpen, onClose, links = menuLinks, cards =
   const menuRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const pathname = usePathname()
-  const [expandedItem, setExpandedItem] = useState<string | null>(null)
   // Cleaned again here, not just on save, so a bad row already in the
   // database can never become a link on the site.
   const workCards = cleanMenuCards(cards)
@@ -36,7 +35,6 @@ export default function MobileMenu({ isOpen, onClose, links = menuLinks, cards =
       if (focusable?.length) focusable[0].focus()
     } else {
       previousFocusRef.current?.focus()
-      setExpandedItem(null)
     }
   }, [isOpen])
 
@@ -87,51 +85,16 @@ export default function MobileMenu({ isOpen, onClose, links = menuLinks, cards =
           <ul className={styles.links}>
             {links.map((link, i) => (
               <li key={link.href} className={styles.item}>
-                {link.children ? (
-                  <>
-                    <button
-                      className={`${styles.link} ${styles.expandBtn}`}
-                      onClick={() => setExpandedItem(expandedItem === link.href ? null : link.href)}
-                      aria-expanded={expandedItem === link.href}
-                      tabIndex={isOpen ? 0 : -1}
-                    >
-                      <span className={styles.num} aria-hidden="true">{pageNumber(i)}</span>
-                      {link.label}
-                      <span
-                        className={`${styles.chevron} ${expandedItem === link.href ? styles.chevronOpen : ''}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                    {expandedItem === link.href && (
-                      <ul className={styles.subLinks}>
-                        {link.children.map(child => (
-                          <li key={child.href}>
-                            <Link
-                              href={child.href}
-                              className={styles.subLink}
-                              onClick={onClose}
-                              tabIndex={isOpen ? 0 : -1}
-                              aria-current={pathname === child.href ? 'page' : undefined}
-                            >
-                              {child.label}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </>
-                ) : (
-                  <Link
-                    href={link.href}
-                    className={styles.link}
-                    onClick={onClose}
-                    tabIndex={isOpen ? 0 : -1}
-                    aria-current={pathname === link.href ? 'page' : undefined}
-                  >
-                    <span className={styles.num} aria-hidden="true">{pageNumber(i)}</span>
-                    {link.label}
-                  </Link>
-                )}
+                <Link
+                  href={link.href}
+                  className={styles.link}
+                  onClick={onClose}
+                  tabIndex={isOpen ? 0 : -1}
+                  aria-current={pathname === link.href ? 'page' : undefined}
+                >
+                  <span className={styles.num} aria-hidden="true">{pageNumber(i)}</span>
+                  {link.label}
+                </Link>
               </li>
             ))}
           </ul>

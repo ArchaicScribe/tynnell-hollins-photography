@@ -275,3 +275,9 @@ section[style*="--band-edge:var(--color-ground"] + section[style*="--band-edge:v
 section[style*="--band-edge:var(--color-btn-bg"] + section[style*="--band-edge:var(--color-btn-bg"]::before {
   display: none;
 }
+
+/* The last band on a page sits on the footer, which takes the navbar colour (adjustable apart
+   from the button colour the bands use). Its bottom fade ends in the footer's colour. */
+section[style*="--band-cream"]:last-child::after {
+  background: linear-gradient(to top, var(--color-nav-bg, var(--color-btn-bg)), transparent);
+}

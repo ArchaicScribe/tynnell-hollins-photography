@@ -5,6 +5,8 @@
  * Import these instead of hardcoding the address in components or routes.
  */
 
+export const BUSINESS_NAME = 'Tynnell Hollins Photography'
+
 export const CONTACT_EMAIL = 'hello@tynnellhollinsphotography.com'
 
 export const EMAIL_FROM = `Tynnell Hollins Photography <${CONTACT_EMAIL}>`

@@ -80,9 +80,18 @@
    rows and the brand step aside), as the reference does. visibility keeps the space, so
    nothing shifts. On wide screens the bar is also see-through (in the min-width block
    below), so the photo columns run to the top of the screen. */
+/* On closing, the links and brand come back after the menu has mostly faded: removing
+   "hidden" at once popped them up over the fading overlay. Opening hides them at once. */
+.row,
+.brand {
+  transition: opacity var(--motion-fast) var(--ease) 0.4s, visibility 0s linear 0.4s;
+}
+
 .menuOpen .row,
 .menuOpen .brand {
   visibility: hidden;
+  opacity: 0;
+  transition: none;
 }
 
 /* ── Brand ───────────────────────────────────────────────── */

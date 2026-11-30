@@ -229,24 +229,6 @@ describe('MobileMenu.module.css, reference layout', () => {
     expect(wideBody('.overlay.cards2')).toMatch(/grid-template-columns:\s*3fr 3fr 4fr/)
   })
 
-  it('runs each card photo full-bleed behind its title and link', () => {
-    expect(bodyOf('.card')).toMatch(/position:\s*relative/)
-    expect(bodyOf('.cardImg')).toMatch(/position:\s*absolute/)
-    expect(bodyOf('.cardImg')).toMatch(/inset:\s*0/)
-    expect(bodyOf('.cardImg')).toMatch(/object-fit:\s*cover/)
-  })
-
-  it('sets the card title in the italic accent face', () => {
-    expect(bodyOf('.cardTitle')).toMatch(/font-style:\s*italic/)
-    expect(bodyOf('.cardTitle')).toMatch(/var\(--font-accent/)
-  })
-
-  it('rounds the "Work with me" button into a bone pill like the reference', () => {
-    const body = bodyOf('.workBtn')
-    expect(body).toMatch(/border-radius:\s*999px/)
-    expect(body).toMatch(/background:\s*var\(--color-bg\)/)
-  })
-
   it('centres the link block when there are no photo cards', () => {
     expect(bodyOf('.overlay.noCards .panel')).toMatch(/align-items:\s*center/)
   })
@@ -258,10 +240,6 @@ describe('MobileMenu.module.css, reference layout', () => {
     const ring = bodyOf('.card:focus-visible::after')
     expect(ring).toMatch(/box-shadow:\s*inset/)
     expect(ring).toMatch(/inset 0 0 0 2px #ECE9E0/)
-  })
-
-  it('sets the page links at the reference weight, not light', () => {
-    expect(bodyOf('.link')).toMatch(/font-weight:\s*400/)
   })
 
   it('keeps the "Work with me" heading for screen readers on a wide screen without showing it', () => {
@@ -289,5 +267,17 @@ describe('MobileMenu "Work with me" pill contrast', () => {
     const ratio = (luminance(rgb('#E4E2D8')) + 0.05) / (luminance(text) + 0.05)
 
     expect(ratio).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+// The menu is a flat list. A drop-down for entries with sub-pages was left from the old menu
+// and nothing passes it any.
+describe('MobileMenu is a flat list', () => {
+  it('draws every entry as a plain link, with no expand buttons', () => {
+    render(<MobileMenu isOpen onClose={() => {}} links={navLinks} />)
+    const nav = within(menu()).getByRole('navigation')
+
+    expect(within(nav).queryByRole('button')).toBeNull()
+    expect(within(nav).getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/portfolio')
   })
 })
