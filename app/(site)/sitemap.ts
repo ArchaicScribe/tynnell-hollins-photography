@@ -2,10 +2,11 @@ import type { MetadataRoute } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isGalleryPubliclyVisible } from '@/app/lib/galleryVisibility'
+import { CANONICAL_URL } from '@/app/lib/constants'
 
 export const revalidate = 3600
 
-const BASE_URL = 'https://tynnellhollinsphotography.com'
+const BASE_URL = CANONICAL_URL
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const payload = await getPayload({ config })
@@ -110,11 +111,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const builderPageEntries: MetadataRoute.Sitemap = builderPages
     .filter((p): p is typeof p & { slug: string } => typeof p.slug === 'string' && p.slug.length > 0)
     .map(p => ({
-      url: `${BASE_URL}/${p.slug}`,
+      // The home page and promoted pages are listed at the address they render at.
+      url: p.isHomepage ? BASE_URL : `${BASE_URL}/${p.promotedRoute || p.slug}`,
       lastModified: new Date(p.updatedAt),
       changeFrequency: 'monthly' as const,
       priority: 0.5,
     }))
 
-  return [...staticPages, ...galleryPages, ...postPages, ...builderPageEntries]
+  // One entry per address; the first (the fixed list) wins.
+  const seen = new Map<string, MetadataRoute.Sitemap[number]>()
+  for (const entry of [...staticPages, ...galleryPages, ...postPages, ...builderPageEntries]) {
+    if (!seen.has(entry.url)) seen.set(entry.url, entry)
+  }
+  return [...seen.values()]
 }

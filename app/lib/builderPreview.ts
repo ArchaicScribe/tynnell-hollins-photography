@@ -2,6 +2,7 @@ import { draftMode } from 'next/headers'
 import type { Data } from '@measured/puck'
 import { markNavHero } from '@/app/lib/navHero'
 import { hidePlaceholders } from '@/app/builder/hidePlaceholders'
+import { markPageHeading } from '@/app/lib/pageHeading'
 
 // TYN-343: "View Page" in the Page Builder only ever showed the live,
 // published version - there was no way to see draft/unpublished edits in
@@ -31,5 +32,5 @@ const EMPTY: Data = { content: [], root: {} }
 export async function pageRenderData(page: { title?: string | null; content?: unknown; draftContent?: unknown }): Promise<Data> {
   const preview = await isPreviewMode()
   const doc = ((preview ? (page.draftContent ?? page.content) : page.content) as Data | null | undefined) ?? EMPTY
-  return markNavHero(preview ? doc : hidePlaceholders(doc, page.title))
+  return markPageHeading(markNavHero(preview ? doc : hidePlaceholders(doc, page.title)))
 }

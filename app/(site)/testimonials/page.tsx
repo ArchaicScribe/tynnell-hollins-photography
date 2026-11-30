@@ -10,6 +10,7 @@ import TestimonialsList from './_components/TestimonialsList'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import styles from './page.module.css'
 import type { Photo } from '@/payload-types'
+import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
 export const revalidate = 120
 
@@ -31,10 +32,10 @@ const getPromotedPage = cache(async () => {
 
 export async function generateMetadata(): Promise<Metadata> {
   const promoted = await getPromotedPage()
-  if (promoted) return { title: promoted.title }
+  if (promoted) return { title: promoted.title, description: PAGE_DESCRIPTIONS.testimonials }
   return {
     title: 'Client Words',
-    description: 'Kind words from couples, families, and portrait clients who have worked with Tynnell Hollins Photography.',
+    description: PAGE_DESCRIPTIONS.testimonials,
   }
 }
 
@@ -58,7 +59,7 @@ export default async function TestimonialsPage() {
       itemReviewed: {
         '@type': 'LocalBusiness',
         name: 'Tynnell Hollins Photography',
-        url: 'https://tynnellhollinsphotography.com',
+        url: 'https://www.tynnellhollinsphotography.com',
       },
     })),
   } : null
