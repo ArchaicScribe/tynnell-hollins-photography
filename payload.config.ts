@@ -24,12 +24,15 @@ import { EmailTemplates } from './globals/EmailTemplates'
 import { Pages } from './collections/Pages'
 import { Projects } from './collections/Projects'
 import { FavoriteLists } from './collections/FavoriteLists'
+import { sendPayloadEmail } from './app/lib/payloadEmail'
+import { CONTACT_EMAIL } from './app/lib/constants'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 const FROM_NAME = 'Tynnell Hollins Photography'
-const FROM_ADDRESS = process.env.CONTACT_TO_EMAIL ?? 'Hello@TynnellHollinsPhotography.com'
+// Must be on the domain Resend has verified, so not the studio inbox setting.
+const FROM_ADDRESS = CONTACT_EMAIL
 
 export default buildConfig({
   email: ({ payload }) => {
@@ -38,36 +41,7 @@ export default buildConfig({
       name: 'resend',
       defaultFromName: FROM_NAME,
       defaultFromAddress: FROM_ADDRESS,
-      sendEmail: async (message) => {
-        type Addr = string | { name?: string; address?: string }
-        const rawTo = message.to as Addr | Addr[]
-        const to: string | string[] = Array.isArray(rawTo)
-          ? (rawTo as Addr[]).map((t) => (typeof t === 'string' ? t : (t.address ?? ''))).filter(Boolean)
-          : typeof rawTo === 'string'
-          ? rawTo
-          : (rawTo as { address?: string })?.address ?? ''
-
-        const rawFrom = message.from as Addr | undefined
-        const fromStr =
-          !rawFrom
-            ? `${FROM_NAME} <${FROM_ADDRESS}>`
-            : typeof rawFrom === 'string'
-            ? rawFrom
-            : rawFrom.address
-            ? `${rawFrom.name ?? FROM_NAME} <${rawFrom.address}>`
-            : `${FROM_NAME} <${FROM_ADDRESS}>`
-
-        try {
-          await resend.emails.send({
-            from: fromStr,
-            to,
-            subject: message.subject ?? '(no subject)',
-            html: (message.html as string) ?? (message.text as string) ?? '',
-          })
-        } catch (err) {
-          payload.logger.error({ msg: 'Resend email send failed', err })
-        }
-      },
+      sendEmail: (message) => sendPayloadEmail(resend, message, payload.logger),
     }
   },
   admin: {

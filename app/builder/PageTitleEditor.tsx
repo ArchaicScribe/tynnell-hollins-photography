@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { saveRequest } from './saveRequest'
 
 // Inline page-title rename for the builder list (TYN-223). Renames the display
 // title only; the slug (and published URL) stays put.
@@ -24,12 +25,16 @@ export function PageTitleEditor({ id, title }: { id: number | string; title: str
     }
     setSaving(true)
     try {
-      await fetch('/api/builder/rename', {
+      const problem = await saveRequest('/api/builder/rename', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ id, title: name }),
       })
+      // On failure the box stays open with the typed name, ready to retry.
+      if (problem) {
+        window.alert(problem)
+        return
+      }
       router.refresh()
       setEditing(false)
     } finally {

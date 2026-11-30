@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { saveRequest } from './saveRequest'
 
 // Delete a builder page with an inline confirm (TYN-219).
 export function DeletePageButton({ id }: { id: number | string }) {
@@ -12,12 +13,12 @@ export function DeletePageButton({ id }: { id: number | string }) {
   const del = async () => {
     setDeleting(true)
     try {
-      await fetch('/api/builder/delete', {
+      const problem = await saveRequest('/api/builder/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ id }),
       })
+      if (problem) window.alert(problem)
       router.refresh()
     } finally {
       setDeleting(false)
