@@ -21,6 +21,12 @@ describe('scripts/migrate-db.mjs', () => {
     expect(ends.length).toBe(blocks.length)
   })
 
+  // This runs on every build. It used to switch "must change password" back on for one
+  // account each time, undoing the change the person had already made.
+  it('never switches the forced password change back on', () => {
+    expect(source).not.toMatch(/UPDATE "users" SET "must_change_password"/)
+  })
+
   // TYN-352: the navbar colours are deliberately empty until chosen (empty
   // means "follow the button colours"), so unlike the other palette columns
   // they get no default and no backfill. A backfill would overwrite the
