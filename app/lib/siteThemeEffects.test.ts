@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import path from 'path'
 import { DEFAULT_THEME, themeToCssVarMap, type SiteTheme } from './siteTheme'
+// Loaded here, not inside the test: the first load is slow enough on a busy machine to use
+// up a test's time limit.
+import { Photos } from '@/collections/Photos'
 
 // Scroll jank on the About page was measured on 2026-11-19: with the photo muting
 // filter (saturate) and the full-screen paper grain layer switched off, slow
@@ -39,8 +42,7 @@ describe('photo filter', () => {
     expect(body).not.toContain('saturate(')
   })
 
-  it('skips the baked renditions, so they are not muted twice', async () => {
-    const { Photos } = await import('@/collections/Photos')
+  it('skips the baked renditions, so they are not muted twice', () => {
     const sizes = (Photos.upload as { imageSizes: { name: string; width: number; height: number }[] }).imageSizes
     const selector = photoRule()?.[1] ?? ''
 
