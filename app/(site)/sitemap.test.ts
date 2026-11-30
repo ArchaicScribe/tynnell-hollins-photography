@@ -50,8 +50,38 @@ describe('sitemap', () => {
     const galleryUrls = urls.filter(u => u.includes('/portfolio/'))
 
     expect(galleryUrls).toEqual([
-      'https://tynnellhollinsphotography.com/portfolio/public-wedding',
-      'https://tynnellhollinsphotography.com/portfolio/legacy-no-flag',
+      'https://www.tynnellhollinsphotography.com/portfolio/public-wedding',
+      'https://www.tynnellhollinsphotography.com/portfolio/legacy-no-flag',
     ])
+  })
+})
+
+// The home page and "My work" are builder pages that render at "/" and "/portfolio". Listing
+// them under their own page addresses as well put duplicates in search results.
+describe('sitemap builder pages', () => {
+  const pages = [
+    { slug: 'home-builder', isHomepage: true, updatedAt: UPDATED },
+    { slug: 'portfolio-builder', promotedRoute: 'portfolio', updatedAt: UPDATED },
+    { slug: 'about', promotedRoute: 'about', updatedAt: UPDATED },
+    { slug: 'portraits', updatedAt: UPDATED },
+  ]
+  const urls = async () => {
+    findMock.mockImplementation(async ({ collection }: { collection: string }) => ({ docs: collection === 'pages' ? pages : [] }))
+    return (await sitemap()).map(entry => entry.url)
+  }
+
+  it('lists every address once', async () => {
+    const list = await urls()
+    expect(list).toHaveLength(new Set(list).size)
+  })
+
+  it('never lists the home or promoted pages under their builder addresses', async () => {
+    const list = await urls()
+    expect(list.filter(u => /home-builder|portfolio-builder/.test(u))).toEqual([])
+    expect(list).toContain('https://www.tynnellhollinsphotography.com/portraits')
+  })
+
+  it('uses the www address the site answers on', async () => {
+    expect((await urls()).every(u => u.startsWith('https://www.tynnellhollinsphotography.com'))).toBe(true)
   })
 })

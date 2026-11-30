@@ -9,6 +9,7 @@ import JsonLd from '@/app/components/JsonLd/JsonLd'
 import ServicesGrid from './_components/ServicesGrid'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import styles from './page.module.css'
+import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
 // Service packages/pricing rarely change - revalidate every 2 minutes
 export const revalidate = 120
@@ -31,10 +32,10 @@ const getPromotedPage = cache(async () => {
 
 export async function generateMetadata(): Promise<Metadata> {
   const promoted = await getPromotedPage()
-  if (promoted) return { title: promoted.title }
+  if (promoted) return { title: promoted.title, description: PAGE_DESCRIPTIONS.services }
   return {
     title: 'Services',
-    description: "Photography packages for weddings, portraits, families, couples, and brands. View pricing and what's included.",
+    description: PAGE_DESCRIPTIONS.services,
   }
 }
 
@@ -54,11 +55,11 @@ export default async function ServicesPage() {
       '@type': 'Service',
       name: s.title,
       description: s.description ?? undefined,
-      url: 'https://tynnellhollinsphotography.com/services',
+      url: 'https://www.tynnellhollinsphotography.com/services',
       provider: {
         '@type': 'LocalBusiness',
         name: 'Tynnell Hollins Photography',
-        url: 'https://tynnellhollinsphotography.com',
+        url: 'https://www.tynnellhollinsphotography.com',
       },
       ...(s.price ? {
         offers: {

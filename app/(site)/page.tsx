@@ -68,7 +68,7 @@ function buildLocalBusinessSchema(site: { title: string; email: string; instagra
     name: site.title,
     description:
       'Tynnell Hollins is a wedding and portrait photographer capturing authentic moments for couples and families.',
-    url: 'https://tynnellhollinsphotography.com',
+    url: 'https://www.tynnellhollinsphotography.com',
     email: site.email,
     // Conditional spread rather than a stale placeholder, matching the idiom
     // already used by the About and blog-post schemas.

@@ -11,6 +11,7 @@ import JsonLd from '@/app/components/JsonLd/JsonLd'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import { excludePhotoIds, getPrivateOnlyPhotoIds } from '@/app/lib/galleryVisibility'
 import styles from './portfolio-landing.module.css'
+import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
 export const revalidate = 120
 
@@ -32,10 +33,10 @@ const getPromotedPage = cache(async () => {
 
 export async function generateMetadata(): Promise<Metadata> {
   const promoted = await getPromotedPage()
-  if (promoted) return { title: promoted.title }
+  if (promoted) return { title: promoted.title, description: PAGE_DESCRIPTIONS.portfolio }
   return {
     title: 'Portfolio',
-    description: 'Browse portraits, family sessions, and weddings by Tynnell Hollins Photography.',
+    description: PAGE_DESCRIPTIONS.portfolio,
   }
 }
 
@@ -69,8 +70,8 @@ const PROMOTED_PORTFOLIO_SCHEMA = {
   '@type': 'CollectionPage',
   name: 'Portfolio',
   description: 'Browse portraits, family sessions, and weddings by Tynnell Hollins Photography.',
-  url: 'https://tynnellhollinsphotography.com/portfolio',
-  author: { '@type': 'Person', name: 'Tynnell Hollins', url: 'https://tynnellhollinsphotography.com/about' },
+  url: 'https://www.tynnellhollinsphotography.com/portfolio',
+  author: { '@type': 'Person', name: 'Tynnell Hollins', url: 'https://www.tynnellhollinsphotography.com/about' },
 }
 
 export default async function PortfolioPage() {
@@ -122,8 +123,8 @@ export default async function PortfolioPage() {
     '@type': 'CollectionPage',
     name: 'Portfolio',
     description: 'Browse portraits, family sessions, and weddings by Tynnell Hollins Photography.',
-    url: 'https://tynnellhollinsphotography.com/portfolio',
-    author: { '@type': 'Person', name: 'Tynnell Hollins', url: 'https://tynnellhollinsphotography.com/about' },
+    url: 'https://www.tynnellhollinsphotography.com/portfolio',
+    author: { '@type': 'Person', name: 'Tynnell Hollins', url: 'https://www.tynnellhollinsphotography.com/about' },
   }
 
   return (

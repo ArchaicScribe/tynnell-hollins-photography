@@ -18,6 +18,7 @@ import { PageFade } from '../components/PageFade/PageFade'
 import { getBuilderNavLinks } from '@/app/lib/nav'
 import { getSiteDesign, themeToCssVars } from '@/app/lib/siteDesign'
 import { getSiteConfig } from '@/app/lib/siteConfig'
+import { CANONICAL_URL } from '@/app/lib/constants'
 import { DesignPreviewBridge } from '../components/DesignPreviewBridge'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
@@ -29,7 +30,9 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 export async function generateMetadata(): Promise<Metadata> {
   const [theme, site] = await Promise.all([getSiteDesign(), getSiteConfig()])
   return {
-    metadataBase: new URL('https://tynnellhollinsphotography.com'),
+    metadataBase: new URL(CANONICAL_URL),
+    // "./" makes each page name its own address as the canonical one.
+    alternates: { canonical: './' },
     // The template is what lets every child route set a bare title ("Blog")
     // and still get the business name appended. Child routes that spell the
     // business name out themselves would double it.

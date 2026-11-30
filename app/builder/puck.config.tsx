@@ -2523,7 +2523,10 @@ export const config: Config = {
         align: alignField,
       },
       defaultProps: { text: 'Tell your story here.', variant: 'body', align: 'left', x: 8, y: 8, width: 40, height: 20, rotate: 0 },
-      render: ({ text, variant, align, x, y, width, height, rotate }: any) => {
+      render: ({ text, variant, align, x, y, width, height, rotate, pageHeading }: any) => {
+        // pageHeading is set per request (markPageHeading), never saved: this text is the
+        // page's main heading.
+        const Tag = pageHeading ? 'h1' : 'p'
         // Reuses the same shared style helpers every other block's heading/
         // eyebrow/body text already renders with, so a converted heading
         // (see freeformConversions.ts) actually reads as a heading rather
@@ -2536,7 +2539,7 @@ export const config: Config = {
               : { color: C.body, fontSize: '1.05rem', lineHeight: 1.6, fontFamily: BODY_FONT }
         return (
           <div style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, textAlign: align, overflow: 'auto' }}>
-            <p style={{ ...style, whiteSpace: 'pre-wrap', margin: 0 }}>{text}</p>
+            <Tag style={{ ...style, whiteSpace: 'pre-wrap', margin: 0 }}>{text}</Tag>
           </div>
         )
       },

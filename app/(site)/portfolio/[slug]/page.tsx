@@ -153,12 +153,12 @@ export default async function GalleryPage({ params, searchParams }: Props) {
     ? rawPhotos.map(p => ({ id: p.id, filename: p.filename ?? null, url: p.url ?? null }))
     : []
 
-  const pageUrl = `https://tynnellhollinsphotography.com/portfolio/${gallery.slug}`
+  const pageUrl = `https://www.tynnellhollinsphotography.com/portfolio/${gallery.slug}`
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Portfolio', item: 'https://tynnellhollinsphotography.com/portfolio' },
+      { '@type': 'ListItem', position: 1, name: 'Portfolio', item: 'https://www.tynnellhollinsphotography.com/portfolio' },
       { '@type': 'ListItem', position: 2, name: gallery.title, item: pageUrl },
     ],
   }

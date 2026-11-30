@@ -10,6 +10,7 @@ import JsonLd from '@/app/components/JsonLd/JsonLd'
 import BlogClient from './BlogClient'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import styles from './page.module.css'
+import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
 export const revalidate = 3600
 
@@ -32,10 +33,10 @@ const getPromotedPage = cache(async () => {
 
 export async function generateMetadata(): Promise<Metadata> {
   const promoted = await getPromotedPage()
-  if (promoted) return { title: promoted.title }
+  if (promoted) return { title: promoted.title, description: PAGE_DESCRIPTIONS.blog }
   return {
     title: 'Blog',
-    description: 'Photography tips, session guides, and stories from behind the lens by Tynnell Hollins.',
+    description: PAGE_DESCRIPTIONS.blog,
   }
 }
 
@@ -74,14 +75,14 @@ export default async function BlogPage() {
     '@type': 'Blog',
     name: 'Journal',
     description: 'Photography tips, session guides, and stories from behind the lens by Tynnell Hollins.',
-    url: 'https://tynnellhollinsphotography.com/blog',
-    author: { '@type': 'Person', name: 'Tynnell Hollins', url: 'https://tynnellhollinsphotography.com/about' },
+    url: 'https://www.tynnellhollinsphotography.com/blog',
+    author: { '@type': 'Person', name: 'Tynnell Hollins', url: 'https://www.tynnellhollinsphotography.com/about' },
     blogPost: posts.slice(0, 10).map(p => ({
       '@type': 'BlogPosting',
       headline: p.title,
       description: p.excerpt ?? undefined,
       datePublished: p.publishedAt,
-      url: `https://tynnellhollinsphotography.com/blog/${p.slug}`,
+      url: `https://www.tynnellhollinsphotography.com/blog/${p.slug}`,
     })),
   } : null
 
