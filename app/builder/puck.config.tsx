@@ -37,6 +37,7 @@ import ContactForm from '@/app/(site)/contact/ContactForm'
 import InquiryFormComponent from '@/app/(site)/contact/InquiryForm'
 import { LayoutVariantField, type LayoutOption } from './LayoutVariantField'
 import { GateEmpty, hideUntilFilledField } from './hideUntilFilled'
+import { BUSINESS_NAME } from '@/app/lib/constants'
 import { statementIsEmpty, pathChoiceIsEmpty, statsIsEmpty, splitIsEmpty, ctaIsEmpty, albumsIsEmpty, testimonialsIsEmpty, signupIsEmpty, packagesIsEmpty, stepsIsEmpty, columnsIsEmpty, faqIsEmpty, linesOf } from './emptyRules'
 
 // CSS-var-backed (TYN-314) so page-builder content follows the site-wide
@@ -74,7 +75,12 @@ const isBand = (background?: string) => typeof background === 'string' && /^var\
 // before the wrapper below re-points the button variables, so nothing resolves
 // in a circle.
 function bandGround(background?: string): React.CSSProperties {
-  return isBand(background) ? ({ '--color-bg': background, '--band-cream': CREAM } as React.CSSProperties) : {}
+  if (!isBand(background)) return {}
+  // --band-edge is the colour the band fades into at its top and bottom (see globals.css):
+  // a deep band sits inside olive (the About band above it, the footer below), an olive
+  // band sits on the page ground.
+  const edge = /^var\(--color-btn-hover\b/.test(background as string) ? BAND_OLIVE : 'var(--color-ground, #E4E2D8)'
+  return { '--color-bg': background, '--band-cream': CREAM, '--band-edge': edge } as React.CSSProperties
 }
 // On the element that wraps the section's words and button. Besides the words,
 // the button flips (cream button, band-coloured label: the Contact and Inquiry
@@ -153,8 +159,16 @@ html:not([data-animations="off"]) .pk-btn:hover{transform:translateY(-2px)}
 // browser toolbar until the visitor scrolls. The Hero block marks that option with
 // pk-vh-full and this upgrades it to 100svh (the viewport as first seen) wherever the
 // browser knows the unit; an inline 100svh would collapse the hero in one that does not.
+// The Brand + tagline hero sets the wordmark and the tagline side by side with a hairline
+// rule between them; on a phone they stack and the rule turns sideways (inline styles
+// cannot carry a media query, hence !important on the rule's own inline values).
 const HERO_CSS = `
 @supports (height:100svh){.pk-vh-full{min-height:100svh !important}}
+@media (max-width:760px){
+.pk-hero-brand{flex-direction:column;text-align:center}
+.pk-hero-brand-rule{width:3rem !important;height:1px !important;align-self:center !important}
+.pk-hero-brand-tagline{text-align:center !important}
+}
 `
 
 // Editorial bleed/offset for Split Image + Text (issue 5). The image runs off
@@ -225,6 +239,7 @@ const POLAROID_CSS = `
 const FREEFORM_CSS = `
 .freeform-canvas > [data-puck-dropzone]{position:absolute !important;inset:0}
 .freeform-canvas > [data-puck-dropzone] > [data-puck-component]{position:absolute !important;inset:0}
+.freeform-canvas:has([data-freeform-photo]) [data-freeform-text="auto"],.freeform-canvas[data-freeform-backdrop] [data-freeform-text="auto"]{color:#ECE9E0 !important}
 `
 // Detects a YouTube/Vimeo URL and extracts its video ID so it can be rendered
 // as a proper embed iframe; anything else is treated as a direct video file
@@ -342,10 +357,17 @@ const cornerLabelStyle: React.CSSProperties = {
   color: 'rgba(236,233,224,0.82)',
   whiteSpace: 'pre-wrap',
 }
-const headingStyle = (size = 'clamp(1.6rem, 3.5vw, 2.75rem)'): React.CSSProperties => ({
+// Section headings: Rising Roots sets them at 48px with a 1.2 line height at desktop width.
+// 3.75vw is 48px at the 1278px it was measured at, capped at 3rem. Smaller headings (card
+// titles, steps, freeform text boxes) pass their own size.
+const SECTION_HEADING_SIZE = 'clamp(1.9rem, 3.75vw, 3rem)'
+const headingStyle = (size = SECTION_HEADING_SIZE): React.CSSProperties => ({
   fontFamily: HEADING_FONT,
   fontSize: size,
-  lineHeight: 1.1,
+  // Set inline, not left to the site stylesheet: the editor canvas does not load it, so a
+  // heading without its own weight drew bold there.
+  fontWeight: 'var(--heading-weight, 400)',
+  lineHeight: 1.2,
   color: C.heading,
   margin: 0,
 })
@@ -419,6 +441,19 @@ const HERO_LAYOUT_OPTIONS: LayoutOption[] = [
         <div style={{ position: 'absolute', inset: 0, background: '#2a2a2a' }} />
         <div style={diagramBar({ left: '50%', top: 16, width: 24, height: 6, opacity: 0.6, transform: 'translateX(-50%)' })} />
         <div style={diagramBar({ left: '50%', top: 24, width: 30, height: 4, transform: 'translateX(-50%)' })} />
+      </>
+    ),
+  },
+  {
+    value: 'brand',
+    label: 'Brand + tagline',
+    preview: (
+      <>
+        <div style={{ position: 'absolute', inset: 0, background: '#2a2a2a' }} />
+        <div style={diagramBar({ left: 8, top: 20, width: 26, height: 7 })} />
+        <div style={diagramBar({ left: 38, top: 16, width: 1, height: 15, opacity: 0.8 })} />
+        <div style={diagramBar({ left: 42, top: 19, width: 16, height: 3, opacity: 0.6 })} />
+        <div style={diagramBar({ left: 42, top: 25, width: 12, height: 3, opacity: 0.6 })} />
       </>
     ),
   },
@@ -650,7 +685,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
           <div style={{ position: 'absolute', inset: 0, ...scrimGradient(0.75, 0.1) }} />
           <div style={{ position: 'relative', padding: 'clamp(2rem,4vw,3.5rem)', maxWidth: '60ch' }}>
             {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-            <h2 style={headingStyle('clamp(1.5rem,3vw,2.4rem)')}>{heading}</h2>
+            {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
             <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
             {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
           </div>
@@ -673,7 +708,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
           </div>
           <div style={{ padding: 'clamp(2rem,4vw,3.5rem)', textAlign: 'center', maxWidth: '65ch', margin: '0 auto', ...bandText(background) }}>
             {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-            <h2 style={headingStyle('clamp(1.5rem,3vw,2.4rem)')}>{heading}</h2>
+            {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
             <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
             {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
           </div>
@@ -710,7 +745,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
     const textColumn = (style: React.CSSProperties) => (
       <div style={{ flex: '1 1 340px', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 'clamp(2rem,4vw,3.5rem)', ...bandText(background), ...style }}>
         {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-        <h2 style={headingStyle('clamp(1.5rem,3vw,2.4rem)')}>{heading}</h2>
+        {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
         <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
         {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
       </div>
@@ -811,10 +846,16 @@ export const config: Config = {
         // ends. Blank by default, so nothing appears unless filled in.
         cornerLeft: { type: 'text', label: 'Bottom-left label (optional)' },
         cornerRight: { type: 'text', label: 'Bottom-right label (optional)' },
+        // Brand + tagline layout only: the big wordmark beside the heading, which
+        // becomes the italic tagline. A logo image replaces the wordmark text.
+        wordmark: { type: 'text', label: 'Wordmark (Brand + tagline layout)' },
+        wordmarkImageUrl: imageField('Wordmark image (Brand + tagline layout, optional)'),
         ...responsiveFields,
       },
       defaultProps: {
         layout: 'bottom',
+        wordmark: '',
+        wordmarkImageUrl: '',
         eyebrow: '',
         heading: 'Refined. Editorial. Artful. Lasting.',
         subheading: 'Photos that feel like your favorite memory.',
@@ -829,7 +870,7 @@ export const config: Config = {
         cornerRight: '',
         ...responsiveDefaults,
       },
-      render: ({ layout, eyebrow, heading, subheading, imageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, hideOnMobile, hideOnDesktop, navHero }: any) => {
+      render: ({ layout, wordmark, wordmarkImageUrl, eyebrow, heading, subheading, imageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, hideOnMobile, hideOnDesktop, navHero }: any) => {
         const cls = visClass(hideOnMobile, hideOnDesktop)
         const fullScreen = height === '100vh' ? 'pk-vh-full' : undefined
         const heroCls = [cls, fullScreen].filter(Boolean).join(' ') || undefined
@@ -860,7 +901,12 @@ export const config: Config = {
           )
         }
 
-        const centered = layout === 'centered'
+        // Brand + tagline: with a wordmark (text or logo image) the wordmark is the h1 and
+        // the heading becomes the italic tagline beside it; with neither it is a plain
+        // centred hero.
+        const wordmarkText = typeof wordmark === 'string' ? wordmark.trim() : ''
+        const brand = layout === 'brand' && Boolean(wordmarkText || wordmarkImageUrl)
+        const centered = layout === 'centered' || layout === 'brand'
         return (
           <section className={heroCls} data-nav-hero={navHero && imageUrl ? '' : undefined} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden' }}>
             {imageUrl ? (
@@ -876,9 +922,28 @@ export const config: Config = {
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }} />
             )}
             <div style={{ position: 'absolute', inset: 0, ...(centered ? scrimStyle(0.45) : scrimGradient(0.7, 0.1)) }} />
-            <div style={{ position: 'relative', padding: 'clamp(2rem,5vw,4rem) clamp(1.25rem,5vw,5rem)', maxWidth: centered ? '70ch' : '60ch', textAlign: centered ? 'center' : align }}>
+            <div style={{ position: 'relative', padding: 'clamp(2rem,5vw,4rem) clamp(1.25rem,5vw,5rem)', maxWidth: brand ? '100%' : centered ? '70ch' : '60ch', textAlign: centered ? 'center' : align }}>
               {eyebrow && <p style={{ ...eyebrowStyle, color: HERO_TEXT_SOFT }}>{eyebrow}</p>}
-              {heading?.trim() && <h1 style={{ ...headingStyle('clamp(2rem,5vw,3.75rem)'), color: HERO_TEXT }}>{heading}</h1>}
+              {brand ? (
+                <div className="pk-hero-brand" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(1.25rem,3vw,2.75rem)' }}>
+                  <h1 style={{ margin: 0, fontFamily: HEADING_FONT, fontWeight: 300, textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 'clamp(2rem,5vw,4rem)', lineHeight: 1.05, color: HERO_TEXT }}>
+                    {wordmarkImageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={wordmarkImageUrl} alt={wordmarkText || BUSINESS_NAME} className="no-photo-treatment" style={{ display: 'block', maxWidth: 'min(100%, 26rem)', height: 'auto' }} />
+                    ) : (
+                      wordmarkText
+                    )}
+                  </h1>
+                  {heading?.trim() && (
+                    <>
+                      <span className="pk-hero-brand-rule" aria-hidden="true" style={{ alignSelf: 'stretch', width: '1px', background: HERO_TEXT_SOFT, opacity: 0.7 }} />
+                      <p className="pk-hero-brand-tagline" style={{ margin: 0, maxWidth: '24ch', textAlign: 'left', fontFamily: 'var(--font-accent, var(--font-heading))', fontStyle: 'italic', fontSize: 'clamp(1.1rem,1.7vw,1.4rem)', lineHeight: 1.6, color: HERO_TEXT }}>{heading}</p>
+                    </>
+                  )}
+                </div>
+              ) : (
+                heading?.trim() && <h1 style={{ ...headingStyle('clamp(2rem,5vw,3.75rem)'), color: HERO_TEXT }}>{heading}</h1>
+              )}
               {subheading && <p style={{ marginTop: '1rem', color: HERO_TEXT_SOFT, letterSpacing: '0.06em', fontSize: '0.95rem' }}>{subheading}</p>}
               {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
             </div>
@@ -998,7 +1063,7 @@ export const config: Config = {
             )}
             <div>
               {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-              {heading && <h2 style={headingStyle('clamp(1.75rem, 3.5vw, 2.6rem)')}>{heading}</h2>}
+              {heading && <h2 style={headingStyle()}>{heading}</h2>}
               {body && <p style={{ color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap', margin: '1rem 0 1.75rem' }}>{body}</p>}
               <EmailSignupFormComponent kind={kind === 'freebie' ? 'freebie' : 'newsletter'} buttonText={buttonText || 'Sign me up'} successMessage={successMessage || 'Thank you for signing up!'} />
             </div>
@@ -1101,7 +1166,7 @@ export const config: Config = {
         return (
           <GateEmpty hide={hideUntilFilled} empty={statsIsEmpty({ items })} editing={puck?.isEditing} label="stats">
           <Section stagger background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-            {heading && <h2 {...staggerItem(0, { ...headingStyle('clamp(1.75rem, 3.4vw, 3rem)'), textAlign: align === 'center' ? 'center' : 'left', marginBottom: '2rem' })}>{heading}</h2>}
+            {heading && <h2 {...staggerItem(0, { ...headingStyle(), textAlign: align === 'center' ? 'center' : 'left', marginBottom: '2rem' })}>{heading}</h2>}
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 'clamp(1.5rem, 5vw, 4.5rem)', justifyContent: align === 'center' ? 'center' : 'flex-start' }}>
               {stats.map((item: any, i: number) => (
                 <li key={i} {...staggerItem(i + 1, { textAlign: align, minWidth: '8rem' })}>
@@ -1506,13 +1571,17 @@ export const config: Config = {
             { label: 'Photo beside each quote', value: false },
             { label: 'Sticky photo, changes on scroll', value: true },
             { label: 'Slider with numbers (two or more quotes)', value: 'slider' },
+            { label: 'Pinned photo, large quotes (Rising Roots)', value: 'pinned' },
           ],
         },
+        // Only used by the pinned layout; clear either to leave it out.
+        kindWordsLabel: { type: 'text' as const, label: 'Small label, top left (pinned layout)' },
+        photoCaption: { type: 'text' as const, label: 'Caption under the photo (pinned layout)' },
         hideUntilFilled: hideUntilFilledField,
         ...styleFields,
         ...responsiveFields,
       },
-      defaultProps: { stickyPhotoScroll: false, hideUntilFilled: false, ...styleDefaults, ...responsiveDefaults },
+      defaultProps: { stickyPhotoScroll: false, kindWordsLabel: 'Kind words', photoCaption: 'From kinder people', hideUntilFilled: false, ...styleDefaults, ...responsiveDefaults },
       resolveData: async () => {
         const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
@@ -1524,10 +1593,10 @@ export const config: Config = {
           return { props: { resolvedTestimonials: [] } }
         }
       },
-      render: ({ resolvedTestimonials, stickyPhotoScroll, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ resolvedTestimonials, stickyPhotoScroll, kindWordsLabel, photoCaption, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <GateEmpty hide={hideUntilFilled} empty={testimonialsIsEmpty(resolvedTestimonials)} editing={puck?.isEditing} label="testimonials">
           <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-            <TestimonialsListComponent testimonials={resolvedTestimonials ?? []} stickyPhotoScroll={stickyPhotoScroll} />
+            <TestimonialsListComponent testimonials={resolvedTestimonials ?? []} stickyPhotoScroll={stickyPhotoScroll} label={kindWordsLabel} caption={photoCaption} onPhoto={Boolean(backgroundImage)} />
           </Section>
         </GateEmpty>
       ),
@@ -1597,7 +1666,7 @@ export const config: Config = {
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div style={{ maxWidth: '640px', margin: '0 auto' }}>
             {eyebrow && <p style={{ ...eyebrowStyle, textAlign: 'center' }}>{eyebrow}</p>}
-            {heading && <h2 style={{ ...headingStyle('clamp(1.5rem,3vw,2.4rem)'), textAlign: 'center' }}>{heading}</h2>}
+            {heading && <h2 style={{ ...headingStyle(), textAlign: 'center' }}>{heading}</h2>}
             {subtext && <p style={{ marginTop: '0.85rem', marginBottom: '2rem', color: C.detail, textAlign: 'center' }}>{subtext}</p>}
             <ContactForm minDate={resolvedMinDate} maxDate={resolvedMaxDate} />
           </div>
@@ -1630,7 +1699,7 @@ export const config: Config = {
         <GateEmpty hide={hideUntilFilled} empty={ctaIsEmpty({ heading })} editing={puck?.isEditing} label="call to action">
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div style={{ textAlign: 'center' }}>
-            <h2 style={headingStyle('clamp(1.5rem,3vw,2.5rem)')}>{heading}</h2>
+            <h2 style={headingStyle()}>{heading}</h2>
             {subtext && <p style={{ marginTop: '0.85rem', color: C.detail, maxWidth: '60ch', margin: '0.85rem auto 0' }}>{subtext}</p>}
             {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
           </div>
@@ -1918,7 +1987,7 @@ export const config: Config = {
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div id="inquire" style={{ maxWidth: '640px', margin: '0 auto' }}>
             {eyebrow && <p style={{ ...eyebrowStyle, textAlign: 'center' }}>{eyebrow}</p>}
-            {heading && <h2 style={{ ...headingStyle('clamp(1.5rem,3vw,2.4rem)'), textAlign: 'center' }}>{heading}</h2>}
+            {heading && <h2 style={{ ...headingStyle(), textAlign: 'center' }}>{heading}</h2>}
             {subtext && <p style={{ marginTop: '0.85rem', marginBottom: '2rem', color: C.detail, textAlign: 'center' }}>{subtext}</p>}
             <InquiryFormComponent kind={kind ?? 'wedding'} minDate={resolvedMinDate} maxDate={resolvedMaxDate} />
           </div>
@@ -2172,7 +2241,7 @@ export const config: Config = {
         return (
           <GateEmpty hide={hideUntilFilled} empty={albumsIsEmpty(albums)} editing={puck?.isEditing} label="albums">
             <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-              {hasAlbums && heading && <h2 style={{ ...headingStyle('clamp(1.75rem, 3.4vw, 3rem)'), textAlign: 'center' }}>{heading}</h2>}
+              {hasAlbums && heading && <h2 style={{ ...headingStyle(), textAlign: 'center' }}>{heading}</h2>}
               {hasAlbums && heading && subtext && <p style={{ color: C.detail, textAlign: 'center', margin: '0.75rem 0 0' }}>{subtext}</p>}
               <AlbumGridComponent albums={albums} layout={layout === 'strip' ? 'strip' : 'grid'} hideHeading={Boolean(heading)} />
               {hasAlbums && buttonText && (
@@ -2428,7 +2497,7 @@ export const config: Config = {
       defaultProps: { canvasHeight: '65vh', elements: [], ...styleDefaults, ...responsiveDefaults },
       render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div className="freeform-canvas" style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
+          <div className="freeform-canvas" data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
             <Elements />
           </div>
         </Section>
@@ -2454,9 +2523,21 @@ export const config: Config = {
           ],
         },
         align: alignField,
+        textColour: {
+          type: 'select',
+          label: 'Text colour',
+          options: [
+            { label: 'Automatic (light over a photo)', value: 'auto' },
+            { label: 'Light', value: 'light' },
+            { label: 'Theme colours', value: 'theme' },
+          ],
+        },
       },
-      defaultProps: { text: 'Tell your story here.', variant: 'body', align: 'left', x: 8, y: 8, width: 40, height: 20, rotate: 0 },
-      render: ({ text, variant, align, x, y, width, height, rotate }: any) => {
+      defaultProps: { text: 'Tell your story here.', variant: 'body', align: 'left', textColour: 'auto', x: 8, y: 8, width: 40, height: 20, rotate: 0 },
+      render: ({ text, variant, align, textColour, x, y, width, height, rotate, pageHeading }: any) => {
+        // pageHeading is set per request (markPageHeading), never saved: this text is the
+        // page's main heading.
+        const Tag = pageHeading ? 'h1' : 'p'
         // Reuses the same shared style helpers every other block's heading/
         // eyebrow/body text already renders with, so a converted heading
         // (see freeformConversions.ts) actually reads as a heading rather
@@ -2469,7 +2550,9 @@ export const config: Config = {
               : { color: C.body, fontSize: '1.05rem', lineHeight: 1.6, fontFamily: BODY_FONT }
         return (
           <div style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, textAlign: align, overflow: 'auto' }}>
-            <p style={{ ...style, whiteSpace: 'pre-wrap', margin: 0 }}>{text}</p>
+            {/* Saved text from before the control has no value, which counts as automatic:
+                FREEFORM_CSS turns it light when it sits on a photo. */}
+            <Tag data-freeform-text={textColour || 'auto'} style={{ ...style, ...(textColour === 'light' && { color: HERO_TEXT }), whiteSpace: 'pre-wrap', margin: 0 }}>{text}</Tag>
           </div>
         )
       },
@@ -2541,6 +2624,8 @@ export const config: Config = {
         ]
         return (
           <Wrapper
+            // A photo covering (nearly) the whole canvas: words over it need to be light.
+            {...(url && width >= 90 && height >= 90 ? { 'data-freeform-photo': '' } : {})}
             {...(anchorHref ? { href: anchorHref } : {})}
             style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, display: 'block' }}
           >

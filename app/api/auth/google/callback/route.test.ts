@@ -186,3 +186,21 @@ describe('GET /api/auth/google/callback', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/auth/google/callback session length', () => {
+  it('keeps a Google sign-in for a week, in the token, the cookie and the stored session', async () => {
+    const WEEK = 60 * 60 * 24 * 7
+    google({ email: 'someone.new@gmail.com' })
+    findMock.mockResolvedValue({ docs: [{ id: 7, email: 'someone.new@gmail.com', role: 'editor' }] })
+
+    const before = Date.now()
+    const res = await GET(callback())
+
+    const cookie = res.cookies.get('payload-token')!
+    const { payload: claims } = await jwtVerify(cookie.value, new TextEncoder().encode('a'.repeat(32)))
+    const [session] = updateOneMock.mock.calls[0][0].data.sessions as { expiresAt: Date }[]
+    expect(claims.exp! - claims.iat!).toBe(WEEK)
+    expect(cookie.maxAge).toBe(WEEK)
+    expect(session.expiresAt.getTime() - before).toBeGreaterThanOrEqual(WEEK * 1000)
+  })
+})

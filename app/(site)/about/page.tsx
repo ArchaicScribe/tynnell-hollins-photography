@@ -15,6 +15,7 @@ import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import { excludePhotoIds, getPrivateOnlyPhotoIds } from '@/app/lib/galleryVisibility'
 import SpecialtyReveal from './SpecialtyReveal'
 import styles from './page.module.css'
+import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
 // About content rarely changes - revalidate every 2 minutes
 export const revalidate = 120
@@ -71,7 +72,7 @@ const getPromotedAboutPage = cache(async () => {
 export async function generateMetadata(): Promise<Metadata> {
   const promoted = await getPromotedAboutPage()
   if (promoted) {
-    return { title: promoted.title }
+    return { title: promoted.title, description: PAGE_DESCRIPTIONS.about }
   }
 
   const about = await getAboutData()
@@ -82,7 +83,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: 'About',
-    description: 'Meet Tynnell Hollins, New Mexico photographer specializing in weddings, engagements, portraits, and family sessions.',
+    description: PAGE_DESCRIPTIONS.about,
     ...(ogImageUrl && {
       openGraph: { images: [{ url: ogImageUrl, alt: 'Tynnell Hollins' }] },
       twitter: { images: [ogImageUrl] },
@@ -126,12 +127,12 @@ const promotedPersonSchema = (site: SiteConfigData) => ({
   '@type': 'Person',
   name: 'Tynnell Hollins',
   jobTitle: 'Photographer',
-  url: 'https://tynnellhollinsphotography.com/about',
+  url: 'https://www.tynnellhollinsphotography.com/about',
   sameAs: [site.instagramUrl].filter(Boolean),
   worksFor: {
     '@type': 'LocalBusiness',
     name: site.title,
-    url: 'https://tynnellhollinsphotography.com',
+    url: 'https://www.tynnellhollinsphotography.com',
   },
   knowsAbout: ['Wedding Photography', 'Portrait Photography', 'Family Photography', 'Engagement Photography', 'Maternity Photography'],
   address: {
@@ -178,12 +179,12 @@ export default async function AboutPage() {
     '@type': 'Person',
     name: 'Tynnell Hollins',
     jobTitle: 'Photographer',
-    url: 'https://tynnellhollinsphotography.com/about',
+    url: 'https://www.tynnellhollinsphotography.com/about',
     sameAs: [site.instagramUrl].filter(Boolean),
     worksFor: {
       '@type': 'LocalBusiness',
       name: 'Tynnell Hollins Photography',
-      url: 'https://tynnellhollinsphotography.com',
+      url: 'https://www.tynnellhollinsphotography.com',
     },
     knowsAbout: ['Wedding Photography', 'Portrait Photography', 'Family Photography', 'Engagement Photography', 'Maternity Photography'],
     address: {

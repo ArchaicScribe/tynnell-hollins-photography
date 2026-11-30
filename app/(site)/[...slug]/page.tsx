@@ -1,11 +1,12 @@
 import { cache } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 import { Render, resolveAllData } from '@measured/puck/rsc'
 import payloadConfig from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
+import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
 // Public render of a builder page (TYN-216). This catch-all only handles slugs
 // NOT already owned by an explicit route (/, /about, /portfolio, ...): Next.js
@@ -41,13 +42,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const page = await findPublishedPage(slug.join('/'))
   if (!page) return {}
-  return { title: page.title }
+  // Spread so the key is absent for an unlisted page, which then keeps the site description.
+  const description = PAGE_DESCRIPTIONS[page.slug ?? '']
+  return { title: page.title, ...(description && { description }) }
 }
 
 export default async function BuilderPublicPage({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params
   const page = await findPublishedPage(slug.join('/'))
   if (!page) notFound()
+  // The home page and promoted pages live at their real address; their own page address
+  // would be a duplicate in search results. Preview already opens the real address.
+  if (page.isHomepage) permanentRedirect('/')
+  if (page.promotedRoute && page.promotedRoute !== page.slug) permanentRedirect(`/${page.promotedRoute}`)
 
   const data = await pageRenderData(page)
   // See app/(site)/page.tsx's comment on resolveAllData - same reasoning here.

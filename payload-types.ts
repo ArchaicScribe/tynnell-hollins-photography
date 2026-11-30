@@ -1186,7 +1186,7 @@ export interface SiteDesign {
   colorDetail?: string | null;
   colorBtnBg?: string | null;
   accentFont?: ('cormorant' | 'poppins' | 'tangerine' | 'abril' | 'barlow' | 'jost') | null;
-  scriptFont?: ('parisienne' | 'tangerine') | null;
+  scriptFont?: ('parisienne' | 'birthstone' | 'tangerine') | null;
   colorBgCard?: string | null;
   colorBgHover?: string | null;
   colorBgOverlay?: string | null;
@@ -1206,6 +1206,7 @@ export interface SiteDesign {
   buttonStyle?: ('sharp' | 'rounded' | 'pill') | null;
   animationsEnabled?: boolean | null;
   performanceMode?: boolean | null;
+  softBandEdges?: boolean | null;
   sharpeningLevel?: ('none' | 'subtle' | 'moderate' | 'strong') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1452,6 +1453,7 @@ export interface SiteDesignSelect<T extends boolean = true> {
   buttonStyle?: T;
   animationsEnabled?: T;
   performanceMode?: T;
+  softBandEdges?: T;
   sharpeningLevel?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { saveRequest } from './saveRequest'
 
 // Per-page placement toggles for the builder list (TYN-226 / TYN-227):
 // "In menu" adds the page to the public site navigation, "Homepage" makes it
@@ -23,12 +24,12 @@ export function PagePlacementToggles({
   const update = async (flag: 'nav' | 'home', value: boolean) => {
     setBusy(flag)
     try {
-      await fetch('/api/builder/settings', {
+      const problem = await saveRequest('/api/builder/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(flag === 'nav' ? { id, showInNav: value } : { id, isHomepage: value }),
       })
+      if (problem) window.alert(problem)
       router.refresh()
     } finally {
       setBusy(null)

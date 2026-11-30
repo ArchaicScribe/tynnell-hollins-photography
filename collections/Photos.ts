@@ -4,6 +4,7 @@ import { recordOriginalFilename } from './photoOriginalFilename'
 import { r2OriginalsStore } from '@/app/lib/privateOriginals'
 import { photoOriginalHooks } from './photoOriginals'
 import { flagRebuiltSizes, postProcessRebuiltSizes } from './photoSizePipeline'
+import { blockDeletingUsedPhoto } from './photoDeleteGuard'
 
 // TYN-11: full-resolution originals live in a private bucket; the public file
 // is a display-size copy. See photoOriginals.ts.
@@ -51,6 +52,7 @@ export const Photos: CollectionConfig = {
     beforeValidate: [autoPopulateFromFilename, recordOriginalFilename],
     beforeChange: [photoOriginals.beforeChange, flagRebuiltSizes],
     afterChange: [revalidatePhoto],
+    beforeDelete: [blockDeletingUsedPhoto],
     afterOperation: [photoOriginals.afterOperation, postProcessRebuiltSizes],
     afterDelete: [photoOriginals.afterDelete],
   },

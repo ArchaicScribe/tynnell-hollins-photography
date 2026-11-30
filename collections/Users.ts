@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig } from 'payload'
 import { isAdmin } from '@/app/lib/access'
+import { SESSION_SECONDS } from '@/app/lib/session'
 
 // Admins manage everyone; editors can only see/update their own account (e.g.
 // changing their own password via the admin's Account page).
@@ -12,7 +13,7 @@ const isAdminOrSelf: Access = ({ req, id }) => {
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  auth: true,
+  auth: { tokenExpiration: SESSION_SECONDS },
   access: {
     read: isAdminOrSelf,
     update: isAdminOrSelf,

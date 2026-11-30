@@ -2,16 +2,21 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { navLinks, navRow, type NavLink } from '@/app/constants/nav'
+import { menuLinks, navRow, type NavLink } from '@/app/constants/nav'
 import type { MenuCard } from '@/app/lib/menuCards'
 import { splitBrand } from '@/app/lib/constants'
 import { useScrollLock } from '@/app/hooks/useScrollLock'
 import MobileMenu from '@/app/components/MobileMenu/MobileMenu'
 import styles from './Navbar.module.css'
 
+// How far from the top of the window the opening photo's bottom edge must be before the bar
+// turns solid: about the height of the bar (roughly 84px transparent, 71px solid). A fixed
+// number, so it cannot depend on the bar's state.
+const SOLID_AT_PX = 72
+
 // Rising Roots: five plain links split either side of a centred mark, a script
 // "Inquire now", and a menu button that is visible at every width. The row comes
-// from `navRow`; the menu gets every page (navLinks plus builder pages flagged
+// from `navRow`; the menu gets every page (menuLinks plus builder pages flagged
 // show-in-menu), so builder pages never crowd the row.
 export default function Navbar({
   builderLinks = [],
@@ -30,18 +35,32 @@ export default function Navbar({
 
   useScrollLock(menuOpen)
 
+  // The bar is transparent over the page's opening photo and turns solid once that photo has
+  // scrolled up to the bar, close to where the reference flips. The threshold is a fixed
+  // number, not the bar's live height: the bar is taller while transparent than once solid, so
+  // comparing with its own height made it flip back and forth with the photo's edge between
+  // the two. With no opening photo there is nothing to wait for, so the old 50px rule applies.
+  // Re-run on every route change: the new page has its own opening photo, or none.
   useEffect(() => {
     let rafId: number
-    const handleScroll = () => {
-      cancelAnimationFrame(rafId)
-      rafId = requestAnimationFrame(() => setScrolled(window.scrollY > 50))
+    const isPastOpening = () => {
+      const hero = document.querySelector('[data-nav-hero]')
+      if (!hero) return window.scrollY > 50
+      return hero.getBoundingClientRect().bottom <= SOLID_AT_PX
     }
-    window.addEventListener('scroll', handleScroll, { passive: true })
+    const update = () => {
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(() => setScrolled(isPastOpening()))
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
     return () => {
-      window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
       cancelAnimationFrame(rafId)
     }
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     setMenuOpen(false)
@@ -50,7 +69,9 @@ export default function Navbar({
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
   const brand = splitBrand(siteTitle)
-  const menuLinks = [...navLinks, ...builderLinks]
+  // A builder page can replace a fixed page at the same address; that address is listed once,
+  // under the fixed menu label.
+  const allMenuLinks = [...menuLinks, ...builderLinks.filter((link) => !menuLinks.some((fixed) => fixed.href === link.href))]
 
   const renderLink = (link: NavLink) => (
     <li key={link.href}>
@@ -115,12 +136,11 @@ export default function Navbar({
           >
             <span className={styles.bar} aria-hidden="true" />
             <span className={styles.bar} aria-hidden="true" />
-            <span className={styles.bar} aria-hidden="true" />
           </button>
         </div>
       </nav>
 
-      <MobileMenu isOpen={menuOpen} onClose={closeMenu} links={menuLinks} cards={menuCards} />
+      <MobileMenu isOpen={menuOpen} onClose={closeMenu} links={allMenuLinks} cards={menuCards} />
     </>
   )
 }

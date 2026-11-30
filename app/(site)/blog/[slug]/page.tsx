@@ -93,9 +93,9 @@ export default async function BlogPostPage({ params }: Props) {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://tynnellhollinsphotography.com' },
-      { '@type': 'ListItem', position: 2, name: 'Journal', item: 'https://tynnellhollinsphotography.com/blog' },
-      { '@type': 'ListItem', position: 3, name: post.title, item: `https://tynnellhollinsphotography.com/blog/${post.slug}` },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.tynnellhollinsphotography.com' },
+      { '@type': 'ListItem', position: 2, name: 'Journal', item: 'https://www.tynnellhollinsphotography.com/blog' },
+      { '@type': 'ListItem', position: 3, name: post.title, item: `https://www.tynnellhollinsphotography.com/blog/${post.slug}` },
     ],
   }
 
@@ -110,18 +110,18 @@ export default async function BlogPostPage({ params }: Props) {
     author: {
       '@type': 'Person',
       name: 'Tynnell Hollins',
-      url: 'https://tynnellhollinsphotography.com/about',
+      url: 'https://www.tynnellhollinsphotography.com/about',
     },
     publisher: {
       '@type': 'Organization',
       name: 'Tynnell Hollins Photography',
-      url: 'https://tynnellhollinsphotography.com',
+      url: 'https://www.tynnellhollinsphotography.com',
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://tynnellhollinsphotography.com/blog/${post.slug}`,
+      '@id': `https://www.tynnellhollinsphotography.com/blog/${post.slug}`,
     },
-    url: `https://tynnellhollinsphotography.com/blog/${post.slug}`,
+    url: `https://www.tynnellhollinsphotography.com/blog/${post.slug}`,
     ...(coverUrl && { image: coverUrl }),
   }
 

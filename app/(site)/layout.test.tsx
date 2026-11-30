@@ -6,7 +6,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from 'rea
 vi.mock('@/app/fonts/fonts', () => {
   const face = (name: string) => ({ variable: `font-${name}`, className: name, style: {} })
   return Object.fromEntries(
-    ['tangerine', 'poppinsHeading', 'poppinsBody', 'abrilFatface', 'cormorant', 'barlow', 'jost', 'parisienne'].map(
+    ['tangerine', 'poppinsHeading', 'poppinsBody', 'abrilFatface', 'cormorant', 'barlow', 'jost', 'parisienne', 'birthstone'].map(
       (n) => [n, face(n)],
     ),
   )
@@ -23,8 +23,18 @@ vi.mock('../components/DesignPreviewBridge', () => ({ DesignPreviewBridge: () =>
 vi.mock('@vercel/analytics/next', () => ({ Analytics: () => null }))
 vi.mock('@vercel/speed-insights/next', () => ({ SpeedInsights: () => null }))
 
-import RootLayout from './layout'
+import RootLayout, { generateMetadata } from './layout'
 import { PageFade } from '../components/PageFade/PageFade'
+
+describe('app/(site)/layout.tsx search metadata', () => {
+  // "./" resolves to each page's own address, on the www host the site answers on.
+  it('gives every page a canonical address of its own on www', async () => {
+    const meta = await generateMetadata()
+
+    expect(meta.alternates?.canonical).toBe('./')
+    expect(String(meta.metadataBase)).toBe('https://www.tynnellhollinsphotography.com/')
+  })
+})
 
 type El = ReactElement<{ children?: ReactNode; dangerouslySetInnerHTML?: { __html: string } }>
 const childElements = (el: El) => Children.toArray(el.props.children).filter(isValidElement) as El[]

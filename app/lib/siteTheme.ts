@@ -10,7 +10,7 @@
 // (what the reference template actually uses) are commercially licensed and are
 // deliberately not embedded - Cormorant Garamond and Parisienne stand in.
 export type FontChoice = 'poppins' | 'tangerine' | 'abril' | 'cormorant' | 'barlow' | 'jost'
-export type ScriptChoice = 'parisienne' | 'tangerine'
+export type ScriptChoice = 'parisienne' | 'tangerine' | 'birthstone'
 
 // Shell-level finishes: applied by the shell over whatever photos exist,
 // rather than baked into the files themselves.
@@ -54,6 +54,9 @@ export interface SiteTheme {
   buttonStyle: 'sharp' | 'rounded' | 'pill'
   animationsEnabled: boolean
   performanceMode: boolean
+  // Band sections (olive, deep olive) fade into their neighbours at the top and bottom
+  // instead of meeting them in a hard line.
+  softBandEdges: boolean
   sharpeningLevel: 'none' | 'subtle' | 'moderate' | 'strong'
 }
 
@@ -91,19 +94,21 @@ export const DEFAULT_THEME: SiteTheme = {
   buttonStyle: 'sharp',
   animationsEnabled: true,
   performanceMode: false,
+  softBandEdges: true,
   sharpeningLevel: 'none',
 }
 
 // Every face except poppins maps to its own next/font variable. poppins is the
 // historic default for heading/body, so those two roles skip the override
 // entirely and fall through to tokens.css rather than emitting a redundant var.
-const FONT_ROLE_VAR: Record<Exclude<FontChoice, 'poppins'> | 'parisienne', string> = {
+const FONT_ROLE_VAR: Record<Exclude<FontChoice, 'poppins'> | 'parisienne' | 'birthstone', string> = {
   tangerine: 'var(--font-display)',
   abril: 'var(--font-display-bold)',
   cormorant: 'var(--font-serif)',
   barlow: 'var(--font-sans)',
   jost: 'var(--font-label)',
   parisienne: 'var(--font-script)',
+  birthstone: 'var(--font-script-birthstone)',
 }
 
 const POPPINS_VAR = "'Poppins', sans-serif"
@@ -203,6 +208,9 @@ export function themeToCssVarMap(theme: SiteTheme): Record<string, string> {
       PHOTO_SATURATION[theme.photoTreatment] === '1' ? 'none' : `saturate(${PHOTO_SATURATION[theme.photoTreatment]})`,
     '--space-scale': String(SPACE_SCALE[theme.spacingScale]),
     '--btn-radius': BTN_RADIUS[theme.buttonStyle],
+    // The length of the fade at a band section's top and bottom edge (globals.css). Zero
+    // when off, which collapses the fade layers to nothing.
+    '--band-edge-size': theme.softBandEdges ? 'clamp(2.5rem, 6vw, 4.5rem)' : '0px',
   }
   // Only written once chosen: a default colour here would replace the button
   // colour the navbar follows today. Navbar.module.css falls back to it.

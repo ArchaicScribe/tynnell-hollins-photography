@@ -7,10 +7,11 @@ import { config as puckConfig } from '@/app/builder/puck.config'
 import ContactForm from './ContactForm'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import styles from './page.module.css'
-import { getSiteConfig } from '@/app/lib/siteConfig'
+import { getSiteConfig, instagramHandle } from '@/app/lib/siteConfig'
 import { getActiveOoo, type BlockedRange } from '@/app/lib/availability'
 import { computeBookingDateBounds } from '@/app/lib/validation'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
+import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
 // OOO banner is time-sensitive - shorter revalidate so it appears within 1 minute of being set
 export const revalidate = 60
@@ -38,10 +39,10 @@ const getPromotedPage = cache(async () => {
 
 export async function generateMetadata(): Promise<Metadata> {
   const promoted = await getPromotedPage()
-  if (promoted) return { title: promoted.title }
+  if (promoted) return { title: promoted.title, description: PAGE_DESCRIPTIONS.contact }
   return {
     title: 'Contact',
-    description: 'Book a session with Tynnell Hollins Photography. Weddings, engagements, portraits, and more.',
+    description: PAGE_DESCRIPTIONS.contact,
   }
 }
 
@@ -106,12 +107,12 @@ export default async function ContactPage() {
     '@type': 'ContactPage',
     name: `Contact ${site.title}`,
     description: 'Book a session or send an inquiry. Weddings, engagements, portraits, and more.',
-    url: 'https://tynnellhollinsphotography.com/contact',
+    url: 'https://www.tynnellhollinsphotography.com/contact',
     mainEntity: {
       '@type': 'LocalBusiness',
       name: site.title,
       email: site.email,
-      url: 'https://tynnellhollinsphotography.com',
+      url: 'https://www.tynnellhollinsphotography.com',
     },
   }
 
@@ -152,10 +153,15 @@ export default async function ContactPage() {
             <a href={`mailto:${site.email}`} className={styles.contactLink}>
               {site.email}
             </a>
-            <span className={styles.contactDivider}>·</span>
-            <a href={site.instagramUrl} className={styles.contactLink} target="_blank" rel="noopener noreferrer">
-              @tynnellhollinsphotography
-            </a>
+            {/* The link can be removed in Site Settings, so it shows only while one is set. */}
+            {site.instagramUrl && (
+              <>
+                <span className={styles.contactDivider}>·</span>
+                <a href={site.instagramUrl} className={styles.contactLink} target="_blank" rel="noopener noreferrer">
+                  {instagramHandle(site.instagramUrl)}
+                </a>
+              </>
+            )}
           </div>
         </div>
 

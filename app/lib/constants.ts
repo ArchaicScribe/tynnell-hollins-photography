@@ -5,6 +5,8 @@
  * Import these instead of hardcoding the address in components or routes.
  */
 
+export const BUSINESS_NAME = 'Tynnell Hollins Photography'
+
 export const CONTACT_EMAIL = 'hello@tynnellhollinsphotography.com'
 
 export const EMAIL_FROM = `Tynnell Hollins Photography <${CONTACT_EMAIL}>`
@@ -12,6 +14,9 @@ export const EMAIL_FROM = `Tynnell Hollins Photography <${CONTACT_EMAIL}>`
 // The public site's address, for links that leave the site (emails have no
 // page to resolve a relative link against).
 export const SITE_URL = 'https://tynnellhollinsphotography.com'
+// The address search engines are given (canonical links, sitemap, robots). The www host is
+// the one the site answers on; the bare domain redirects to it.
+export const CANONICAL_URL = 'https://www.tynnellhollinsphotography.com'
 export const RATE_LIMIT_ERROR = 'Too many requests. Please try again later.'
 
 /**

@@ -22,6 +22,20 @@ body {
   margin: 0;
 }
 
+/* Headings are light. Without this every h1 to h6 fell back to the browser's bold,
+   and the serif ships in 300 to 600 only, so the browser faked a 700 from the 600
+   face. Rising Roots sets its headings in a light serif at 400. An element selector,
+   so a component class that sets its own weight still wins. Guarded by
+   headingWeight.test.ts. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--heading-weight, 400);
+}
+
 /* ── Paper grain ──────────────────────────────────────────── */
 /* A fixed, non-interactive overlay over the whole viewport, driven by
    --paper-grain-opacity from SiteDesign (/design > Texture). The noise is an
@@ -214,4 +228,56 @@ a {
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* ── Soft band edges ──────────────────────────────────────── */
+/* A band section (olive or deep olive; bandGround() in the builder marks it with
+   --band-cream and gives it --band-edge, the colour it fades into) used to meet its
+   neighbours in a hard line. These two layers fade it into that colour over
+   --band-edge-size at the top and bottom (SiteDesign "Soft section edges"; zero when off).
+   Painted over the band, never catching a click. position: relative is for the few band
+   sections that set none (a sticky one already positions itself inline). */
+section[style*="--band-cream"] {
+  position: relative;
+}
+
+section[style*="--band-cream"]::before,
+section[style*="--band-cream"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--band-edge-size, 0px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+section[style*="--band-cream"]::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--band-edge), transparent);
+}
+
+section[style*="--band-cream"]::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--band-edge), transparent);
+}
+
+/* Where two bands touch, only one fade is drawn. An olive band fades into the page ground
+   and a deep band into olive, so letting both draw leaves a light stripe between them (olive
+   fading to cream above a deep band fading in from olive). The deep band's fade is the join
+   when olive and deep meet; two bands of the same kind need no fade between them at all.
+   Olive bands carry --band-edge:var(--color-ground...), deep ones var(--color-btn-bg...). */
+section[style*="--band-edge:var(--color-ground"]:has(+ section[style*="--band-edge:var(--color-btn-bg"])::after,
+section[style*="--band-edge:var(--color-ground"]:has(+ section[style*="--band-edge:var(--color-ground"])::after,
+section[style*="--band-edge:var(--color-btn-bg"]:has(+ section[style*="--band-edge:var(--color-btn-bg"])::after,
+section[style*="--band-edge:var(--color-btn-bg"] + section[style*="--band-edge:var(--color-ground"]::before,
+section[style*="--band-edge:var(--color-ground"] + section[style*="--band-edge:var(--color-ground"]::before,
+section[style*="--band-edge:var(--color-btn-bg"] + section[style*="--band-edge:var(--color-btn-bg"]::before {
+  display: none;
+}
+
+/* The last band on a page sits on the footer, which takes the navbar colour (adjustable apart
+   from the button colour the bands use). Its bottom fade ends in the footer's colour. */
+section[style*="--band-cream"]:last-child::after {
+  background: linear-gradient(to top, var(--color-nav-bg, var(--color-btn-bg)), transparent);
 }

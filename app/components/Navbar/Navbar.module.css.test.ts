@@ -21,6 +21,17 @@ function solidRules(): { selector: string; body: string }[] {
   return rules
 }
 
+// The nav keeps its centre mark over every hero, the Brand + tagline one included: the
+// reference has a mark in the middle of the bar there too (2026-11-24; the hide rule from
+// PR #200 was taken out again).
+describe('Navbar.module.css centre mark', () => {
+  it('never hides the brand over a hero (only the open menu does)', () => {
+    expect(css).not.toMatch(/data-nav-brand-hero/)
+    const hiding = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /visibility:\s*hidden/.test(m[2])).map((m) => m[1].replace(/\s+/g, ' ').trim())
+    for (const selector of hiding) expect(selector).toMatch(/\.menuOpen/)
+  })
+})
+
 describe('Navbar.module.css solid state', () => {
   it('finds the solid-state rule it is meant to check', () => {
     expect(solidRules().length).toBeGreaterThanOrEqual(1)
@@ -128,5 +139,98 @@ describe('Navbar.module.css logo stays put when the menu opens', () => {
 describe('Navbar.module.css phones', () => {
   it('hides the "close menu" label on narrow screens so it cannot push the close button off the edge', () => {
     expect(mediaBlock('(max-width: 560px)')).toMatch(/\.menuLabel\s*\{[^}]*display:\s*none/)
+  })
+})
+
+// Matching the Rising Roots bar (measured 2026-11-24 on risingroots.showit.site): the links
+// of each half spread evenly across it, the hairline runs edge to edge, the menu button is
+// two short thin lines, and "Inquire now" is 25px.
+describe('Navbar.module.css matches the Rising Roots bar', () => {
+  it('spreads the left links evenly across their half', () => {
+    expect(bodyOf('.rowLeft')).toMatch(/justify-content:\s*space-between/)
+  })
+
+  it('spreads the right links evenly across what is left of their half, beside the CTA and button', () => {
+    const body = bodyOf('.rowRight > .row') ?? ''
+    expect(body).toMatch(/flex:\s*1/)
+    expect(body).toMatch(/justify-content:\s*space-between/)
+  })
+
+  it('runs the hairline from edge to edge, not inset by the page padding', () => {
+    const body = bodyOf('.navbar::after') ?? ''
+    expect(body).toMatch(/left:\s*0\b/)
+    expect(body).toMatch(/right:\s*0\b/)
+  })
+
+  it('draws the menu button as two thin lines that cross into an X when open', () => {
+    expect(bodyOf('.bar')).toMatch(/height:\s*1px/)
+    expect(css).not.toMatch(/\.bar:nth-child\(3\)/)
+    expect(bodyOf('.hamburgerOpen .bar:nth-child(1)')).toMatch(/rotate\(45deg\)/)
+    expect(bodyOf('.hamburgerOpen .bar:nth-child(2)')).toMatch(/rotate\(-45deg\)/)
+    expect(bodyOf('.hamburgerOpen .bar:nth-child(2)')).not.toMatch(/opacity:\s*0/)
+  })
+
+  it('sets "Inquire now" at 25px like the reference', () => {
+    expect(bodyOf('.cta')).toMatch(/font-size:\s*1\.5625rem/)
+  })
+})
+
+// The reference crossfades between its transparent and solid bars over about a second
+// (measured 2026-11-24, opacity 1 to 0 in ~1s each way), so the colours, the hairline and the
+// padding of the bar all ride one slow fade rather than the quick UI one.
+describe('Navbar.module.css fades slowly between transparent and solid', () => {
+  it('defines one fade time of about a second on the bar', () => {
+    expect(bodyOf('.navbar')).toMatch(/--nav-fade:\s*1s/)
+  })
+
+  it('uses it for the bar background and padding, the hairline and every nav colour', () => {
+    expect(bodyOf('.navbar')).toMatch(/transition:[^;]*background var\(--nav-fade\)[^;]*padding var\(--nav-fade\)/)
+    expect(bodyOf('.navbar::after')).toMatch(/transition:\s*opacity var\(--nav-fade\)/)
+    expect(bodyOf('.brandMark')).toMatch(/transition:\s*color var\(--nav-fade\)/)
+    expect(bodyOf('.brandSub')).toMatch(/transition:\s*color var\(--nav-fade\)/)
+    expect(bodyOf('.link')).toMatch(/transition:\s*color var\(--nav-fade\)/)
+    expect(bodyOf('.bar')).toMatch(/background var\(--nav-fade\)/)
+  })
+})
+
+// While the full-screen menu is open the bar is see-through (the photo columns run to the top
+// of the screen) and shows only "close menu" and the X, as the reference does.
+describe('Navbar.module.css while the menu is open', () => {
+  const rule = (needle: string) =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({ selector: norm(m[1]), body: m[2] }))
+      .find((r) => r.selector.includes(needle))
+
+  // Only where the photo columns sit beside the panel (wide screens). On a phone the cards
+  // stack under the panel and scroll beneath the bar, so a see-through bar would let the cream
+  // X drift over bone and photos; there it stays solid olive.
+  it('makes the bar transparent on wide screens only, so the close X always has olive behind it', () => {
+    const wide = mediaBlock('(min-width: 1025px) {')
+    expect(wide).toMatch(/\.navbar\.menuOpen\s*\{[^}]*--nav-bg:\s*transparent/)
+    expect(css.replace(wide, '')).not.toMatch(/\.navbar\.menuOpen\s*\{/)
+  })
+
+  // The no-opening-photo rule is `body:not(:has([data-nav-hero])) .navbar`, specificity (0,2,1).
+  // A plain `.navbar.menuOpen` is (0,2,0) and loses to it, which left an olive strip over the
+  // photo columns on every page without an opening photo (contact, services, ...).
+  it('outranks the no-opening-photo rule, so the bar is see-through on those pages too', () => {
+    expect(mediaBlock('(min-width: 1025px) {')).toMatch(/:global\(body\)\s+\.navbar\.menuOpen\s*\{/)
+  })
+
+  it('hides the link rows and the brand, leaving the close label and the X', () => {
+    expect(rule('.menuOpen .row')?.body).toMatch(/visibility:\s*hidden/)
+    expect(rule('.menuOpen .brand')?.body).toMatch(/visibility:\s*hidden/)
+  })
+})
+
+// Closing the menu removed "visibility: hidden" at once, so the bar's links popped up over the
+// overlay while it was still fading away.
+describe('Navbar.module.css after the menu closes', () => {
+  it('brings the links and brand back after a delay, and hides them at once on opening', () => {
+    const closing = [...css.matchAll(/([^{}]+){([^{}]*)}/g)]
+      .map((m) => ({ selector: norm(m[1]), body: m[2] }))
+      .find((r) => r.selector === '.row, .brand' && /transition/.test(r.body))
+    expect(closing?.body).toMatch(/visibility 0s linear 0?\.[3-9]s/)
+    expect(bodyOf('.menuOpen .row, .menuOpen .brand')).toMatch(/transition:\s*none/)
   })
 })

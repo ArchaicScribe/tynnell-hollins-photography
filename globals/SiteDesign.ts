@@ -127,6 +127,7 @@ export const SiteDesign: GlobalConfig = {
       defaultValue: 'parisienne',
       options: [
         { label: 'Parisienne', value: 'parisienne' },
+        { label: 'Birthstone', value: 'birthstone' },
         { label: 'Tangerine', value: 'tangerine' },
       ],
     },
@@ -287,6 +288,14 @@ export const SiteDesign: GlobalConfig = {
       type: 'checkbox',
       label: 'Performance mode',
       defaultValue: false,
+    },
+    {
+      // Band sections (olive, deep olive) fade into their neighbours at the top and bottom.
+      // On by default; off gives the hard edge back.
+      name: 'softBandEdges',
+      type: 'checkbox',
+      label: 'Soft section edges',
+      defaultValue: true,
     },
     {
       // TYN-325: applied to new uploads' web display sizes only, never the
