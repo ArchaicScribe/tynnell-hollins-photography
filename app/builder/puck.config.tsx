@@ -362,6 +362,9 @@ const SECTION_HEADING_SIZE = 'clamp(1.9rem, 3.75vw, 3rem)'
 const headingStyle = (size = SECTION_HEADING_SIZE): React.CSSProperties => ({
   fontFamily: HEADING_FONT,
   fontSize: size,
+  // Set inline, not left to the site stylesheet: the editor canvas does not load it, so a
+  // heading without its own weight drew bold there.
+  fontWeight: 'var(--heading-weight, 400)',
   lineHeight: 1.2,
   color: C.heading,
   margin: 0,
@@ -680,7 +683,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
           <div style={{ position: 'absolute', inset: 0, ...scrimGradient(0.75, 0.1) }} />
           <div style={{ position: 'relative', padding: 'clamp(2rem,4vw,3.5rem)', maxWidth: '60ch' }}>
             {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-            <h2 style={headingStyle()}>{heading}</h2>
+            {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
             <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
             {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
           </div>
@@ -703,7 +706,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
           </div>
           <div style={{ padding: 'clamp(2rem,4vw,3.5rem)', textAlign: 'center', maxWidth: '65ch', margin: '0 auto', ...bandText(background) }}>
             {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-            <h2 style={headingStyle()}>{heading}</h2>
+            {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
             <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
             {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
           </div>
@@ -740,7 +743,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
     const textColumn = (style: React.CSSProperties) => (
       <div style={{ flex: '1 1 340px', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 'clamp(2rem,4vw,3.5rem)', ...bandText(background), ...style }}>
         {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-        <h2 style={headingStyle()}>{heading}</h2>
+        {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
         <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
         {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
       </div>

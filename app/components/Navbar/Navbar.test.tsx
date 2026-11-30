@@ -230,3 +230,20 @@ describe('Navbar full-screen menu list', () => {
     expect(names).toEqual(['Home', 'About me', 'Weddings', 'Portraits', 'My work', 'Blog', 'Contact', 'Pricing', 'Work with me'])
   })
 })
+
+// A builder page flagged "show in menu" that replaced a fixed page (same address) was listed
+// twice in the full-screen menu.
+describe('Navbar menu links from builder pages', () => {
+  beforeEach(() => {
+    mockPathname = '/'
+  })
+
+  const hrefs = () => Array.from(mobileMenu().querySelectorAll('nav li a')).map((a) => a.getAttribute('href'))
+
+  it('lists an address once when a builder page has the same one as a fixed menu link', () => {
+    render(<Navbar builderLinks={[{ label: 'About the artist', href: '/about' }, { label: 'Pricing', href: '/pricing' }]} />)
+
+    expect(hrefs().filter((h) => h === '/about')).toHaveLength(1)
+    expect(hrefs()).toContain('/pricing')
+  })
+})
