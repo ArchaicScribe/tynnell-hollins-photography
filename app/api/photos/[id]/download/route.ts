@@ -6,6 +6,7 @@ import { cookies } from 'next/headers'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { isGalleryExpired } from '@/app/lib/galleryExpiry'
 import { r2OriginalsStore } from '@/app/lib/privateOriginals'
+import { attachmentHeader } from '@/app/lib/contentDisposition'
 
 // Verify the gallery auth cookie for password-protected galleries.
 function verifyToken(slug: string, passwordHash: string, token: string): boolean {
@@ -113,13 +114,12 @@ export async function GET(req: NextRequest, { params }: Props) {
     contentType = upstream.headers.get('content-type') ?? 'image/jpeg'
   }
   const ext = contentType.split('/')[1]?.split(';')[0] ?? 'jpg'
-  // Strip quotes so a crafted filename can't break out of the header value.
-  const filename = (photo.filename ?? `photo-${photoId}.${ext}`).replace(/"/g, '')
+  const filename = photo.filename ?? `photo-${photoId}.${ext}`
 
   return new NextResponse(body, {
     headers: {
       'Content-Type': contentType,
-      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Disposition': attachmentHeader(filename),
       'Cache-Control': 'private, no-store',
     },
   })

@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { revalidatePath } from 'next/cache'
 
 function toSlug(str: string): string {
@@ -9,11 +9,16 @@ function toSlug(str: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-const revalidatePost: CollectionAfterChangeHook = ({ doc }) => {
-  if (typeof doc.slug === 'string' && doc.slug) {
-    revalidatePath(`/blog/${doc.slug}`)
+// Runs after a save and after a delete.
+const revalidatePost = ({ doc }: { doc: { slug?: unknown } }) => {
+  try {
+    if (typeof doc.slug === 'string' && doc.slug) {
+      revalidatePath(`/blog/${doc.slug}`)
+    }
+    revalidatePath('/blog')
+  } catch {
+    // no-op outside Next.js request context
   }
-  revalidatePath('/blog')
   return doc
 }
 
@@ -38,6 +43,7 @@ export const Posts: CollectionConfig = {
   hooks: {
     beforeValidate: [autoPopulate],
     afterChange: [revalidatePost],
+    afterDelete: [revalidatePost],
   },
   admin: {
     useAsTitle: 'title',

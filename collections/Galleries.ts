@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
 
@@ -69,7 +69,7 @@ const resetExpiryReminderOnChange: CollectionBeforeChangeHook = ({ data, origina
 // on every save so the Live Preview pane reflects changes immediately instead
 // of waiting up to the 120s revalidate window (TYN-200). No-op outside a Next
 // request scope (e.g. the Payload CLI).
-const revalidateGallery: CollectionAfterChangeHook = ({ doc }) => {
+const revalidateGallery = ({ doc }: { doc: { slug?: string | null } }) => {
   try {
     if (doc?.slug) revalidatePath(`/portfolio/${doc.slug}`)
     revalidatePath('/portfolio')
@@ -101,6 +101,7 @@ export const Galleries: CollectionConfig = {
     beforeChange: [hashGalleryPassword, resetExpiryReminderOnChange],
     beforeValidate: [applyGalleryPresets, autoSlugFromTitle],
     afterChange: [revalidateGallery],
+    afterDelete: [revalidateGallery],
     beforeDelete: [deleteFavoriteLists],
   },
   admin: {

@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache'
-import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { recordOriginalFilename } from './photoOriginalFilename'
 import { r2OriginalsStore } from '@/app/lib/privateOriginals'
 import { photoOriginalHooks } from './photoOriginals'
@@ -29,7 +29,8 @@ const autoPopulateFromFilename: CollectionBeforeValidateHook = ({ data = {} }) =
   return data
 }
 
-const revalidatePhoto: CollectionAfterChangeHook = () => {
+// Runs after a save and after a delete.
+const revalidatePhoto = () => {
   try {
     revalidatePath('/portfolio')
     revalidatePath('/')
@@ -54,7 +55,7 @@ export const Photos: CollectionConfig = {
     afterChange: [revalidatePhoto],
     beforeDelete: [blockDeletingUsedPhoto],
     afterOperation: [photoOriginals.afterOperation, postProcessRebuiltSizes],
-    afterDelete: [photoOriginals.afterDelete],
+    afterDelete: [revalidatePhoto, photoOriginals.afterDelete],
   },
   upload: {
     staticDir: 'media',

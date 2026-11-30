@@ -1,7 +1,8 @@
 import { revalidatePath } from 'next/cache'
-import type { CollectionAfterChangeHook, CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload'
 
-const revalidateTestimonial: CollectionAfterChangeHook = () => {
+// Runs after a save and after a delete.
+const revalidateTestimonial = () => {
   try {
     revalidatePath('/')
     revalidatePath('/testimonials')
@@ -32,6 +33,7 @@ export const Testimonials: CollectionConfig = {
   },
   hooks: {
     afterChange: [revalidateTestimonial],
+    afterDelete: [revalidateTestimonial],
   },
   fields: [
     {

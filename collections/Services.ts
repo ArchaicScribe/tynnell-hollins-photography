@@ -1,7 +1,8 @@
 import { revalidatePath } from 'next/cache'
-import type { CollectionAfterChangeHook, CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload'
 
-const revalidateService: CollectionAfterChangeHook = () => {
+// Runs after a save and after a delete.
+const revalidateService = () => {
   try {
     revalidatePath('/services')
     revalidatePath('/book')
@@ -32,6 +33,7 @@ export const Services: CollectionConfig = {
   },
   hooks: {
     afterChange: [revalidateService],
+    afterDelete: [revalidateService],
   },
   fields: [
     {

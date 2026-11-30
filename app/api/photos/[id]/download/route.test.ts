@@ -196,3 +196,28 @@ describe('full-resolution download', () => {
     error.mockRestore()
   })
 })
+
+describe('download file name', () => {
+  const named = (filename: string) => {
+    findMock.mockResolvedValue({ docs: [protectedGallery({ isPasswordProtected: false })] })
+    findByIDMock.mockResolvedValue({ id: PHOTO_ID, filename, url: 'https://media.example/photo.jpg' })
+    return download(downloadRequest(), params)
+  }
+
+  // A header can only carry plain characters, so any other name used to fail the download.
+  it('downloads a photo whose name has accents, other alphabets or emoji', async () => {
+    const res = await named("Zoë's 結婚 📷.jpg")
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-disposition')).toBe(
+      "attachment; filename=\"Zo_'s __ __.jpg\"; filename*=UTF-8''Zo%C3%AB%27s%20%E7%B5%90%E5%A9%9A%20%F0%9F%93%B7.jpg",
+    )
+  })
+
+  it('keeps quotes and line breaks out of the header', async () => {
+    const res = await named('a"b\r\nc.jpg')
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-disposition')).toBe("attachment; filename=\"ab__c.jpg\"; filename*=UTF-8''a%22b%0D%0Ac.jpg")
+  })
+})
