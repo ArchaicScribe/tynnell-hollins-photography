@@ -37,6 +37,7 @@ import ContactForm from '@/app/(site)/contact/ContactForm'
 import InquiryFormComponent from '@/app/(site)/contact/InquiryForm'
 import { LayoutVariantField, type LayoutOption } from './LayoutVariantField'
 import { GateEmpty, hideUntilFilledField } from './hideUntilFilled'
+import { BUSINESS_NAME } from '@/app/lib/constants'
 import { statementIsEmpty, pathChoiceIsEmpty, statsIsEmpty, splitIsEmpty, ctaIsEmpty, albumsIsEmpty, testimonialsIsEmpty, signupIsEmpty, packagesIsEmpty, stepsIsEmpty, columnsIsEmpty, faqIsEmpty, linesOf } from './emptyRules'
 
 // CSS-var-backed (TYN-314) so page-builder content follows the site-wide
@@ -928,7 +929,7 @@ export const config: Config = {
                   <h1 style={{ margin: 0, fontFamily: HEADING_FONT, fontWeight: 300, textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 'clamp(2rem,5vw,4rem)', lineHeight: 1.05, color: HERO_TEXT }}>
                     {wordmarkImageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={wordmarkImageUrl} alt={wordmarkText || heading?.trim() || ''} className="no-photo-treatment" style={{ display: 'block', maxWidth: 'min(100%, 26rem)', height: 'auto' }} />
+                      <img src={wordmarkImageUrl} alt={wordmarkText || BUSINESS_NAME} className="no-photo-treatment" style={{ display: 'block', maxWidth: 'min(100%, 26rem)', height: 'auto' }} />
                     ) : (
                       wordmarkText
                     )}

@@ -248,7 +248,8 @@
 /* The links are 12px text and the social icons 18px: too small to hit with a thumb.
    On a touch screen each gets a 44px target, and the gaps those targets now cover
    are dropped so the footer does not grow twice. With a mouse nothing changes. */
-@media (pointer: coarse) {
+/* any-pointer: a touchscreen laptop reports its mouse as the main pointer. */
+@media (any-pointer: coarse) {
   .link,
   .legalLink {
     display: inline-flex;

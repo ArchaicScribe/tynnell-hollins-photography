@@ -81,7 +81,8 @@ describe('Footer.module.css tap targets', () => {
   // The links are 12px text (about 19px tall) and the social icons 18px, too small to hit
   // reliably with a thumb. On a touch screen every footer link gets a 44px target; with a
   // mouse the footer keeps its tight spacing, so the desktop look does not change.
-  const touch = mediaBlock('(pointer: coarse)')
+  // any-pointer, not pointer: a touchscreen laptop reports its mouse as the main pointer.
+  const touch = mediaBlock('(any-pointer: coarse)')
   const inTouch = (selector: string) => {
     let body = ''
     for (const match of touch.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

@@ -106,3 +106,13 @@ describe('Hero brand layout', () => {
     expect(css).toMatch(/\.pk-hero-brand-rule\s*\{[^}]*height:\s*1px/)
   })
 })
+
+describe('Hero brand layout logo image with no wordmark words', () => {
+  it('is described by the business name, not by repeating the tagline beside it', () => {
+    const { container } = render(
+      hero.render({ ...hero.defaultProps, layout: 'brand', imageUrl: '/a.jpg', wordmark: '', wordmarkImageUrl: '/logo.png', heading: 'The things we keep', puck: {} }) as ReactElement,
+    )
+
+    expect(container.querySelector('h1 img')!.getAttribute('alt')).toBe('Tynnell Hollins Photography')
+  })
+})

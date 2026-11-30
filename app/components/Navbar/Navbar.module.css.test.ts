@@ -222,3 +222,15 @@ describe('Navbar.module.css while the menu is open', () => {
     expect(rule('.menuOpen .brand')?.body).toMatch(/visibility:\s*hidden/)
   })
 })
+
+// Closing the menu removed "visibility: hidden" at once, so the bar's links popped up over the
+// overlay while it was still fading away.
+describe('Navbar.module.css after the menu closes', () => {
+  it('brings the links and brand back after a delay, and hides them at once on opening', () => {
+    const closing = [...css.matchAll(/([^{}]+){([^{}]*)}/g)]
+      .map((m) => ({ selector: norm(m[1]), body: m[2] }))
+      .find((r) => r.selector === '.row, .brand' && /transition/.test(r.body))
+    expect(closing?.body).toMatch(/visibility 0s linear 0?\.[3-9]s/)
+    expect(bodyOf('.menuOpen .row, .menuOpen .brand')).toMatch(/transition:\s*none/)
+  })
+})
