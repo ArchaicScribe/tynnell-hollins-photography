@@ -11,6 +11,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('@/app/lib/ratelimit', () => ({
   getClientIp: () => '127.0.0.1',
   safeLimit: async () => ({ success: true }),
+  strictLimit: async () => ({ success: true }),
   galleryAuthRatelimit: {},
 }))
 

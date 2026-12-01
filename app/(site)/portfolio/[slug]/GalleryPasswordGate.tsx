@@ -24,6 +24,10 @@ export function GalleryPasswordGate({ slug }: Props) {
       })
       if (res.ok) {
         router.refresh()
+      } else if (res.status === 429) {
+        setError('Too many attempts. Please try again later.')
+      } else if (res.status >= 500) {
+        setError('Something went wrong. Please try again in a moment.')
       } else {
         setError('Incorrect password. Please try again.')
       }

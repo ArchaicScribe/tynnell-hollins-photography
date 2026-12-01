@@ -26,9 +26,19 @@ export function ForcePasswordChange({ children }: { children: ReactNode }) {
         body: JSON.stringify({ password, mustChangePassword: false }),
       })
       if (!res.ok) throw new Error('Server error')
-      window.location.reload()
     } catch {
       setError('Failed to update password. Please try again.')
+      setSaving(false)
+      return
+    }
+    // The studio keeps a person at this prompt until their sign-in says the password is set, and
+    // the sign-in is only re-issued on request. Then go to the studio, not Payload's own pages.
+    try {
+      const refreshed = await fetch('/api/users/refresh-token', { method: 'POST', credentials: 'include' })
+      if (!refreshed.ok) throw new Error('Refresh failed')
+      window.location.assign('/studio')
+    } catch {
+      setError('Your password is saved. Please sign out and sign in again with it.')
       setSaving(false)
     }
   }
