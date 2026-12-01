@@ -166,6 +166,14 @@
   color-scheme: dark;
 }
 
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .errorMsg {
   font-family: var(--font-body);
   font-size: 0.75rem;
