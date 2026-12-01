@@ -16,7 +16,11 @@ describe('adding photos from the library', () => {
   it('ignores an answer that arrives after a newer one', async () => {
     const asked: ((filename: string) => Promise<void>)[] = []
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) =>
-      asked.push((filename) => act(async () => resolve(new Response(JSON.stringify({ docs: [{ id: asked.length, filename }], totalDocs: 1, totalPages: 1 }), { status: 200 })))),
+      asked.push((filename) => act(async () => {
+        resolve(new Response(JSON.stringify({ docs: [{ id: filename.length, filename, url: 'https://media.example/' + filename }], totalDocs: 1, totalPages: 1 }), { status: 200 }))
+        // Reading the answer takes a turn of the event loop.
+        await new Promise((done) => setTimeout(done, 20))
+      })),
     )))
     render(<GalleryBulkPhotoPicker />)
     fireEvent.click(screen.getByRole('button', { name: '+ Add Multiple Photos' }))

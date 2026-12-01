@@ -62,7 +62,11 @@ describe.each([
 
   beforeEach(() => {
     asked = []
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => asked.push((answer) => act(async () => resolve(answer))))))
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => asked.push((answer) => act(async () => {
+      resolve(answer)
+      // Reading the answer takes a turn of the event loop.
+      await new Promise((done) => setTimeout(done, 20))
+    })))))
   })
 
   // Pressing a filter that is already chosen would ask nothing, so the second button is used.
