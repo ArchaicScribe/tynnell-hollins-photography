@@ -35,6 +35,12 @@ export function GalleryPhotoArranger() {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // The list as it is now. An upload takes a while, and must add to this, not to the list
+  // it started with, or removals and reordering made meanwhile would be undone.
+  const latestPhotos = useRef(photos)
+  useEffect(() => {
+    latestPhotos.current = photos
+  })
 
   // Fetch thumbnails deferred so the form renders first
   useEffect(() => {
@@ -86,7 +92,6 @@ export function GalleryPhotoArranger() {
     if (accepted.length === 0) return
     setUploading(true)
     setProgress({ done: 0, total: accepted.length })
-    const base = photos
     const newRows: PhotoRow[] = []
     const newDocs: Record<number, PhotoDoc> = {}
     for (let i = 0; i < accepted.length; i++) {
@@ -103,7 +108,7 @@ export function GalleryPhotoArranger() {
     }
     if (newRows.length) {
       setDocs((prev) => ({ ...prev, ...newDocs }))
-      setPhotos([...base, ...newRows])
+      setPhotos([...latestPhotos.current, ...newRows])
     }
     setUploading(false)
     setProgress(null)
