@@ -1,6 +1,7 @@
 'use client'
 
 import { useGetPuck } from '@measured/puck'
+import { reorderKeepingSelection } from './reorderKeepingSelection'
 
 // TYN-355: componentOverlay for freeform child elements (TextElement/
 // ImageElement/ButtonElement/ShapeElement), routed here by BuilderOverlay.tsx.
@@ -107,14 +108,7 @@ export function FreeformElementToolbar({
     dispatch({ type: 'remove', index: selector.index, zone: selector.zone })
   }
 
-  const reorder = (direction: -1 | 1) => {
-    const { dispatch, getSelectorForId } = getPuck()
-    const selector = getSelectorForId(componentId)
-    if (!selector) return
-    const destinationIndex = selector.index + direction
-    if (destinationIndex < 0) return
-    dispatch({ type: 'reorder', sourceIndex: selector.index, destinationIndex, destinationZone: selector.zone })
-  }
+  const reorder = (direction: -1 | 1) => reorderKeepingSelection(getPuck, componentId, direction)
 
   return (
     <>

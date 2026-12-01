@@ -27,6 +27,10 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
   const [uploadError, setUploadError] = useState('')
   const [loadError, setLoadError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // Counts the times the picker has been shut or taken off the screen. An upload that
+  // finishes afterwards must not change whatever is being edited by then.
+  const closings = useRef(0)
+  useEffect(() => () => { closings.current++ }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -60,9 +64,11 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
       return
     }
     setUploading(true)
+    const startedAt = closings.current
     try {
       const doc = await uploadPhotoToLibrary(file)
       setPhotos((prev) => [doc, ...prev])
+      if (closings.current !== startedAt) return
       onChange(valueOf(doc))
       setOpen(false)
     } catch (e) {
