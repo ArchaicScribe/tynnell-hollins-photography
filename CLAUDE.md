@@ -217,6 +217,7 @@ to do the loading.
 | `app/lib/siteConfig.ts` | Business name, tagline, email, socials from the SiteConfig global (TYN-326). Server-only, mirrors `siteDesign.ts` |
 | `app/(site)/[...slug]/page.tsx` | Public render of published builder pages (Puck RSC) |
 | `app/lib/nav.ts` | Builder pages flagged show-in-menu, merged into the site nav |
+| `app/lib/emailBrand.ts` | Business name, location line, contact email and Instagram link for the branded client emails, read from Site Settings (HTML-escaped). Pass `await getEmailBrand()` as the last argument to `clientAcknowledgmentEmailHtml`, `clientReceiptEmailHtml`, `templatedCtaEmailHtml` and `freebieEmailHtml`. `DEFAULT_EMAIL_BRAND` in `emails.ts` must match `DEFAULT_SITE_CONFIG` (a test checks) |
 | `app/lib/constants.ts` | `CONTACT_EMAIL`, `EMAIL_FROM` (single source of truth) |
 | `app/lib/validation.ts` | Form validation helpers |
 | `app/lib/emails.ts` | Email HTML templates |

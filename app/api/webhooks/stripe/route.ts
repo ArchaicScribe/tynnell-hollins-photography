@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { escapeHtml, isValidEmail } from '@/app/lib/validation'
 import { bookingConfirmEmailHtml, clientReceiptEmailHtml } from '@/app/lib/emails'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { EMAIL_FROM } from '@/app/lib/constants'
 import { getActiveOoo } from '@/app/lib/availability'
 import { requireEnv } from '@/app/lib/env'
@@ -108,7 +109,7 @@ export async function POST(request: Request) {
           to: rawClientEmail,
           replyTo: process.env.CONTACT_TO_EMAIL,
           subject: `Your deposit is confirmed - ${plainPackage}`,
-          html: clientReceiptEmailHtml({ clientName, packageName, amountPaid, sessionDate, oooMessage }),
+          html: clientReceiptEmailHtml({ clientName, packageName, amountPaid, sessionDate, oooMessage }, await getEmailBrand()),
         },
         { idempotencyKey: `booking-receipt/${session.id}` },
       )

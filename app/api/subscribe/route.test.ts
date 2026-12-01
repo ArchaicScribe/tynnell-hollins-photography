@@ -284,3 +284,16 @@ describe('POST /api/subscribe, one freebie per address', () => {
     expect(verifyTurnstileMock).toHaveBeenCalledWith('tok', '127.0.0.1')
   })
 })
+describe('POST /api/subscribe - business details in the freebie email', () => {
+  it('uses the name and contact email saved in Site Settings', async () => {
+    findGlobalMock.mockResolvedValue({
+      freebieTitle: 'Guide', freebieUrl: 'https://media.example/guide.pdf', title: 'Rowan Lee Photography', email: 'hi@rowanlee.test',
+    })
+
+    await POST(makeRequest({ email: 'jane@example.com', kind: 'freebie' }))
+
+    const html = sendMock.mock.calls[0][0].html
+    expect(html).toContain('Rowan Lee Photography')
+    expect(html).toContain('mailto:hi@rowanlee.test')
+  })
+})

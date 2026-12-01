@@ -9,6 +9,7 @@ import { isAllowedOrigin } from '@/app/lib/cors'
 import { verifyTurnstile } from '@/app/lib/turnstile'
 import { isSafeLink } from '@/app/lib/safeLink'
 import { freebieEmailHtml } from '@/app/lib/emails'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { EMAIL_FROM, CONTACT_EMAIL, RATE_LIMIT_ERROR, SITE_URL } from '@/app/lib/constants'
 
 // Email signup (Rising Roots gap 5): the Email Signup builder block posts
@@ -75,7 +76,7 @@ async function sendFreebie(to: string, firstName: string): Promise<boolean> {
       firstName: escapeHtml(firstName),
       title: escapeHtml(title || 'Your free guide'),
       url: escapeHtml(url),
-    }),
+    }, await getEmailBrand()),
   })
   if (result.error) {
     console.error('[subscribe] freebie email failed:', JSON.stringify(result.error))

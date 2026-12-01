@@ -6,6 +6,7 @@ import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, oneLine, an
 import { contactRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { CONTACT_EMAIL, EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
 import { getActiveOoo, getBlockedDateResult } from '@/app/lib/availability'
 import { verifyTurnstile } from '@/app/lib/turnstile'
@@ -154,6 +155,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })
     }
 
+    const brand = await getEmailBrand()
     const [inquiryResult, ackResult] = await Promise.all([
       resend.emails.send({
         from: EMAIL_FROM,
@@ -184,7 +186,7 @@ export async function POST(request: Request) {
           sessionType: safeSessionType,
           date: safeDate,
           oooMessage: activeOoo?.message,
-        }),
+        }, brand),
       }),
     ])
 

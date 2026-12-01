@@ -4,6 +4,7 @@ import { requireBuilderUser } from '@/app/lib/builderAuth'
 import { isValidEmail, anyFieldTooLong, SHARE_MAX_LENGTHS } from '@/app/lib/validation'
 import { interpolateHtml, interpolateText } from '@/app/lib/templateInterpolation'
 import { templatedCtaEmailHtml } from '@/app/lib/emails'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { EMAIL_FROM } from '@/app/lib/constants'
 
 export const dynamic = 'force-dynamic'
@@ -100,7 +101,7 @@ export async function POST(request: Request, { params }: Props) {
     bodyHtml,
     ctaHref: galleryLink,
     ctaLabel: templates.shareButtonLabel || 'View Your Gallery',
-  })
+  }, await getEmailBrand())
 
   // Send first, persist second - the gallery should never claim "shared with
   // X" in the database if no email actually went out.
