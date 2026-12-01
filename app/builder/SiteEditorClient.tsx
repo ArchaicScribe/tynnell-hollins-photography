@@ -4,6 +4,7 @@ import { PortfolioTab } from './PortfolioTab'
 import { ImagePickerField } from './ImagePickerField'
 import { DesignSections, useDesignPreviewSync } from './DesignPanelShared'
 import { useDesignDraft } from './useDesignDraft'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 import { DEFAULT_THEME } from '@/app/lib/siteTheme'
 import { getTemplateContent } from './templates'
 import type { SiteTheme } from '@/app/lib/siteTheme'
@@ -367,12 +368,11 @@ function SubPageRow({ child, isActive, onSelect, editSlug }: {
 // Custom Puck page row (NOT IN MENU section)
 // ---------------------------------------------------------------------------
 
-function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote, onRefresh }: {
+function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote }: {
   page: SitePage
   onDelete: (id: string | number) => void
   onToggleNav: (id: string | number, current: boolean) => void
   onTogglePromote: (id: string | number, route: string | null) => void
-  onRefresh: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -411,16 +411,17 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote, onRefresh }
           /{page.promotedRoute}
         </span>
       )}
-      {hovered && (
-        <button
-          type="button"
-          onClick={e => { e.stopPropagation(); setMenuOpen(o => !o) }}
-          style={{ background: 'none', border: 'none', color: '#4a4a4a', cursor: 'pointer', padding: '0.1rem 0.2rem', borderRadius: 4, display: 'flex', alignItems: 'center', flexShrink: 0 }}
-          aria-label={`Options for ${page.title ?? 'page'}`}
-        >
-          <IconDots />
-        </button>
-      )}
+      {/* Always there for the keyboard; shown on hover or focus. */}
+      <button
+        type="button"
+        onClick={e => { e.stopPropagation(); setMenuOpen(o => !o) }}
+        onFocus={() => setHovered(true)}
+        style={{ background: 'none', border: 'none', color: '#4a4a4a', cursor: 'pointer', padding: '0.1rem 0.2rem', borderRadius: 4, display: 'flex', alignItems: 'center', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0 }}
+        aria-label={`Options for ${page.title ?? 'page'}`}
+        aria-expanded={menuOpen}
+      >
+        <IconDots />
+      </button>
       {menuOpen && (
         <div
           ref={menuRef}
@@ -433,7 +434,7 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote, onRefresh }
         >
           {[
             { label: 'Edit in builder', action: () => { window.location.href = `/builder/${page.slug ?? ''}` } },
-            { label: page.showInNav ? 'Remove from menu' : 'Add to menu', action: () => { void onToggleNav(page.id, Boolean(page.showInNav)); onRefresh(); setMenuOpen(false); setHovered(false) } },
+            { label: page.showInNav ? 'Remove from menu' : 'Add to menu', action: () => { onToggleNav(page.id, Boolean(page.showInNav)); setMenuOpen(false); setHovered(false) } },
             ...PROMOTABLE_ROUTES.map(({ route }) => {
               const isThisRoute = page.promotedRoute === route
               return {
@@ -671,11 +672,13 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
     return pages.find(p => p.promotedRoute === target.route)?.slug ?? undefined
   }, [pages])
 
+  // Numbers each request, so a slow answer to an earlier change does not replace a newer list.
+  const latestReload = useRef(0)
   const reload = useCallback(() => {
-    fetch('/api/pages?sort=displayOrder&limit=100&depth=0', { credentials: 'include' })
-      .then(r => r.json())
-      .then((d: { docs?: SitePage[] }) => setPages(d.docs ?? []))
-      .catch(() => {})
+    const request = ++latestReload.current
+    loadJson<{ docs?: SitePage[] }>('/api/pages?sort=displayOrder&limit=100&depth=0')
+      .then((d) => { if (request === latestReload.current) setPages(d.docs ?? []) })
+      .catch((err) => { if (request === latestReload.current) alert(loadMessage(err)) })
   }, [])
 
   const handleSelect = (key: string, href: string) => {
@@ -889,7 +892,7 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
                 {customPages.length > 0 && (
                   <>
                     {customPages.map(p => (
-                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onToggleNav={toggleNav} onTogglePromote={togglePromote} onRefresh={reload} />
+                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onToggleNav={toggleNav} onTogglePromote={togglePromote} />
                     ))}
                   </>
                 )}
