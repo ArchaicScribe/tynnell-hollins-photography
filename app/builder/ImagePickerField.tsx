@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 import { isUnsupportedImage, uploadPhotoToLibrary, type IngestedPhoto } from '@/app/lib/uploadPhoto'
 
 // Puck custom-field UI: pick an image from the photo library, OR upload a new
@@ -24,6 +25,7 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
   const [cat, setCat] = useState('all')
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -37,14 +39,17 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
     setOpen(true)
     setCat('all')
     setUploadError('')
+    setLoadError('')
     setLoading(true)
-    fetch('/api/photos?limit=500&depth=0', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data: { docs?: PhotoDoc[] }) => {
+    loadJson<{ docs?: PhotoDoc[] }>('/api/photos?limit=500&depth=0')
+      .then((data) => {
         setPhotos(data.docs ?? [])
         setLoading(false)
       })
-      .catch(() => setLoading(false))
+      .catch((err) => {
+        setLoadError(loadMessage(err))
+        setLoading(false)
+      })
   }, [])
 
   const handleUpload = async (file: File) => {
@@ -157,6 +162,8 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
             <div style={{ flex: 1, overflowY: 'auto', padding: '0.85rem 1.2rem' }}>
               {loading ? (
                 <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>Loading photos...</p>
+              ) : loadError && photos.length === 0 ? (
+                <p role="alert" style={{ textAlign: 'center', color: '#f87171', padding: '2.5rem' }}>{loadError}</p>
               ) : filtered.length === 0 ? (
                 <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>No photos here yet. Use Upload Photo to add one.</p>
               ) : (
