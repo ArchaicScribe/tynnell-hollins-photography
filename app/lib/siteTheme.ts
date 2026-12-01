@@ -9,6 +9,8 @@
 // a script to the original Poppins/Tangerine/Abril set. NyghtSerif and Nostalgia
 // (what the reference template actually uses) are commercially licensed and are
 // deliberately not embedded - Cormorant Garamond and Parisienne stand in.
+import { isWholeCssValue } from './themeValue'
+
 export type FontChoice = 'poppins' | 'tangerine' | 'abril' | 'cormorant' | 'barlow' | 'jost'
 export type ScriptChoice = 'parisienne' | 'tangerine' | 'birthstone'
 
@@ -227,15 +229,25 @@ export function themeToCssVarMap(theme: SiteTheme): Record<string, string> {
   return map
 }
 
+// What the live preview is sent. It only sets what it receives, so the heading and body fonts
+// are included even for Poppins, which the stylesheet otherwise supplies.
+export function previewVarMap(theme: SiteTheme): Record<string, string> {
+  return {
+    '--font-heading': fontVar(theme.headingFont),
+    '--font-body': fontVar(theme.bodyFont),
+    ...themeToCssVarMap(theme),
+  }
+}
+
 // Builds the `:root{...}` declaration body (no selector wrapper) for the
 // server-rendered <style> tag in the (site) root layout.
 export function themeToCssVars(theme: SiteTheme): string {
   return Object.entries(themeToCssVarMap(theme))
     // Written into the page as it is, so a value that could end the declaration, the rule or
-    // the style tag is left out. The stylesheet's own value then applies. A semicolon typed
-    // on the end is harmless and is taken off first.
+    // the style tag, or that leaves a bracket or quote open, is left out. The stylesheet's own
+    // value then applies. A semicolon typed on the end is harmless and is taken off first.
     .map(([k, v]) => [k, String(v).replace(/[\s;]+$/, '')] as const)
-    .filter(([, v]) => !/[<>{};]|\/\*/.test(v))
+    .filter(([, v]) => !/[<>{};]|\/\*/.test(v) && isWholeCssValue(v))
     .map(([k, v]) => `${k}: ${v};`)
     .join('\n  ')
 }

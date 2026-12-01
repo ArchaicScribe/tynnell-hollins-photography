@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef } from 'react'
-import { themeToCssVarMap, type SiteTheme } from '@/app/lib/siteTheme'
+import { previewVarMap, type SiteTheme } from '@/app/lib/siteTheme'
 import { ApplyPhotoTreatment } from './ApplyPhotoTreatment'
 
 // Shared pieces between the standalone /design editor (DesignClient.tsx) and
@@ -121,7 +121,8 @@ export const NAV_FIELDS: {
   { key: 'colorNavText', label: 'Navbar text color', resetLabel: 'Use button text color' },
 ]
 
-export function AccordionRow({ label, isOpen, onToggle, children }: { label: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode }) {
+// `keepMounted` holds a section's work (a running Apply to all photos) while it is shut.
+export function AccordionRow({ label, isOpen, onToggle, children, keepMounted }: { label: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode; keepMounted?: boolean }) {
   return (
     <div style={{ borderBottom: '1px solid #1a1a1a' }}>
       <button
@@ -133,7 +134,7 @@ export function AccordionRow({ label, isOpen, onToggle, children }: { label: str
         {label}
         <span style={{ color: '#6b6a6a', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}>&#9660;</span>
       </button>
-      {isOpen && <div style={{ padding: '2px 4px 16px' }}>{children}</div>}
+      {(isOpen || keepMounted) && <div hidden={!isOpen} style={{ padding: '2px 4px 16px' }}>{children}</div>}
     </div>
   )
 }
@@ -239,8 +240,8 @@ export function DesignSections({
           Apply watermark to gallery previews
         </label>
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
-          Applies to new uploads only, on gallery/portfolio preview images. Photos a client downloads through &quot;Allow Photo
-          Downloads&quot; are never watermarked.
+          Added to the gallery and portfolio preview images of new uploads, and of existing photos when you press Apply to
+          all photos (under Texture). Photos a client downloads through &quot;Allow Photo Downloads&quot; are never watermarked.
         </p>
       </AccordionRow>
 
@@ -340,7 +341,7 @@ export function DesignSections({
         <Select value={theme.buttonStyle} onChange={(v) => set('buttonStyle', v as SiteTheme['buttonStyle'])} options={BUTTON_OPTIONS} />
       </AccordionRow>
 
-      <AccordionRow label="Texture" isOpen={open === 'texture'} onToggle={() => setOpen(open === 'texture' ? null : 'texture')}>
+      <AccordionRow label="Texture" keepMounted isOpen={open === 'texture'} onToggle={() => setOpen(open === 'texture' ? null : 'texture')}>
         <FieldLabel>Paper grain</FieldLabel>
         {theme.performanceMode && (
           <p style={{ color: '#c9a45c', fontSize: 11, marginBottom: 8 }}>
@@ -374,8 +375,8 @@ export function DesignSections({
         <FieldLabel>Sharpening level</FieldLabel>
         <Select value={theme.sharpeningLevel} onChange={(v) => set('sharpeningLevel', v as SiteTheme['sharpeningLevel'])} options={SHARPENING_OPTIONS} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
-          Applies to new uploads only, on the web-display copies shown in your galleries and portfolio. The full-resolution
-          original a client downloads is never altered.
+          Applied to the web-display copies of new uploads, and of existing photos when you press Apply to all photos
+          (under Texture). The full-resolution original a client downloads is never altered.
         </p>
       </AccordionRow>
     </>
@@ -395,7 +396,7 @@ export function useDesignPreviewSync(theme: SiteTheme, active: boolean) {
   const postToTarget = useCallback((win: Window | null | undefined) => {
     if (!win) return
     win.postMessage(
-      { type: 'THP_DESIGN_PREVIEW', vars: themeToCssVarMap(themeRef.current), animationsEnabled: themeRef.current.animationsEnabled },
+      { type: 'THP_DESIGN_PREVIEW', vars: previewVarMap(themeRef.current), animationsEnabled: themeRef.current.animationsEnabled },
       window.location.origin,
     )
   }, [])

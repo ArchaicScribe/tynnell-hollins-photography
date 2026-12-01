@@ -31,7 +31,8 @@ describe('POST /api/design/save', () => {
   it('saves every SiteDesign field the /design editor sends', async () => {
     // The allowlist is the last link of the theme chain. A field missing
     // from it is accepted by the editor, then silently dropped on save.
-    const body = Object.fromEntries(SITE_DESIGN_FIELDS.map((f) => [f.name, `value-${f.name}`]))
+    // Colours are checked, so those get a real one.
+    const body = Object.fromEntries(SITE_DESIGN_FIELDS.map((f) => [f.name, /color/i.test(f.name) ? '#6F6950' : `value-${f.name}`]))
 
     const res = await POST(makeRequest(body))
 
@@ -46,6 +47,25 @@ describe('POST /api/design/save', () => {
 
     expect(res.status).toBe(200)
     expect(updateGlobalMock).toHaveBeenCalledWith({ slug: 'site-design', data: { colorBg: '#E4E2D8' } })
+  })
+
+  it.each([
+    ['a colour with a bracket left open', { colorBg: 'rgba(0, 0, 0, 0.5' }],
+    ['an emptied colour', { colorHeading: '' }],
+    ['a colour that is not text', { tapeColor: 7 }],
+  ])('refuses %s, and says which value', async (_what, body) => {
+    const res = await POST(makeRequest(body))
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/colou?r/i)
+    expect(updateGlobalMock).not.toHaveBeenCalled()
+  })
+
+  // Empty is how the navbar goes back to following the button colours.
+  it('allows the navbar colours to be emptied', async () => {
+    const res = await POST(makeRequest({ colorNavBg: '', colorNavText: '' }))
+
+    expect(res.status).toBe(200)
   })
 
   it('rejects a body with no SiteDesign fields instead of writing an empty update', async () => {

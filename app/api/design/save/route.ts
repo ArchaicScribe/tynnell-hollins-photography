@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { requireAdminUser } from '@/app/lib/builderAuth'
+import { isCssColor } from '@/app/lib/themeValue'
 
 // Persist the site-wide Design theme (TYN-314). Admin-only. The (site) root
 // layout reads this global fresh on every request, so publishing here takes
@@ -46,6 +47,20 @@ const FIELDS = [
   'sharpeningLevel',
 ] as const
 
+// Empty means "follow the button colours". Every other colour needs a value.
+const MAY_BE_EMPTY = new Set<string>(['colorNavBg', 'colorNavText'])
+
+// The first colour that would break the theme, as a message to show.
+function colourProblem(data: Record<string, unknown>): string | null {
+  for (const [key, value] of Object.entries(data)) {
+    if (!/color/i.test(key)) continue
+    if (typeof value === 'string' && (isCssColor(value) || (MAY_BE_EMPTY.has(key) && value.trim() === ''))) continue
+    const what = typeof value === 'string' && value.trim() ? `"${value.slice(0, 60)}" is not a complete colour` : 'A colour is empty'
+    return `${what}, so nothing was published. Use a value like #6F6950 or rgba(0, 0, 0, 0.5).`
+  }
+  return null
+}
+
 export async function POST(request: Request) {
   const auth = await requireAdminUser()
   if (auth instanceof NextResponse) return auth
@@ -65,6 +80,9 @@ export async function POST(request: Request) {
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: 'No valid fields provided' }, { status: 400 })
   }
+
+  const problem = colourProblem(data)
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 })
 
   try {
     await payload.updateGlobal({ slug: 'site-design', data })
