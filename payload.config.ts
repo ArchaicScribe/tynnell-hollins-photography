@@ -26,6 +26,7 @@ import { Projects } from './collections/Projects'
 import { FavoriteLists } from './collections/FavoriteLists'
 import { sendPayloadEmail } from './app/lib/payloadEmail'
 import { CONTACT_EMAIL } from './app/lib/constants'
+import { trustedOrigins } from './app/lib/siteOrigins'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -98,6 +99,7 @@ export default buildConfig({
   globals: [HeroSlides, AboutPage, SiteConfig, SiteDesign, BookingSettings, Availability, GalleryPresets, EmailTemplates],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
+  csrf: trustedOrigins(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },

@@ -95,6 +95,7 @@ Two confirmed rules for reliable production deploys:
 - Payload is embedded inside Next.js — one Vercel deployment, no separate CMS server
 - All SSR/RSC data fetching uses the **local API** (`payload.find()`, `payload.findGlobal()`) — zero HTTP overhead
 - Admin at `/admin`
+- The sign-in cookie is only accepted from the addresses in `app/lib/siteOrigins.ts` (Payload `csrf`). A new domain for the studio must be added there or its saves are refused
 - A sign-in lasts a week (`SESSION_SECONDS` in `app/lib/session.ts`), used by both `Users.auth.tokenExpiration` and the Google sign-in callback
 - Collections: Users, Photos, Galleries, Testimonials, Services, Posts, Pages (visual builder), Projects
 - Globals: HeroSlides, AboutPage, SiteConfig, SiteDesign, BookingSettings, Availability, GalleryPresets, EmailTemplates

@@ -1,6 +1,22 @@
+import { createHash } from 'crypto'
+import { jwtVerify } from 'jose'
 import { NextRequest, NextResponse } from 'next/server'
 
-export function proxy(request: NextRequest) {
+// Whether the cookie is a sign-in this site issued and that has not run out. Payload signs
+// with the first 32 characters of the SHA-256 of PAYLOAD_SECRET.
+async function isSignedIn(token: string | undefined): Promise<boolean> {
+  const secret = process.env.PAYLOAD_SECRET
+  if (!token || !secret) return false
+  const key = new TextEncoder().encode(createHash('sha256').update(secret).digest('hex').slice(0, 32))
+  try {
+    await jwtVerify(token, key, { algorithms: ['HS256'] })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Redirect bare /admin to the standalone studio dashboard
@@ -10,12 +26,11 @@ export function proxy(request: NextRequest) {
 
   if (process.env.COMING_SOON !== 'true') return NextResponse.next()
   if (pathname.startsWith('/coming-soon')) return NextResponse.next()
-  // Logged-in admins bypass Coming Soon everywhere, so they can QA the real
+  // Signed-in people bypass Coming Soon everywhere, so they can check the real
   // site and the admin Live Preview pane (TYN-200) shows the actual public
-  // page instead of the coming-soon screen. The public (no auth cookie) still
-  // sees coming-soon. This is a soft launch curtain, not a security boundary,
-  // so the presence of the Payload session cookie is enough.
-  if (request.cookies.get('payload-token')) return NextResponse.next()
+  // page instead of the coming-soon screen. Everyone else sees coming-soon.
+  // Every studio page and route still checks the sign-in itself.
+  if (await isSignedIn(request.cookies.get('payload-token')?.value)) return NextResponse.next()
   if (pathname.startsWith('/admin')) return NextResponse.next()
   if (pathname.startsWith('/studio')) return NextResponse.next()
   if (pathname.startsWith('/gallery-editor')) return NextResponse.next()
