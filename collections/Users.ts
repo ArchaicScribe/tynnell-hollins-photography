@@ -13,7 +13,14 @@ const isAdminOrSelf: Access = ({ req, id }) => {
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  auth: { tokenExpiration: SESSION_SECONDS },
+  auth: {
+    tokenExpiration: SESSION_SECONDS,
+    // Payload's default sends the sign-in cookie over plain http too.
+    cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
+    // Anyone can ask for a reset email to any address, so one address gets one every five
+    // minutes at most (the default is every 15 seconds).
+    forgotPassword: { minRequestInterval: 5 * 60 * 1000 },
+  },
   access: {
     read: isAdminOrSelf,
     update: isAdminOrSelf,

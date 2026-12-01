@@ -63,5 +63,8 @@
     "typescript": "^5",
     "vite": "^8.4.0",
     "vitest": "^5.0.2"
+  },
+  "overrides": {
+    "happy-dom": "^21.0.4"
   }
 }
