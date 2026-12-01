@@ -413,3 +413,21 @@ describe('POST /api/contact - partner name only belongs to wedding inquiries', (
     expect(sendMock.mock.calls[2][0].html).not.toContain('Sneaky')
   })
 })
+
+describe('POST /api/contact - subject lines', () => {
+  // A subject line is plain text: web escaping would show up in it as written.
+  it('writes names plainly in both subjects', async () => {
+    await POST(makeRequest(validBody({ name: "Sam O'Neil", sessionType: 'Mom & Me' })))
+
+    expect(sendMock.mock.calls.map((call) => call[0].subject)).toEqual([
+      "New Inquiry: Mom & Me - Sam O'Neil",
+      "Got your inquiry, Sam O'Neil!",
+    ])
+  })
+
+  it('keeps a typed line break out of the subject', async () => {
+    await POST(makeRequest(validBody({ name: 'Sam\r\nExtra' })))
+
+    expect(sendMock.mock.calls[0][0].subject).toBe('New Inquiry: Wedding - Sam Extra')
+  })
+})

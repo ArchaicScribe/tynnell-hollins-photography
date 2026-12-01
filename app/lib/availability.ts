@@ -63,10 +63,11 @@ export function getActiveOoo(ranges: BlockedRange[]): ActiveOoo | null {
 
     if (now >= start && now <= returnDate) {
       const returnDateStr = formatDate(returnDate)
+      // `||`: a message that was typed and then cleared is saved as empty text.
       const message = (
-        range.customerMessage ??
+        range.customerMessage ||
         `I am currently away and will be back accepting inquiries on ${returnDateStr}.`
-      ).replace('{returnDate}', returnDateStr)
+      ).replaceAll('{returnDate}', returnDateStr)
 
       return { returnDate, message }
     }
@@ -106,9 +107,9 @@ export function getBlockedDateResult(
     if (submitted >= start && submitted <= returnDate) {
       const returnDateStr = formatDate(returnDate)
       const message = (
-        range.customerMessage ??
+        range.customerMessage ||
         'That date is not currently available. Please select a different date or reach out directly.'
-      ).replace('{returnDate}', returnDateStr)
+      ).replaceAll('{returnDate}', returnDateStr)
 
       return { blocked: true, message }
     }

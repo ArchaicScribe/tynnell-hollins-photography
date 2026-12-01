@@ -1,6 +1,6 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
-import { isValidEmail, isValidPhone, escapeHtml } from '@/app/lib/validation'
+import { isValidEmail, isValidPhone, escapeHtml, oneLine } from '@/app/lib/validation'
 import { comingSoonRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { comingSoonInquiryEmailHtml } from '@/app/lib/emails'
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       from: EMAIL_FROM,
       to: contactTo,
       replyTo: email,
-      subject: `Pre-Launch Inquiry from ${safeName}`,
+      subject: `Pre-Launch Inquiry from ${oneLine(name)}`,
       html: comingSoonInquiryEmailHtml({ name: safeName, email: safeEmail, phone: safePhone, eventDate: safeEventDate, message: safeMessage }),
     })
 

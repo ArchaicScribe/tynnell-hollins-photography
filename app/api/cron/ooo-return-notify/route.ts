@@ -4,8 +4,13 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { EMAIL_FROM, CONTACT_EMAIL } from '@/app/lib/constants'
 import { oooReturnNotificationEmailHtml } from '@/app/lib/emails'
+import { computeReturnDate } from '@/app/lib/availability'
+import { escapeHtml } from '@/app/lib/validation'
 
 export const dynamic = 'force-dynamic'
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24
+const CATCH_UP_DAYS = 7
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -44,13 +49,12 @@ export async function GET(request: Request) {
       if (!range.startDate || !range.endDate) continue
       if (range.notificationSent) continue
 
-      const end = new Date(range.endDate)
-      const bufferDays = range.applyReturnBuffer !== false ? (range.returnBufferDays ?? 2) : 0
-      const returnDate = new Date(end)
-      returnDate.setDate(returnDate.getDate() + bufferDays)
+      const returnDate = computeReturnDate(range)
       returnDate.setHours(0, 0, 0, 0)
 
-      if (today.getTime() !== returnDate.getTime()) continue
+      // A missed run or a refused email is made up on a later day, but not for old periods.
+      const daysSince = Math.round((today.getTime() - returnDate.getTime()) / MS_PER_DAY)
+      if (daysSince < 0 || daysSince > CATCH_UP_DAYS) continue
 
       const returnDateStr = returnDate.toLocaleDateString('en-US', {
         month: 'long',
@@ -63,7 +67,7 @@ export async function GET(request: Request) {
         to: process.env.CONTACT_TO_EMAIL ?? CONTACT_EMAIL,
         subject: `You're back: ${range.internalLabel ?? 'OOO period'} has ended`,
         html: oooReturnNotificationEmailHtml({
-          internalLabel: range.internalLabel ?? 'OOO period',
+          internalLabel: escapeHtml(range.internalLabel ?? 'OOO period'),
           returnDate: returnDateStr,
         }),
       })

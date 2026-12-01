@@ -130,6 +130,14 @@ export function isValidSessionDate(
 }
 
 /**
+ * For plain single-line places such as an email subject: line breaks become a space.
+ * Not for HTML, which needs escapeHtml.
+ */
+export function oneLine(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/[\r\n]+/g, ' ') : ''
+}
+
+/**
  * Escapes user-supplied strings before embedding them in HTML email templates.
  * Prevents HTML injection attacks where an attacker crafts input containing
  * tags, scripts, or malicious links that render inside the email.
