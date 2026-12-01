@@ -23,6 +23,29 @@ function editsFromPost(post: Post): BlogPostEdits {
   }
 }
 
+async function sendEdits(id: number, edits: BlogPostEdits, publish = false): Promise<boolean> {
+  try {
+    const res = await fetch('/api/blog-editor/save', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id,
+        patch: {
+          title: edits.title,
+          category: edits.category,
+          coverImage: edits.coverImageId,
+          body: edits.body,
+        },
+        publish,
+      }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
 export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null }) {
   const [post, setPost] = useState(selectedPost)
   const [status, setStatus] = useState<SaveStatus>('saved')
@@ -30,62 +53,73 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const latestEdits = useRef<BlogPostEdits | null>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // A change that is still waiting for the typing pause, and the post it belongs to.
+  const waiting = useRef<{ id: number; edits: BlogPostEdits } | null>(null)
+  const openId = useRef(selectedPost?.id)
+
+  const dropWaiting = useCallback(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current)
+    waiting.current = null
+  }, [])
+
+  // Leaving a post sends whatever is still waiting, so no typing is lost.
+  const flushWaiting = useCallback(() => {
+    const change = waiting.current
+    dropWaiting()
+    if (!change) return
+    void sendEdits(change.id, change.edits).then((ok) => {
+      if (!ok) window.alert(`The last change to "${change.edits.title}" could not be saved. Open that post and check it.`)
+    })
+  }, [dropWaiting])
 
   useEffect(() => {
+    if (openId.current !== selectedPost?.id) {
+      flushWaiting()
+      openId.current = selectedPost?.id
+      latestEdits.current = null
+      setStatus('saved')
+    }
     setPost(selectedPost)
-    setStatus('saved')
-    latestEdits.current = null
-    if (debounceTimer.current) clearTimeout(debounceTimer.current)
-  }, [selectedPost])
+  }, [selectedPost, flushWaiting])
+
+  useEffect(() => () => flushWaiting(), [flushWaiting])
 
   const save = useCallback(async (edits: BlogPostEdits, publish = false) => {
     if (!post) return
     setStatus('saving')
-    try {
-      const res = await fetch('/api/blog-editor/save', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: post.id,
-          patch: {
-            title: edits.title,
-            category: edits.category,
-            coverImage: edits.coverImageId,
-            body: edits.body,
-          },
-          publish,
-        }),
-      })
-      if (!res.ok) throw new Error('save failed')
-      setStatus('saved')
-      if (publish) setPost(prev => (prev ? { ...prev, status: 'published' } : prev))
-    } catch {
+    if (!(await sendEdits(post.id, edits, publish))) {
       setStatus('error')
+      return
     }
+    setStatus('saved')
+    if (publish) setPost(prev => (prev ? { ...prev, status: 'published' } : prev))
   }, [post])
 
   const handleEdit = useCallback((edits: BlogPostEdits, opts?: { debounce?: boolean }) => {
     latestEdits.current = edits
     setStatus('unsaved')
-    if (debounceTimer.current) clearTimeout(debounceTimer.current)
-    if (opts?.debounce) {
-      debounceTimer.current = setTimeout(() => { void save(edits) }, AUTOSAVE_DELAY)
+    dropWaiting()
+    if (opts?.debounce && post) {
+      waiting.current = { id: post.id, edits }
+      debounceTimer.current = setTimeout(() => { waiting.current = null; void save(edits) }, AUTOSAVE_DELAY)
     } else {
       void save(edits)
     }
-  }, [save])
+  }, [post, save, dropWaiting])
 
   const handlePublish = useCallback(() => {
-    if (debounceTimer.current) clearTimeout(debounceTimer.current)
+    dropWaiting()
     const edits = latestEdits.current ?? (post ? editsFromPost(post) : null)
     if (!edits) return
     setPublishing(true)
     void save(edits, true).finally(() => setPublishing(false))
-  }, [post, save])
+  }, [post, save, dropWaiting])
 
-  const handleSettingsSaved = useCallback(() => {
+  const handleSettingsSaved = useCallback((changes: Partial<Post>) => {
     setStatus('saved')
+    setPost(prev => (prev ? { ...prev, ...changes } : prev))
+    // A new web address moves the editor with it, without reloading the page.
+    if (changes.slug) window.history.replaceState(null, '', `/blog-editor/${changes.slug}`)
   }, [])
 
   if (!post) {

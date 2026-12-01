@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import type { Post } from '@/payload-types'
 import { isoToLocalInput, localInputToIso } from './datetimeLocal'
 
 // Slide-over for the handful of Post fields that have no in-canvas click
@@ -21,7 +22,7 @@ export function PostSettingsPanel({
   excerpt: string
   publishedAt: string
   onClose: () => void
-  onSaved: () => void
+  onSaved: (changes: Partial<Post>) => void
 }) {
   const [slug, setSlug] = useState(initialSlug)
   const [excerpt, setExcerpt] = useState(initialExcerpt)
@@ -45,8 +46,18 @@ export function PostSettingsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: postId, patch }),
       })
-      if (!res.ok) throw new Error('save failed')
-      onSaved()
+      const answer = (await res.json().catch(() => null)) as { slug?: string; error?: string } | null
+      if (!res.ok) {
+        setError(answer?.error ?? 'Failed to save. Try again.')
+        return
+      }
+      // The server tidies a typed address, so show and keep the one it saved.
+      if (typeof patch.slug === 'string' && answer?.slug) {
+        setSlug(answer.slug)
+        onSaved({ ...patch, slug: answer.slug })
+      } else {
+        onSaved(patch)
+      }
     } catch {
       setError('Failed to save. Try again.')
     } finally {

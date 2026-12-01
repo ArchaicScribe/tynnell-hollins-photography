@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireBuilderUser } from '@/app/lib/builderAuth'
+import { slugify } from '@/app/lib/slug'
 import type { Post } from '@/payload-types'
 
 // Persist edits from the in-context blog editor (/blog-editor/[slug]).
@@ -40,6 +41,13 @@ export async function POST(request: Request) {
   }
   if (Object.keys(patch).length === 0 && !publish) {
     return NextResponse.json({ error: 'Nothing to save' }, { status: 400 })
+  }
+  if ('slug' in patch) {
+    const slug = slugify(String(patch.slug ?? ''))
+    if (!slug) {
+      return NextResponse.json({ error: 'A post needs a web address. Type at least one letter or number.' }, { status: 400 })
+    }
+    patch.slug = slug
   }
 
   try {
