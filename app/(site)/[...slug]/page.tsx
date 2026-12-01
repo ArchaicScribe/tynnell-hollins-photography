@@ -2,9 +2,10 @@ import { cache } from 'react'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getPayload } from 'payload'
-import { Render, resolveAllData } from '@measured/puck/rsc'
+import { Render } from '@measured/puck/rsc'
 import payloadConfig from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
+import { resolveBlockData } from '@/app/builder/resolveBlockData'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
 
@@ -57,6 +58,6 @@ export default async function BuilderPublicPage({ params }: { params: Promise<{ 
   if (page.promotedRoute && page.promotedRoute !== page.slug) permanentRedirect(`/${page.promotedRoute}`)
 
   const data = await pageRenderData(page)
-  // See app/(site)/page.tsx's comment on resolveAllData - same reasoning here.
-  return <Render config={puckConfig} data={await resolveAllData(data, puckConfig)} />
+  // See app/(site)/page.tsx's comment on resolveBlockData - same reasoning here.
+  return <Render config={puckConfig} data={await resolveBlockData(data)} />
 }

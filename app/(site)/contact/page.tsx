@@ -1,9 +1,10 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
 import { getPayload } from 'payload'
-import { Render, resolveAllData } from '@measured/puck/rsc'
+import { Render } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
+import { resolveBlockData } from '@/app/builder/resolveBlockData'
 import ContactForm from './ContactForm'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import styles from './page.module.css'
@@ -126,7 +127,7 @@ export default async function ContactPage() {
             <p className={styles.oooMessage}>{oooMessage}</p>
           </div>
         )}
-        <Render config={puckConfig} data={await resolveAllData(data, puckConfig)} />
+        <Render config={puckConfig} data={await resolveBlockData(data)} />
       </>
     )
   }

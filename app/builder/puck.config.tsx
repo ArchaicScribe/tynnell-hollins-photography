@@ -664,13 +664,15 @@ const styleFields = {
     ],
   },
 }
+// The resolveData loaders in this file serve the editor. Public pages fill the
+// same props from the database (resolveBlockData.ts).
+//
 // Booking-date bounds for the contact and inquiry forms, from the same public
 // endpoint the real /contact page used. Gives nothing (an unbounded date input)
 // when the lookup fails; the server still enforces the real rules on submit.
 async function resolveBookingDates() {
-  const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
   try {
-    const res = await fetch(`${base}/api/public-booking-dates`)
+    const res = await fetch('/api/public-booking-dates')
     if (!res.ok) return { props: {} }
     const data = await res.json()
     return { props: { resolvedMinDate: data.minDate, resolvedMaxDate: data.maxDate } }
@@ -1075,9 +1077,8 @@ export const config: Config = {
       // other data-bound blocks.
       resolveData: async ({ props }: any) => {
         if (props.kind !== 'freebie') return { props: { resolvedFreebieReady: true } }
-        const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
-          const res = await fetch(`${base}/api/public-freebie-ready`)
+          const res = await fetch('/api/public-freebie-ready')
           if (!res.ok) return { props: { resolvedFreebieReady: false } }
           const data = await res.json()
           return { props: { resolvedFreebieReady: data.ready === true } }
@@ -1522,9 +1523,8 @@ export const config: Config = {
       },
       defaultProps: { ...styleDefaults, ...responsiveDefaults },
       resolveData: async () => {
-        const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
-          const res = await fetch(`${base}/api/public-services`)
+          const res = await fetch('/api/public-services')
           if (!res.ok) return { props: { resolvedServices: [] } }
           const data = await res.json()
           return { props: { resolvedServices: data.services ?? [] } }
@@ -1615,9 +1615,8 @@ export const config: Config = {
       },
       defaultProps: { stickyPhotoScroll: false, kindWordsLabel: 'Kind words', photoCaption: 'From kinder people', hideUntilFilled: false, ...styleDefaults, ...responsiveDefaults },
       resolveData: async () => {
-        const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
-          const res = await fetch(`${base}/api/public-testimonials`)
+          const res = await fetch('/api/public-testimonials')
           if (!res.ok) return { props: { resolvedTestimonials: [] } }
           const data = await res.json()
           return { props: { resolvedTestimonials: data.testimonials ?? [] } }
@@ -2162,11 +2161,9 @@ export const config: Config = {
     // Pixieset's reference, where the Portfolio pages are ordinary editable
     // canvases with a live photo grid inside, not a locked preview.
     //
-    // resolveData (not a plain fetch inside render) because this same
-    // config runs in two environments: the interactive editor (browser)
-    // and the public page's server render (@measured/puck/rsc's
-    // resolveAllData, wired in app/(site)/page.tsx and
-    // app/(site)/[...slug]/page.tsx). It fetches the dedicated
+    // resolveData (not a plain fetch inside render) so that public pages can
+    // fill the same props from the database (resolveBlockData.ts). The editor
+    // fetches the dedicated
     // /api/portfolio-photos route rather than Payload's own /api/photos:
     // the Photos collection has no public `read` access (confirmed - a
     // direct request returns 403), and even if it did, that endpoint
@@ -2195,9 +2192,8 @@ export const config: Config = {
       defaultProps: { category: 'portraits', ...styleDefaults, ...responsiveDefaults },
       resolveData: async ({ props }: any) => {
         const category = props.category ?? 'portraits'
-        const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
-          const res = await fetch(`${base}/api/portfolio-photos?category=${category}`)
+          const res = await fetch(`/api/portfolio-photos?category=${category}`)
           if (!res.ok) return { props: { resolvedPhotos: [] } }
           const data = await res.json()
           return { props: { resolvedPhotos: data.photos ?? [] } }
@@ -2258,9 +2254,8 @@ export const config: Config = {
       defaultProps: { category: 'weddings', layout: 'grid', heading: '', subtext: '', buttonText: '', buttonHref: '/portfolio', hideUntilFilled: false, ...styleDefaults, ...responsiveDefaults },
       resolveData: async ({ props }: any) => {
         const category = props.category ?? 'weddings'
-        const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
-          const res = await fetch(`${base}/api/portfolio-albums?category=${category}`)
+          const res = await fetch(`/api/portfolio-albums?category=${category}`)
           if (!res.ok) return { props: { resolvedAlbums: [] } }
           const data = await res.json()
           return { props: { resolvedAlbums: data.albums ?? [] } }
@@ -2306,9 +2301,8 @@ export const config: Config = {
       },
       defaultProps: { ...styleDefaults, ...responsiveDefaults },
       resolveData: async () => {
-        const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
-          const res = await fetch(`${base}/api/public-posts`)
+          const res = await fetch('/api/public-posts')
           if (!res.ok) return { props: { resolvedPosts: [], resolvedCategories: [] } }
           const data = await res.json()
           return { props: { resolvedPosts: data.posts ?? [], resolvedCategories: data.categories ?? [] } }
@@ -2935,9 +2929,8 @@ export const config: Config = {
       },
       defaultProps: { eyebrow: '', heading: "Let's Connect", subtext: '', ...freeformPositionDefaults, width: 60, height: 70 },
       resolveData: async () => {
-        const base = typeof window === 'undefined' ? 'https://tynnellhollinsphotography.com' : ''
         try {
-          const res = await fetch(`${base}/api/public-booking-dates`)
+          const res = await fetch('/api/public-booking-dates')
           if (!res.ok) return { props: {} }
           const data = await res.json()
           return { props: { resolvedMinDate: data.minDate, resolvedMaxDate: data.maxDate } }
