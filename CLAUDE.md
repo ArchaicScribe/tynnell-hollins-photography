@@ -307,7 +307,7 @@ TYN-338 is the reference example: the taped/polaroid photo-frame mat and tape-st
 | `POST /api/contact` | Contact form, Resend email, rate-limited. Optional `kind` (`wedding` or `portrait`) is the shorter Inquiry Form: phone, contact preference and date become optional (a date that is sent is still checked), a wedding needs `partnerName`, a portrait needs a `sessionType` from `PORTRAIT_SESSIONS` (`app/lib/inquiry.ts`). No `kind` is the original form, unchanged. Honeypot, Turnstile and the rate limit apply to both |
 | `POST /api/subscribe` | Email Signup block: adds a Resend contact (segment via optional `RESEND_SEGMENT_ID`; needs a Resend key with contacts access, not sending-only). Freebie signups are emailed the SiteConfig `freebieUrl`, never a link from the request; 1 freebie per address per day (`freebieRecipientRatelimit`, fails closed). Turnstile via shared `app/lib/turnstile.ts` |
 | `POST /api/checkout` | Stripe Checkout session |
-| `POST /api/webhooks/stripe` | Handles `checkout.session.completed` |
+| `POST /api/webhooks/stripe` | Handles `checkout.session.completed` and `checkout.session.async_payment_succeeded` (paid only). Answers 500 when the studio notification fails so Stripe retries; Resend idempotency keys stop repeats. Bookings are not stored |
 | `GET /api/robots` | robots.txt (disallows `/admin`, `/api/`) |
 | `GET /api/cron/ooo-return-notify` | Daily OOO return notification cron |
 | `POST /api/builder/save` | Save (draft) or publish a builder page (`publish` flag) |

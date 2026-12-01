@@ -141,11 +141,23 @@ describe('POST /api/webhooks/stripe - sad paths', () => {
     expect(sendMock).not.toHaveBeenCalled()
   })
 
-  it('still returns 200 when the notification email to Tynnell fails (non-fatal)', async () => {
+  // A booking is stored nowhere else, so an unsent notification asks Stripe to send the
+  // event again. The client still gets the receipt now.
+  it('asks Stripe to try again when the notification to Tynnell fails', async () => {
     constructEventMock.mockReturnValue(paidSessionEvent())
     sendMock
       .mockResolvedValueOnce({ data: null, error: { message: 'Resend API error' } })
       .mockResolvedValueOnce({ data: { id: 'email_456' }, error: null })
+    const res = await POST(makeRequest('{}'))
+    expect(res.status).toBe(500)
+    expect(sendMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not ask Stripe to try again when only the client receipt fails', async () => {
+    constructEventMock.mockReturnValue(paidSessionEvent())
+    sendMock
+      .mockResolvedValueOnce({ data: { id: 'email_123' }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: 'bad address' } })
     const res = await POST(makeRequest('{}'))
     expect(res.status).toBe(200)
   })
@@ -166,5 +178,64 @@ describe('POST /api/webhooks/stripe - sad paths', () => {
     const res = await POST(makeRequest('{}'))
     expect(res.status).toBe(200)
     expect(sendMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('POST /api/webhooks/stripe - what the emails say', () => {
+  const sent = () => sendMock.mock.calls.map((call) => ({ ...call[0], options: call[1] }))
+
+  // Without this a retried event would email the same people again.
+  it('labels each email so a repeat of the same booking is not sent twice', async () => {
+    constructEventMock.mockReturnValue(paidSessionEvent({ id: 'cs_test_1' }))
+    await POST(makeRequest('{}'))
+
+    expect(sent().map((m) => m.options)).toEqual([
+      { idempotencyKey: 'booking-notify/cs_test_1' },
+      { idempotencyKey: 'booking-receipt/cs_test_1' },
+    ])
+  })
+
+  // Bank payments and the like are confirmed later, in a second event.
+  it('sends both emails when a delayed payment succeeds', async () => {
+    constructEventMock.mockReturnValue({ ...paidSessionEvent(), type: 'checkout.session.async_payment_succeeded' })
+    const res = await POST(makeRequest('{}'))
+
+    expect(res.status).toBe(200)
+    expect(sendMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('writes names plainly in subjects and safely in the message', async () => {
+    const metadata = { clientName: "Sam O'Neil <b>", clientEmail: 'sam@example.com', packageName: 'Mini & Me', sessionDate: '2026-08-15' }
+    constructEventMock.mockReturnValue(paidSessionEvent({ metadata }))
+    await POST(makeRequest('{}'))
+
+    const [notify, receipt] = sent()
+    expect(notify.subject).toBe("New Booking Deposit: Mini & Me - Sam O'Neil <b>")
+    expect(receipt.subject).toBe('Your deposit is confirmed - Mini & Me')
+    expect(notify.html).toContain('Sam O&#039;Neil &lt;b&gt;')
+    expect(notify.html).not.toContain('<b>')
+  })
+
+  it.each([
+    [50000, '$500'],
+    [12550, '$125.50'],
+    [250000, '$2,500'],
+  ])('states the amount paid exactly: %i cents', async (cents, shown) => {
+    constructEventMock.mockReturnValue(paidSessionEvent({ amount_total: cents }))
+    await POST(makeRequest('{}'))
+
+    for (const message of sent()) expect(message.html).toContain(shown)
+  })
+
+  it('shows the requested day as chosen, whatever the server time zone', async () => {
+    const zone = process.env.TZ
+    process.env.TZ = 'America/Los_Angeles'
+    try {
+      constructEventMock.mockReturnValue(paidSessionEvent())
+      await POST(makeRequest('{}'))
+      expect(sent()[0].html).toContain('August 15, 2026')
+    } finally {
+      process.env.TZ = zone
+    }
   })
 })
