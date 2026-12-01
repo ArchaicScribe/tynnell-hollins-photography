@@ -1,7 +1,7 @@
 'use client'
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { type BlockedRange, computeReturnDate } from '@/app/lib/availability'
+import { type BlockedRange, computeReturnDate, parseLocalDate } from '@/app/lib/availability'
 import { InviteUserModal } from './InviteUserModal'
 
 // ---------------------------------------------------------------------------
@@ -26,7 +26,8 @@ interface OooState {
 // ---------------------------------------------------------------------------
 
 function fmtDate(d: Date): string {
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  // The time-off dates are local calendar days.
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 function fmtLongDate(dateStr: string): string {
@@ -41,20 +42,21 @@ function year(dateStr: string): number {
   return new Date(dateStr).getUTCFullYear()
 }
 
+// Counted in calendar days, as the server and the Availability screen do
+// (app/lib/availability.ts).
 function computeOooState(ranges: BlockedRange[]): OooState {
-  const now = new Date()
-  const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
   let activeRange: OooState['activeRange'] | undefined
   let nextRange: OooState['nextRange'] | undefined
   for (const r of ranges) {
     if (!r.startDate || !r.endDate) continue
-    const start = new Date(r.startDate)
-    const end = new Date(r.endDate)
+    const start = parseLocalDate(r.startDate)
+    const end = parseLocalDate(r.endDate)
     const effectiveEnd = computeReturnDate(r)
-    const endDay = new Date(Date.UTC(effectiveEnd.getUTCFullYear(), effectiveEnd.getUTCMonth(), effectiveEnd.getUTCDate() + 1))
-    if (todayStart >= new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())) && todayStart < endDay) {
+    if (today >= start && today <= effectiveEnd) {
       activeRange = { label: r.internalLabel ?? '', start, end, effectiveEnd }
-    } else if (start > todayStart) {
+    } else if (start > today) {
       if (!nextRange || start < nextRange.start) nextRange = { label: r.internalLabel ?? '', start, end, effectiveEnd }
     }
   }
