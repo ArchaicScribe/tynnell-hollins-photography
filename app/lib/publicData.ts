@@ -2,8 +2,8 @@
 //
 // Public pages call these directly (app/builder/resolveBlockData.ts). The editor runs in the
 // browser, where the database is out of reach, so it gets the same answers from the
-// /api/public-* and /api/portfolio-* routes, which call these too. Each returns only the
-// fields a public page shows, never the whole record.
+// /api/public-* and /api/portfolio-* routes, which call these too and need a sign-in. Each
+// returns only the fields a public page shows, never the whole record.
 //
 // A failed read throws, except where noted, so a public page keeps its last good copy.
 import { getPayload } from 'payload'
@@ -118,7 +118,7 @@ export async function getPortfolioPhotos(category: unknown) {
   if (!wantsAll && !isCategory(category)) return []
   const payload = await db()
   // Photos that only live in a draft, password-protected, or expired client gallery must
-  // never be listed just because they carry a category (/api is open under COMING_SOON).
+  // never be listed just because they carry a category.
   const privateIds = await getPrivateOnlyPhotoIds(payload)
   const { docs } = await payload.find({
     collection: 'photos',

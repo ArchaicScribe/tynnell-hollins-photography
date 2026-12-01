@@ -6,6 +6,8 @@ vi.mock('payload', () => ({
   getPayload: vi.fn().mockResolvedValue({ findGlobal: (...a: unknown[]) => findGlobalMock(...a) }),
 }))
 vi.mock('@payload-config', () => ({ default: {} }))
+// Signed in; test/editorRoutes.test.ts covers the refusal.
+vi.mock('@/app/lib/builderAuth', () => ({ requireBuilderUser: async () => ({ payload: {} }) }))
 
 import { GET } from './route'
 
