@@ -124,23 +124,6 @@ function ExternalArrow() {
   )
 }
 
-function BellIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <path d="M9 2a5 5 0 0 1 5 5v3l1.5 2.5H2.5L4 10V7a5 5 0 0 1 5-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-      <path d="M7 15a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function ChevronDownIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-      <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 // ---------------------------------------------------------------------------
 // Top bar
 // ---------------------------------------------------------------------------
@@ -179,29 +162,11 @@ function TopBar({ userName }: { userName: string }) {
           }}>TH</div>
         </div>
 
-        <button
-          type="button"
-          style={{
-            display: 'flex', alignItems: 'center', gap: '0.3rem',
-            background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-            color: '#e6e1de',
-          }}
-        >
-          <span style={{ fontSize: '0.95rem', fontWeight: 600, fontFamily: ui }}>Dashboard</span>
-          <ChevronDownIcon />
-        </button>
+        <span style={{ fontSize: '0.95rem', fontWeight: 600, fontFamily: ui, color: '#e6e1de' }}>Dashboard</span>
       </div>
 
-      {/* Right: bell + user */}
+      {/* Right: user */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <button
-          type="button"
-          aria-label="Notifications"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9b9a9a', display: 'flex', alignItems: 'center', padding: '0.3rem' }}
-        >
-          <BellIcon />
-        </button>
-
         <div ref={menuRef} style={{ position: 'relative' }}>
           <button
             type="button"
@@ -476,8 +441,8 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
       links: [
         { label: 'Home', href: '/studio-manager' },
         { label: 'Projects', href: '/studio-manager/projects' },
-        { label: 'Contacts', href: '/studio-manager/contacts' },
-        { label: 'Payments', href: '/studio-manager/payments', adminOnly: true },
+        { label: 'Contacts (soon)', href: '#coming-soon' },
+        { label: 'Payments', href: '/studio-manager', adminOnly: true },
       ],
     },
     {

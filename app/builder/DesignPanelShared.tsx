@@ -247,20 +247,20 @@ export function DesignSections({
 
       <AccordionRow label="Fonts" isOpen={open === 'fonts'} onToggle={() => setOpen(open === 'fonts' ? null : 'fonts')}>
         <FieldLabel>Heading font</FieldLabel>
-        <Select value={theme.headingFont} onChange={(v) => set('headingFont', v as SiteTheme['headingFont'])} options={FONT_OPTIONS} />
+        <Select ariaLabel="Heading font" value={theme.headingFont} onChange={(v) => set('headingFont', v as SiteTheme['headingFont'])} options={FONT_OPTIONS} />
         <FieldLabel style={{ marginTop: 12 }}>Body font</FieldLabel>
-        <Select value={theme.bodyFont} onChange={(v) => set('bodyFont', v as SiteTheme['bodyFont'])} options={FONT_OPTIONS} />
+        <Select ariaLabel="Body font" value={theme.bodyFont} onChange={(v) => set('bodyFont', v as SiteTheme['bodyFont'])} options={FONT_OPTIONS} />
         <FieldLabel style={{ marginTop: 12 }}>Accent font (italic serif)</FieldLabel>
-        <Select value={theme.accentFont} onChange={(v) => set('accentFont', v as SiteTheme['accentFont'])} options={FONT_OPTIONS} />
+        <Select ariaLabel="Accent font" value={theme.accentFont} onChange={(v) => set('accentFont', v as SiteTheme['accentFont'])} options={FONT_OPTIONS} />
         <FieldLabel style={{ marginTop: 12 }}>Script font</FieldLabel>
-        <Select value={theme.scriptFont} onChange={(v) => set('scriptFont', v as SiteTheme['scriptFont'])} options={SCRIPT_FONT_OPTIONS} />
+        <Select ariaLabel="Script font" value={theme.scriptFont} onChange={(v) => set('scriptFont', v as SiteTheme['scriptFont'])} options={SCRIPT_FONT_OPTIONS} />
       </AccordionRow>
 
       <AccordionRow label="Colors" isOpen={open === 'colors'} onToggle={() => setOpen(open === 'colors' ? null : 'colors')}>
         {COLOR_FIELDS.map((f, i) => (
           <div key={f.key} style={{ marginTop: i === 0 ? 0 : 12 }}>
             <FieldLabel>{f.label}</FieldLabel>
-            <ColorInput value={theme[f.key]} onChange={(v) => set(f.key, v)} />
+            <ColorInput ariaLabel={f.label} value={theme[f.key]} onChange={(v) => set(f.key, v)} />
           </div>
         ))}
       </AccordionRow>
@@ -299,11 +299,11 @@ export function DesignSections({
         {TAPE_FIELDS.map((f, i) => (
           <div key={f.key} style={{ marginTop: i === 0 ? 0 : 12 }}>
             <FieldLabel>{f.label}</FieldLabel>
-            <ColorInput value={theme[f.key]} onChange={(v) => set(f.key, v)} />
+            <ColorInput ariaLabel={f.label} value={theme[f.key]} onChange={(v) => set(f.key, v)} />
           </div>
         ))}
         <FieldLabel style={{ marginTop: 12 }}>Photo frame shadow</FieldLabel>
-        <Select value={theme.tapeShadow} onChange={(v) => set('tapeShadow', v as SiteTheme['tapeShadow'])} options={TAPE_SHADOW_OPTIONS} />
+        <Select ariaLabel="Photo frame shadow" value={theme.tapeShadow} onChange={(v) => set('tapeShadow', v as SiteTheme['tapeShadow'])} options={TAPE_SHADOW_OPTIONS} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
           The taped photo frame is opt-in wherever it appears: per gallery in the gallery settings, and per block in the page
           builder. Nothing uses it unless you turn it on there.
@@ -333,12 +333,12 @@ export function DesignSections({
 
       <AccordionRow label="Spacing" isOpen={open === 'spacing'} onToggle={() => setOpen(open === 'spacing' ? null : 'spacing')}>
         <FieldLabel>Overall spacing</FieldLabel>
-        <Select value={theme.spacingScale} onChange={(v) => set('spacingScale', v as SiteTheme['spacingScale'])} options={SPACING_OPTIONS} />
+        <Select ariaLabel="Overall spacing" value={theme.spacingScale} onChange={(v) => set('spacingScale', v as SiteTheme['spacingScale'])} options={SPACING_OPTIONS} />
       </AccordionRow>
 
       <AccordionRow label="Buttons" isOpen={open === 'buttons'} onToggle={() => setOpen(open === 'buttons' ? null : 'buttons')}>
         <FieldLabel>Button shape</FieldLabel>
-        <Select value={theme.buttonStyle} onChange={(v) => set('buttonStyle', v as SiteTheme['buttonStyle'])} options={BUTTON_OPTIONS} />
+        <Select ariaLabel="Button shape" value={theme.buttonStyle} onChange={(v) => set('buttonStyle', v as SiteTheme['buttonStyle'])} options={BUTTON_OPTIONS} />
       </AccordionRow>
 
       <AccordionRow label="Texture" keepMounted isOpen={open === 'texture'} onToggle={() => setOpen(open === 'texture' ? null : 'texture')}>
@@ -373,7 +373,7 @@ export function DesignSections({
 
       <AccordionRow label="Photo Sharpening" isOpen={open === 'sharpening'} onToggle={() => setOpen(open === 'sharpening' ? null : 'sharpening')}>
         <FieldLabel>Sharpening level</FieldLabel>
-        <Select value={theme.sharpeningLevel} onChange={(v) => set('sharpeningLevel', v as SiteTheme['sharpeningLevel'])} options={SHARPENING_OPTIONS} />
+        <Select ariaLabel="Sharpening level" value={theme.sharpeningLevel} onChange={(v) => set('sharpeningLevel', v as SiteTheme['sharpeningLevel'])} options={SHARPENING_OPTIONS} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
           Applied to the web-display copies of new uploads, and of existing photos when you press Apply to all photos
           (under Texture). The full-resolution original a client downloads is never altered.
