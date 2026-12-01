@@ -7,12 +7,21 @@
  *
  * Usage:  node scripts/migrate-db.mjs
  * Env:    DATABASE_URI  (standard Neon/postgres connection string)
+ *         MIGRATE_PREVIEW_DATABASE  ("true" to also migrate on preview deployments)
  */
 
 import { createRequire } from 'module'
 
 const require = createRequire(import.meta.url)
 const { Pool } = require('pg')
+
+// Preview deployments use the same database as the live site, so a branch's schema changes
+// would land on it just by being pushed. They skip this step. Once Preview has a database
+// of its own, set MIGRATE_PREVIEW_DATABASE=true for the Preview environment only.
+if (process.env.VERCEL_ENV === 'preview' && process.env.MIGRATE_PREVIEW_DATABASE !== 'true') {
+  console.log('Skipping database migrations on a preview deployment (MIGRATE_PREVIEW_DATABASE is not "true").')
+  process.exit(0)
+}
 
 const connectionString = process.env.DATABASE_URI
 if (!connectionString) {

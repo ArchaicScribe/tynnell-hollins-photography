@@ -54,9 +54,9 @@ import { AdminLogo as AdminLogo_56b58cfdfd9d12efeac26d6201d62c94 } from '../../.
 import { BackToStudio as BackToStudio_23e564e9d8b40a72b24e055c37ce7941 } from '../../../components/admin/BackToStudio'
 import { GoogleSignInButton as GoogleSignInButton_61e8baa09a72c73bfc7f6c4c790b8986 } from '../../../components/admin/GoogleSignInButton'
 import { ForcePasswordChange as ForcePasswordChange_81ef321150d17489172d7270011dd4ba } from '../../../components/admin/ForcePasswordChange'
-import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 import { Dashboard as Dashboard_f0f8d4a7080efd2cd25bb6be37c094c0 } from '../../../components/admin/Dashboard'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -116,7 +116,7 @@ export const importMap = {
   "./components/admin/BackToStudio#BackToStudio": BackToStudio_23e564e9d8b40a72b24e055c37ce7941,
   "./components/admin/GoogleSignInButton#GoogleSignInButton": GoogleSignInButton_61e8baa09a72c73bfc7f6c4c790b8986,
   "./components/admin/ForcePasswordChange#ForcePasswordChange": ForcePasswordChange_81ef321150d17489172d7270011dd4ba,
-  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
   "./components/admin/Dashboard#Dashboard": Dashboard_f0f8d4a7080efd2cd25bb6be37c094c0,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }
