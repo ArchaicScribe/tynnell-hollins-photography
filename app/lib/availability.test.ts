@@ -168,3 +168,27 @@ describe('regression: Payload ISO timestamps (blocked dates never fired)', () =>
     expect(getActiveOoo(active)).not.toBeNull()
   })
 })
+
+describe('a cleared away message', () => {
+  const day = (offset: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + offset)
+    return d.toISOString().slice(0, 10)
+  }
+  const range = { startDate: day(-2), endDate: day(2), customerMessage: '' }
+
+  // A message field that was typed in and then emptied is saved as empty text.
+  it('falls back to the standard message', async () => {
+    const { getActiveOoo, getBlockedDateResult } = await import('./availability')
+
+    expect(getActiveOoo([range])?.message).toContain('will be back accepting inquiries on')
+    expect(getBlockedDateResult(day(1), [range])?.message).toContain('not currently available')
+  })
+
+  it('fills in the return date every time it is mentioned', async () => {
+    const { getActiveOoo } = await import('./availability')
+    const message = getActiveOoo([{ ...range, customerMessage: 'Back {returnDate}. Write after {returnDate}.' }])?.message
+
+    expect(message).not.toContain('{returnDate}')
+  })
+})

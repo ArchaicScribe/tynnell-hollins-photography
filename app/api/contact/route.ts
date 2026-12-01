@@ -2,7 +2,7 @@ import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, anyFieldTooLong, CONTACT_MAX_LENGTHS, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
+import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, oneLine, anyFieldTooLong, CONTACT_MAX_LENGTHS, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
 import { contactRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
@@ -159,7 +159,8 @@ export async function POST(request: Request) {
         from: EMAIL_FROM,
         to: contactTo,
         replyTo: email,
-        subject: kind ? `New ${kind === 'wedding' ? 'Wedding' : 'Portrait'} Inquiry - ${safeName}` : `New Inquiry: ${safeSessionType} - ${safeName}`,
+        // Subjects are plain text: they take the words as typed, not the escaped ones.
+        subject: kind ? `New ${kind === 'wedding' ? 'Wedding' : 'Portrait'} Inquiry - ${oneLine(name)}` : `New Inquiry: ${oneLine(sessionType)} - ${oneLine(name)}`,
         html: inquiryEmailHtml({
           name: safeName,
           email: safeEmail,
@@ -177,7 +178,7 @@ export async function POST(request: Request) {
         from: EMAIL_FROM,
         to: email,
         replyTo: contactTo,
-        subject: `Got your inquiry, ${safeName}!`,
+        subject: `Got your inquiry, ${oneLine(name)}!`,
         html: clientAcknowledgmentEmailHtml({
           name: safeName,
           sessionType: safeSessionType,
