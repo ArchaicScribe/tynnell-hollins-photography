@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+
+// The Coming Soon inquiry form carries the same bot checks as the contact form: a hidden field
+// only a bot fills in, and Cloudflare Turnstile once a site key is set.
+
+const fetchMock = vi.fn()
+
+afterEach(() => {
+  cleanup()
+  fetchMock.mockReset()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+  vi.doUnmock('@/app/components/Turnstile/Turnstile')
+  vi.resetModules()
+})
+
+async function open(options: { siteKey?: string } = {}) {
+  vi.resetModules()
+  if (options.siteKey) vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', options.siteKey)
+  let mounts = 0
+  vi.doMock('@/app/components/Turnstile/Turnstile', async () => {
+    const React = await import('react')
+    return {
+      default: function FakeTurnstile({ onVerify }: { onVerify: (t: string) => void }) {
+        const [n] = React.useState(() => ++mounts)
+        React.useEffect(() => { onVerify(`token-${n}`) }, [n, onVerify])
+        return <div data-testid="turnstile" />
+      },
+    }
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const { default: Form } = await import('./ComingSoonForm')
+  render(<Form />)
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sam' } })
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.com' } })
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } })
+}
+
+const sent = (call = 0) => JSON.parse(String(fetchMock.mock.calls[call][1].body))
+const send = () => fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+describe('the hidden field', () => {
+  it('is out of sight and reach for real visitors', async () => {
+    await open()
+    const field = document.querySelector('input[name="website"]') as HTMLInputElement
+
+    expect(field).toBeTruthy()
+    expect(field.tabIndex).toBe(-1)
+    expect(field.getAttribute('autocomplete')).toBe('off')
+    expect(field.closest('[aria-hidden="true"]')).toBeTruthy()
+  })
+
+  it('is sent with the message, empty for a person', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    await open()
+
+    send()
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(sent().website).toBe('')
+  })
+})
+
+describe('with no Turnstile site key', () => {
+  it('shows no widget and sends without a token requirement', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    await open()
+
+    expect(screen.queryByTestId('turnstile')).toBeNull()
+    send()
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('with a Turnstile site key', () => {
+  it('shows the widget and sends its token', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    await open({ siteKey: 'site-key' })
+
+    expect(screen.getByTestId('turnstile')).toBeTruthy()
+    send()
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(sent().turnstileToken).toBe('token-1')
+  })
+
+  it('does not send before the verification is done', async () => {
+    vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site-key')
+    vi.doMock('@/app/components/Turnstile/Turnstile', () => ({ default: () => <div data-testid="turnstile" /> }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { default: Form } = await import('./ComingSoonForm')
+    render(<Form />)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sam' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.com' } })
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } })
+
+    send()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/complete the verification/i)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  // A token works once; a retry after an error must not send the spent one.
+  it('gets a fresh token for a retry after a refused message', async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'Verification failed. Please try again.' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) })
+    await open({ siteKey: 'site-key' })
+
+    send()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/verification failed/i)
+    await waitFor(() => expect(screen.getByRole('button', { name: /send message/i })).not.toBeDisabled())
+    send()
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(sent(0).turnstileToken).toBe('token-1')
+    expect(sent(1).turnstileToken).toBe('token-2')
+  })
+})
