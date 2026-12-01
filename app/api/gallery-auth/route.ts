@@ -5,7 +5,7 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
-import { getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { getClientIp, strictLimit } from '@/app/lib/ratelimit'
 import { isBcryptHash } from '@/app/lib/bcryptHash'
 
 // 10 attempts per IP per 15 minutes to slow brute-force attacks
@@ -22,7 +22,11 @@ function makeToken(slug: string, passwordHash: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const { success } = await safeLimit(galleryAuthRatelimit, getClientIp(req))
+  // Fails closed: with the counter down, a password could be guessed without limit.
+  const { success, unavailable } = await strictLimit(galleryAuthRatelimit, getClientIp(req))
+  if (unavailable) {
+    return NextResponse.json({ error: 'Something went wrong. Please try again in a moment.' }, { status: 503 })
+  }
   if (!success) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 })
   }

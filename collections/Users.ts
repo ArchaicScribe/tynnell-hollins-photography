@@ -79,10 +79,25 @@ export const Users: CollectionConfig = {
       type: 'checkbox',
       label: 'Must Change Password on Next Login',
       defaultValue: false,
+      // Kept in the sign-in token so proxy.ts can hold the person at the password prompt
+      // without a database read on every request.
+      saveToJWT: true,
       admin: {
         position: 'sidebar',
-        description: 'When checked, the user is prompted to set a new password before accessing the admin.',
+        description: 'When checked, the user is prompted to set a new password before using the studio.',
       },
     },
   ],
+  hooks: {
+    beforeChange: [
+      // The flag clears when the owner picks a new password, never because their own request
+      // said so. An admin can still clear it on someone else's account.
+      ({ data, originalDoc, operation, req }) => {
+        if (operation !== 'update' || !originalDoc?.mustChangePassword || !req.user) return data
+        if (req.user.id !== originalDoc.id) return data
+        const chosePassword = typeof data.password === 'string' && data.password.length > 0
+        return { ...data, mustChangePassword: !chosePassword }
+      },
+    ],
+  },
 }

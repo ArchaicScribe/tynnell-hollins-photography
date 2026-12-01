@@ -77,6 +77,23 @@ export function getClientIp(request: Request): string {
 }
 
 /**
+ * Like safeLimit, but refuses when Redis cannot be reached. For limits that exist to slow down
+ * guessing (an album password): with no counter, the answer is "try again shortly", never "guess
+ * as often as you like".
+ */
+export async function strictLimit(
+  limiter: Ratelimit,
+  identifier: string,
+): Promise<{ success: boolean; unavailable?: boolean }> {
+  try {
+    return await limiter.limit(identifier)
+  } catch (e) {
+    console.error('[ratelimit] Redis unreachable, refusing:', e)
+    return { success: false, unavailable: true }
+  }
+}
+
+/**
  * Calls limiter.limit() and returns { success: true } if Redis is
  * unreachable rather than crashing the route handler. This keeps
  * forms functional when Upstash has a connectivity issue.

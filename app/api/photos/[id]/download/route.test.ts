@@ -32,6 +32,7 @@ vi.mock('@upstash/ratelimit', () => ({
 vi.mock('@/app/lib/ratelimit', () => ({
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
   safeLimit: (...args: unknown[]) => safeLimitMock(...args),
+  strictLimit: (...args: unknown[]) => safeLimitMock(...args),
 }))
 
 const { GET: download } = await import('./route')
