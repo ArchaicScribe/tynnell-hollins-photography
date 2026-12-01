@@ -3,5 +3,10 @@
 // used by the LiveServices builder block (app/builder/puck.config.tsx) so
 // all three stay in sync without copy-pasting the regex a third time.
 export function slugifyServiceTitle(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  return slugify(title)
+}
+
+// A web address part: lower case letters and numbers joined by single hyphens.
+export function slugify(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }

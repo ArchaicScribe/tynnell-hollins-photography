@@ -100,3 +100,20 @@ describe('POST /api/blog-editor/save - happy path', () => {
     expect(res.status).toBe(500)
   })
 })
+
+// The slug is the post's web address. Only a new post's empty slug was ever tidied.
+describe('POST /api/blog-editor/save - web address', () => {
+  it('tidies a typed address into a usable one', async () => {
+    await POST(makeRequest({ id: 1, patch: { slug: '  Spring Weddings!  ' } }))
+
+    expect(updateMock.mock.calls[0][0].data).toEqual({ slug: 'spring-weddings' })
+  })
+
+  it.each(['', '   ', '!!!'])('refuses %j, which would leave the post with no address', async (slug) => {
+    const res = await POST(makeRequest({ id: 1, patch: { slug } }))
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('A post needs a web address. Type at least one letter or number.')
+    expect(updateMock).not.toHaveBeenCalled()
+  })
+})
