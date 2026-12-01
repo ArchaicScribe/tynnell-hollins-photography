@@ -86,7 +86,8 @@ export function EditorClient({
     setDirty(latestJson.current !== savedJson.current)
   }, [])
 
-  const persist = async (data: Data, publish: boolean) => {
+  // True once the server has the document.
+  const persist = async (data: Data, publish: boolean): Promise<boolean> => {
     setSaveState('saving')
     try {
       const res = await fetch('/api/builder/save', {
@@ -107,11 +108,13 @@ export function EditorClient({
           setSaveState('saved')
           setTimeout(() => setSaveState((s) => (s === 'saved' ? 'idle' : s)), 2500)
         }
-      } else {
-        setSaveState('error')
+        return true
       }
+      setSaveState('error')
+      return false
     } catch {
       setSaveState('error')
+      return false
     }
   }
 
@@ -129,7 +132,8 @@ export function EditorClient({
   const onPreview = async (data: Data) => {
     setPreviewing(true)
     try {
-      await persist(data, false)
+      // Without a saved draft the preview would show an older one as if it were current.
+      if (!(await persist(data, false))) return
       window.open(`/api/builder-preview?slug=${encodeURIComponent(slug)}`, '_blank', 'noopener,noreferrer')
     } finally {
       setPreviewing(false)

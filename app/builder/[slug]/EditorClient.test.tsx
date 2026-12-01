@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react'
 import type { Data } from '@measured/puck'
 
 // Puck measures layout and reads media queries the moment it is imported.
@@ -89,5 +89,32 @@ describe('EditorClient unsaved-changes tracking', () => {
 
     expect(addListener.mock.calls.filter(([type]) => type === 'beforeunload')).toEqual([])
     addListener.mockRestore()
+  })
+})
+
+describe('EditorClient preview', () => {
+  const openPreview = async (saveStatus: number) => {
+    const opened = vi.fn()
+    vi.stubGlobal('open', opened)
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).includes('/api/builder/save') ? new Response('{}', { status: saveStatus }) : liveApi(),
+    ))
+    openEditor()
+    await waitForLiveData()
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await new Promise((r) => setTimeout(r, 300))
+    return opened
+  }
+
+  it('opens the preview once the draft is saved', async () => {
+    expect(await openPreview(200)).toHaveBeenCalledWith('/api/builder-preview?slug=home-builder', '_blank', 'noopener,noreferrer')
+  })
+
+  // Otherwise the older saved draft opens and looks like the current page.
+  it('does not open an old version when the draft could not be saved', async () => {
+    const opened = await openPreview(401)
+
+    expect(opened).not.toHaveBeenCalled()
+    expect(screen.getByText('Save failed - try again')).toBeTruthy()
   })
 })
