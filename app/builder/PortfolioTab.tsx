@@ -1,5 +1,6 @@
 'use client'
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 
 const ui = "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 const teal = '#0d9488'
@@ -149,15 +150,17 @@ export function PortfolioTab({ initialGalleries = [] }: { initialGalleries?: Gal
   const [overIdx, setOverIdx] = useState<number | null>(null)
   const [reordering, setReordering] = useState(false)
   const reorderTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [orderError, setOrderError] = useState('')
 
   const fetchGalleries = useCallback(() => {
-    fetch('/api/galleries?limit=200&depth=1&sort=displayOrder', { credentials: 'include' })
-      .then(r => r.json())
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .then((d: { docs?: any[] }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    loadJson<{ docs?: any[] }>('/api/galleries?limit=200&depth=1&sort=displayOrder')
+      .then((d) => {
         if (d.docs) setGalleries(d.docs.map(shapeGallery))
+        setLoadError('')
       })
-      .catch(() => {})
+      .catch((err) => setLoadError(loadMessage(err)))
       .finally(() => setLoading(false))
   }, [])
 
@@ -175,14 +178,23 @@ export function PortfolioTab({ initialGalleries = [] }: { initialGalleries?: Gal
     if (reorderTimer.current) clearTimeout(reorderTimer.current)
     reorderTimer.current = setTimeout(async () => {
       setReordering(true)
-      await Promise.all(next.map((g, i) =>
-        fetch(`/api/galleries/${g.id}`, {
-          method: 'PATCH', credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ displayOrder: (i + 1) * 10 }),
-        })
-      ))
-      setReordering(false)
+      setOrderError('')
+      try {
+        const answers = await Promise.all(next.map((g, i) =>
+          fetch(`/api/galleries/${g.id}`, {
+            method: 'PATCH', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ displayOrder: (i + 1) * 10 }),
+          })
+        ))
+        if (answers.some((answer) => !answer.ok)) throw new Error('refused')
+      } catch {
+        setOrderError("Couldn't save the new order - please try again.")
+        // Show the order that is actually stored.
+        fetchGalleries()
+      } finally {
+        setReordering(false)
+      }
     }, 800)
   }
 
@@ -276,6 +288,8 @@ export function PortfolioTab({ initialGalleries = [] }: { initialGalleries?: Gal
         <div style={{ marginLeft: 'auto', fontSize: '0.75rem', color: '#3a3a3a', fontFamily: ui }}>
           {loading
             ? <span>Loading...</span>
+            : loadError && galleries.length === 0
+            ? null
             : reordering
               ? <span style={{ color: '#4a4a4a' }}>Saving order...</span>
               : filtered.length === galleries.length
@@ -298,7 +312,10 @@ export function PortfolioTab({ initialGalleries = [] }: { initialGalleries?: Gal
               <p style={{ margin: '0 0 1.1rem', fontSize: '0.72rem', color: '#2a2a2a', fontFamily: ui }}>Drag to reorder</p>
             )}
 
-            {galleries.length === 0 ? (
+            {(loadError || orderError) && (
+              <p role="alert" style={{ margin: '0 0 1rem', fontFamily: ui, fontSize: '0.85rem', color: '#f0a3a3' }}>{orderError || loadError}</p>
+            )}
+            {loadError && galleries.length === 0 ? null : galleries.length === 0 ? (
               <div style={{ textAlign: 'center', paddingTop: '5rem' }}>
                 <div style={{ fontSize: '3rem', opacity: 0.05, marginBottom: '1.25rem' }} aria-hidden="true">&#128444;</div>
                 <p style={{ fontFamily: ui, fontSize: '1rem', fontWeight: 500, color: '#4b4b4b', margin: '0 0 1.5rem' }}>No collections yet</p>

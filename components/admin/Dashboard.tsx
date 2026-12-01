@@ -1,6 +1,7 @@
 'use client'
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { loadJson } from '@/app/lib/loadList'
 import { type BlockedRange, computeReturnDate } from '@/app/lib/availability'
 import { InviteUserModal } from './InviteUserModal'
 
@@ -259,6 +260,8 @@ export function Dashboard() {
   const [oooError, setOooError] = useState(false)
   const [recentPhotos, setRecentPhotos] = useState<RecentPhoto[]>([])
   const [recentGalleries, setRecentGalleries] = useState<RecentGallery[]>([])
+  const [photosFailed, setPhotosFailed] = useState(false)
+  const [galleriesFailed, setGalleriesFailed] = useState(false)
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
   const [ordersLoaded, setOrdersLoaded] = useState(false)
   const [firstName, setFirstName] = useState('Tynnell')
@@ -297,17 +300,15 @@ export function Dashboard() {
   }, [])
 
   useEffect(() => {
-    fetch('/api/photos?limit=8&depth=0&sort=-updatedAt', { credentials: 'include' })
-      .then(r => r.json())
-      .then((d: { docs?: RecentPhoto[] }) => setRecentPhotos(d.docs ?? []))
-      .catch(() => {})
+    loadJson<{ docs?: RecentPhoto[] }>('/api/photos?limit=8&depth=0&sort=-updatedAt')
+      .then((d) => setRecentPhotos(d.docs ?? []))
+      .catch(() => setPhotosFailed(true))
   }, [])
 
   useEffect(() => {
-    fetch('/api/galleries?limit=5&depth=1&sort=-updatedAt', { credentials: 'include' })
-      .then(r => r.json())
-      .then((d: { docs?: RecentGallery[] }) => setRecentGalleries(d.docs ?? []))
-      .catch(() => {})
+    loadJson<{ docs?: RecentGallery[] }>('/api/galleries?limit=5&depth=1&sort=-updatedAt')
+      .then((d) => setRecentGalleries(d.docs ?? []))
+      .catch(() => setGalleriesFailed(true))
   }, [])
 
   useEffect(() => {
@@ -399,7 +400,7 @@ export function Dashboard() {
           <div style={quickCardStyle}>
             <SectionDot color="#1db48e" label="Recent Collections" />
             {recentGalleries.length === 0 ? (
-              <p style={emptyText}>No collections yet.</p>
+              <p style={emptyText}>{galleriesFailed ? "Couldn't load collections." : 'No collections yet.'}</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 {recentGalleries.map((g, i) => {
@@ -454,7 +455,7 @@ export function Dashboard() {
           <div style={quickCardStyle}>
             <SectionDot color="#b45309" label="Recent Uploads" />
             {recentPhotos.length === 0 ? (
-              <p style={emptyText}>No photos yet.</p>
+              <p style={emptyText}>{photosFailed ? "Couldn't load photos." : 'No photos yet.'}</p>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
                 {recentPhotos.map(photo => (

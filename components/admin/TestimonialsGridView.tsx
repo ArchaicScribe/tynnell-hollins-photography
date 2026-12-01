@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 import Link from 'next/link'
 
 type TestimonialDoc = {
@@ -196,8 +197,13 @@ export function TestimonialsGridView() {
     }
   }, [search])
 
+  // Numbers each request, so a slow answer for an earlier filter is ignored.
+  const latestRequest = useRef(0)
+
   useEffect(() => {
+    const request = ++latestRequest.current
     setLoading(true)
+    setLoadError('')
     const params = new URLSearchParams({
       limit: String(LIMIT),
       page: String(page),
@@ -214,15 +220,19 @@ export function TestimonialsGridView() {
       params.append('where[featured][equals]', 'true')
     }
 
-    fetch(`/api/testimonials?${params.toString()}`, { credentials: 'include' })
-      .then(r => r.json())
+    loadJson<{ docs?: TestimonialDoc[]; totalDocs?: number; totalPages?: number }>(`/api/testimonials?${params.toString()}`)
       .then(data => {
+        if (request !== latestRequest.current) return
         setTestimonials(data.docs ?? [])
         setTotal(data.totalDocs ?? 0)
         setTotalPages(data.totalPages ?? 1)
         setLoading(false)
       })
-      .catch(() => { setLoading(false); setLoadError("Couldn't load testimonials. Check your connection and try again.") })
+      .catch((err) => {
+        if (request !== latestRequest.current) return
+        setLoading(false)
+        setLoadError(loadMessage(err))
+      })
   }, [debouncedSearch, typeFilter, featuredOnly, page])
 
   const toggleHomepage = async (e: React.MouseEvent, t: TestimonialDoc) => {
@@ -279,7 +289,7 @@ export function TestimonialsGridView() {
           onChange={e => setSearch(e.target.value)}
           style={css.search}
         />
-        {!loading && (
+        {!loading && !loadError && (
           <span style={css.count}>
             {total} {total === 1 ? 'testimonial' : 'testimonials'}
           </span>
@@ -330,7 +340,7 @@ export function TestimonialsGridView() {
             <div key={i} style={css.skeleton} />
           ))}
         </div>
-      ) : testimonials.length === 0 ? (
+      ) : loadError ? null : testimonials.length === 0 ? (
         <div style={css.empty}>
           {debouncedSearch || typeFilter !== 'all' || featuredOnly
             ? 'No testimonials match your filters.'

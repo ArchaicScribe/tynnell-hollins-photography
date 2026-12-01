@@ -54,7 +54,11 @@ export function GalleryBulkPhotoPicker() {
     photos.map(r => (typeof r.photo === 'number' ? r.photo : null)).filter((v): v is number => v !== null),
   )
 
+  // Numbers each request, so a slow answer for an earlier filter is ignored.
+  const latestRequest = useRef(0)
+
   const fetchPhotos = useCallback((cat: string, q: string, pg: number) => {
+    const request = ++latestRequest.current
     setLoading(true)
     setLoadError('')
     const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(pg), depth: '1', sort: '-createdAt' })
@@ -66,12 +70,14 @@ export function GalleryBulkPhotoPicker() {
         return r.json()
       })
       .then((data: { docs?: PhotoDoc[]; totalDocs?: number; totalPages?: number }) => {
+        if (request !== latestRequest.current) return
         setPagePhotos(data.docs ?? [])
         setTotal(data.totalDocs ?? 0)
         setTotalPages(data.totalPages ?? 1)
         setLoading(false)
       })
       .catch(() => {
+        if (request !== latestRequest.current) return
         setLoadError("Couldn't load photos. Check your connection and try again.")
         setLoading(false)
       })
