@@ -5,9 +5,10 @@ import Image from 'next/image'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import type { SerializedEditorState } from 'lexical'
 import { getPayload } from 'payload'
-import { Render, resolveAllData } from '@measured/puck/rsc'
+import { Render } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
+import { resolveBlockData } from '@/app/builder/resolveBlockData'
 import type { Photo } from '@/payload-types'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import { getSiteConfig, type SiteConfigData } from '@/app/lib/siteConfig'
@@ -150,7 +151,7 @@ export default async function AboutPage() {
     return (
       <>
         <JsonLd data={promotedPersonSchema(site)} />
-        <Render config={puckConfig} data={await resolveAllData(data, puckConfig)} />
+        <Render config={puckConfig} data={await resolveBlockData(data)} />
       </>
     )
   }

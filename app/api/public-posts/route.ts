@@ -1,39 +1,8 @@
 import { NextResponse } from 'next/server'
-import { getPayload } from 'payload'
-import config from '@payload-config'
-import { publicCover } from '@/app/lib/publicCover'
+import { getPublicPosts } from '@/app/lib/publicData'
 
-// Public, read-only published-post listing for the builder's LiveBlog block
-// (app/builder/puck.config.tsx). Deliberately NOT Payload's auto-generated
-// `/api/posts` REST route - that requires auth. Runs the same local-API
-// query the hardcoded /blog page already uses (published only, sort by
-// -publishedAt) and returns exactly the shape BlogClient.tsx expects, so the
-// same component renders both the hardcoded page and the promoted block.
-const CAT_ORDER = ['style-guide', 'portrait-sessions', 'weddings', 'behind-the-lens', 'client-education']
-
+// Public, read-only published-post list for the builder editor's LiveBlog block. Not
+// Payload's own /api/posts, which requires sign-in.
 export async function GET() {
-  const payload = await getPayload({ config })
-  const { docs } = await payload.find({
-    collection: 'posts',
-    where: { status: { equals: 'published' } },
-    sort: '-publishedAt',
-    depth: 1,
-    limit: 200,
-  })
-
-  const posts = docs.map((p) => {
-    return {
-      id: p.id,
-      title: p.title,
-      slug: typeof p.slug === 'string' ? p.slug : '',
-      publishedAt: p.publishedAt ?? null,
-      category: p.category ?? null,
-      excerpt: p.excerpt ?? null,
-      coverImage: publicCover(p.coverImage),
-    }
-  })
-
-  const categories = CAT_ORDER.filter((c) => posts.some((p) => p.category === c))
-
-  return NextResponse.json({ posts, categories })
+  return NextResponse.json(await getPublicPosts())
 }
