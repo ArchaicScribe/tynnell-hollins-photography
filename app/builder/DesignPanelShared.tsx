@@ -219,22 +219,22 @@ export function DesignSections({
   set: <K extends keyof SiteTheme>(key: K, value: SiteTheme[K]) => void
   open: string | null
   setOpen: (s: string | null) => void
-  ImagePickerField: React.ComponentType<{ value?: string; onChange: (v: string) => void }>
+  ImagePickerField: React.ComponentType<{ value?: string; onChange: (v: string) => void; keepOriginal?: boolean }>
 }) {
   return (
     <>
       <AccordionRow label="Logo & Branding" isOpen={open === 'logo'} onToggle={() => setOpen(open === 'logo' ? null : 'logo')}>
         <FieldLabel>Logo image</FieldLabel>
-        <ImagePickerField value={theme.logoUrl} onChange={(v) => set('logoUrl', v)} />
+        <ImagePickerField keepOriginal value={theme.logoUrl} onChange={(v) => set('logoUrl', v)} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>Leave empty to show the text wordmark instead of an image.</p>
         <FieldLabel style={{ marginTop: 16 }}>Favicon</FieldLabel>
-        <ImagePickerField value={theme.faviconUrl} onChange={(v) => set('faviconUrl', v)} />
+        <ImagePickerField keepOriginal value={theme.faviconUrl} onChange={(v) => set('faviconUrl', v)} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>Shown in the browser tab. Leave empty to use the site&apos;s default favicon.</p>
       </AccordionRow>
 
       <AccordionRow label="Watermark" isOpen={open === 'watermark'} onToggle={() => setOpen(open === 'watermark' ? null : 'watermark')}>
         <FieldLabel>Watermark image</FieldLabel>
-        <ImagePickerField value={theme.watermarkUrl} onChange={(v) => set('watermarkUrl', v)} />
+        <ImagePickerField keepOriginal value={theme.watermarkUrl} onChange={(v) => set('watermarkUrl', v)} />
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e6e1de', fontSize: 13, cursor: 'pointer', marginTop: 12 }}>
           <input type="checkbox" checked={theme.watermarkEnabled} onChange={(e) => set('watermarkEnabled', e.target.checked)} />
           Apply watermark to gallery previews

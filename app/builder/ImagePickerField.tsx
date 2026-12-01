@@ -16,9 +16,11 @@ const CAT_LABELS: Record<string, string> = {
 }
 
 const thumbOf = (p: PhotoDoc) => p.sizes?.thumbnail?.url ?? p.url ?? ''
-const valueOf = (p: PhotoDoc) => p.sizes?.card?.url ?? p.url ?? ''
 
-export function ImagePickerField({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+// `keepOriginal` is for logos and the watermark: the web copy is a JPEG cut to 4 by 3 from the
+// middle, which crops them and fills see-through parts with black.
+export function ImagePickerField({ value, onChange, keepOriginal }: { value?: string; onChange: (v: string) => void; keepOriginal?: boolean }) {
+  const valueOf = (p: PhotoDoc) => (keepOriginal ? p.url : p.sizes?.card?.url ?? p.url) ?? ''
   const [open, setOpen] = useState(false)
   const [photos, setPhotos] = useState<PhotoDoc[]>([])
   const [loading, setLoading] = useState(false)

@@ -62,7 +62,7 @@ export default async function Footer({ logoUrl }: { logoUrl?: string }) {
           <Link href="/" className={styles.brand} aria-label={`${site.title}, home`}>
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl} alt={site.title} className={styles.brandLogo} />
+              <img src={logoUrl} alt={site.title} className={`${styles.brandLogo} no-photo-treatment`} />
             ) : (
               <>
                 <span className={styles.brandMark}>{brand.mark}</span>

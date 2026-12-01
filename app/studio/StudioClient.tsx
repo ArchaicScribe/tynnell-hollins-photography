@@ -477,7 +477,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
         { label: 'Home', href: '/studio-manager' },
         { label: 'Projects', href: '/studio-manager/projects' },
         { label: 'Contacts', href: '/studio-manager/contacts' },
-        { label: 'Payments', href: '/studio-manager/payments' },
+        { label: 'Payments', href: '/studio-manager/payments', adminOnly: true },
       ],
     },
     {
@@ -496,7 +496,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
       icon: <BookingsIcon />,
       links: [
         { label: 'Booking Settings', href: '/admin/globals/booking-settings', adminOnly: true },
-        { label: 'View Payments', href: '/studio-manager' },
+        { label: 'View Payments', href: '/studio-manager', adminOnly: true },
         { label: 'Book a Session', href: 'https://tynnellhollinsphotography.com/book', external: true },
       ],
     },
