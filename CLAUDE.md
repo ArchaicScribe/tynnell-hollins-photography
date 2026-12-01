@@ -114,6 +114,12 @@ Two confirmed rules for reliable production deploys:
   it does not describe.
 - `scripts/migrate-db.mjs` runs DDL directly via `pg`
 - This script runs as a Vercel pre-build step (`vercel.json` buildCommand)
+- **Preview deployments skip it**, because they share the live database. Schema
+  changes reach the database when `main` builds for production (or when the
+  script is run by hand). A preview of a branch that needs a new table or column
+  will not work until Preview has its own database; then set
+  `MIGRATE_PREVIEW_DATABASE=true` for the Preview environment only. Previews
+  still read and write live data until then
 - Every schema change (new table, new column, new index) must have a migration block in this file
 
 ### Gallery photos field
