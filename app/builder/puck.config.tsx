@@ -38,6 +38,7 @@ import InquiryFormComponent from '@/app/(site)/contact/InquiryForm'
 import { LayoutVariantField, type LayoutOption } from './LayoutVariantField'
 import { GateEmpty, hideUntilFilledField } from './hideUntilFilled'
 import { BUSINESS_NAME } from '@/app/lib/constants'
+import { cssUrl } from '@/app/lib/cssUrl'
 import { statementIsEmpty, pathChoiceIsEmpty, statsIsEmpty, splitIsEmpty, ctaIsEmpty, albumsIsEmpty, testimonialsIsEmpty, signupIsEmpty, packagesIsEmpty, stepsIsEmpty, columnsIsEmpty, faqIsEmpty, linesOf } from './emptyRules'
 
 // CSS-var-backed (TYN-314) so page-builder content follows the site-wide
@@ -137,6 +138,7 @@ const RESPONSIVE_CSS = `
 @media (max-width:${MOBILE_MAX}px){.pk-hide-mobile{display:none !important}}
 @media (min-width:${MOBILE_MAX + 1}px){.pk-hide-desktop{display:none !important}}
 @media (max-width:${MOBILE_MAX}px){.pk-signup{grid-template-columns:1fr !important}}
+@media (max-width:${MOBILE_MAX}px){.pk-cols-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.pk-cols-flow{column-count:2 !important}}
 `
 
 // Step 5, item 3: builder button hover. btnStyle() is inline, and an inline style
@@ -243,14 +245,25 @@ const FREEFORM_CSS = `
 `
 // Detects a YouTube/Vimeo URL and extracts its video ID so it can be rendered
 // as a proper embed iframe; anything else is treated as a direct video file
-// URL (R2-hosted or otherwise) and rendered with a native <video> element.
-function parseVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'file'; id?: string } | null {
+// URL and rendered with a native <video> element (the security policy in
+// next.config.mjs only plays files stored with this site).
+function parseVideoEmbed(url: string): { type: 'youtube' | 'vimeo' | 'file'; id?: string; privacyCode?: string } | null {
   if (!url) return null
-  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]+)/)
+  const yt = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([\w-]+)/)
   if (yt) return { type: 'youtube', id: yt[1] }
-  const vimeo = url.match(/vimeo\.com\/(\d+)/)
-  if (vimeo) return { type: 'vimeo', id: vimeo[1] }
+  // Plain, player, channel and group addresses. An unlisted video carries a private code,
+  // after the number or as ?h=, and will not play without it.
+  const vimeo = url.match(/vimeo\.com\/(?:video\/|channels\/[\w-]+\/|groups\/[\w-]+\/videos\/)?(\d+)(?:\/([\da-f]+))?/i)
+  if (vimeo) return { type: 'vimeo', id: vimeo[1], privacyCode: vimeo[2] ?? url.match(/[?&]h=([\da-f]+)/i)?.[1] }
   return { type: 'file' }
+}
+
+// The player address for a YouTube or Vimeo video.
+function playerSrc(embed: { type: string; id?: string; privacyCode?: string }, autoplay: boolean, loop: boolean, muted: boolean): string {
+  if (embed.type === 'youtube') {
+    return `https://www.youtube.com/embed/${embed.id}?${autoplay ? `autoplay=1&mute=${muted ? 1 : 0}&` : ''}${loop ? `loop=1&playlist=${embed.id}&` : ''}`
+  }
+  return `https://player.vimeo.com/video/${embed.id}?${embed.privacyCode ? `h=${embed.privacyCode}&` : ''}${autoplay ? 'autoplay=1&' : ''}${loop ? 'loop=1&' : ''}${muted ? 'muted=1&' : ''}`
 }
 
 // Simple brand-icon paths for the Social Links block (TYN-334). Instagram
@@ -271,6 +284,25 @@ function SocialIcon({ platform, size, color }: { platform: string; size: number;
       <path d={path} />
     </svg>
   )
+}
+
+// A typed address as a link out: "instagram.com/name" on its own would point at this site.
+function outsideLink(typed: unknown): string {
+  const address = typeof typed === 'string' ? typed.trim() : ''
+  if (!address || /^[a-z][a-z\d+.-]*:/i.test(address)) return address
+  return `https://${address.replace(/^\/+/, '')}`
+}
+
+// The filled-in networks of either Social Links block, in a fixed order.
+function socialLinkList(props: Record<string, unknown>) {
+  return [
+    ['instagram', 'Instagram'],
+    ['facebook', 'Facebook'],
+    ['tiktok', 'TikTok'],
+    ['pinterest', 'Pinterest'],
+  ]
+    .map(([platform, label]) => ({ platform, label, href: outsideLink(props[`${platform}Url`]) }))
+    .filter((link) => link.href)
 }
 
 function visClass(hideOnMobile?: boolean, hideOnDesktop?: boolean): string | undefined {
@@ -911,7 +943,7 @@ export const config: Config = {
           <section className={heroCls} data-nav-hero={navHero && imageUrl ? '' : undefined} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden' }}>
             {imageUrl ? (
               backgroundBehavior === 'fixed' ? (
-                <div style={{ position: 'absolute', inset: 0, backgroundImage: `url(${imageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }} />
+                <div style={{ position: 'absolute', inset: 0, backgroundImage: cssUrl(imageUrl), backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }} />
               ) : (
                 <ParallaxLayer level={photoMovement}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -991,7 +1023,7 @@ export const config: Config = {
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div style={{ textAlign: align, maxWidth: align === 'center' ? '70ch' : undefined, margin: align === 'center' ? '0 auto' : undefined }}>
             {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
-            <h2 style={headingStyle()}>{heading}</h2>
+            {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
             {subtext && <p style={{ marginTop: '1rem', color: C.detail, lineHeight: 1.7 }}>{subtext}</p>}
           </div>
         </Section>
@@ -1699,7 +1731,7 @@ export const config: Config = {
         <GateEmpty hide={hideUntilFilled} empty={ctaIsEmpty({ heading })} editing={puck?.isEditing} label="call to action">
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div style={{ textAlign: 'center' }}>
-            <h2 style={headingStyle()}>{heading}</h2>
+            {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
             {subtext && <p style={{ marginTop: '0.85rem', color: C.detail, maxWidth: '60ch', margin: '0.85rem auto 0' }}>{subtext}</p>}
             {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
           </div>
@@ -2039,7 +2071,7 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { layout: 'grid', images: [], size: '300px', aspect: '4 / 5', frame: 'plain', ...responsiveDefaults },
-      render: ({ layout, images, size, aspect, frame, hideOnMobile, hideOnDesktop }: any) => {
+      render: ({ layout, images, size, aspect, frame, hideOnMobile, hideOnDesktop, puck }: any) => {
         const valid = (images ?? []).filter((i: any) => i?.url)
         const taped = frame === 'taped'
         const polaroid = frame === 'polaroid'
@@ -2049,6 +2081,7 @@ export const config: Config = {
         const gap = framed ? 'clamp(1.5rem,3vw,2.75rem)' : '0.75rem'
 
         if (valid.length === 0) {
+          if (!puck?.isEditing) return <></>
           return (
             <section className={visClass(hideOnMobile, hideOnDesktop)} style={{ padding: 'clamp(1.5rem,4vw,3rem) clamp(1.25rem,2.5vw,2.5rem)' }}>
               <p style={{ color: C.detail, textAlign: 'center' }}>Add photos to populate the gallery.</p>
@@ -2059,7 +2092,7 @@ export const config: Config = {
         if (layout === 'masonry') {
           return (
             <section className={visClass(hideOnMobile, hideOnDesktop)} style={{ padding: framed ? 'clamp(2rem,5vw,3.75rem) clamp(1.25rem,3vw,3rem)' : 'clamp(1.5rem,4vw,3rem) clamp(1.25rem,2.5vw,2.5rem)' }}>
-              <div style={{ columnCount: cols, columnGap: gap }}>
+              <div className="pk-cols-flow" style={{ columnCount: cols, columnGap: gap }}>
                 {valid.map((img: any, i: number) => (
                   <div key={i} className={frameClass} style={{ breakInside: 'avoid', marginBottom: gap, transform: framed ? `rotate(${(i % 2 === 0 ? -1 : 1) * (1.2 + (i % 3) * 0.6)}deg)` : undefined }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2074,7 +2107,7 @@ export const config: Config = {
         if (layout === 'featured') {
           return (
             <section className={visClass(hideOnMobile, hideOnDesktop)} style={{ padding: framed ? 'clamp(2rem,5vw,3.75rem) clamp(1.25rem,3vw,3rem)' : 'clamp(1.5rem,4vw,3rem) clamp(1.25rem,2.5vw,2.5rem)' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: '1fr', gap, alignItems: 'start' }}>
+              <div className="pk-cols-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: '1fr', gap, alignItems: 'start' }}>
                 {valid.map((img: any, i: number) => {
                   const isFeatured = i === 0 && valid.length > 1
                   const tile = (
@@ -2306,8 +2339,9 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { heading: '', images: [], ...styleDefaults, ...responsiveDefaults },
-      render: ({ heading, images, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => {
+      render: ({ heading, images, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => {
         const valid = (images ?? []).filter((i: any) => i?.url)
+        if (valid.length === 0 && !puck?.isEditing) return <></>
         return (
           <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
             {heading && <h2 style={{ ...headingStyle(), textAlign: 'center', marginBottom: '1.5rem' }}>{heading}</h2>}
@@ -2363,14 +2397,15 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { images: [], columns: '3', aspect: '1 / 1', gap: '0.5rem', ...responsiveDefaults },
-      render: ({ images, columns, aspect, gap, hideOnMobile, hideOnDesktop }: any) => {
+      render: ({ images, columns, aspect, gap, hideOnMobile, hideOnDesktop, puck }: any) => {
         const valid = (images ?? []).filter((i: any) => i?.url)
+        if (valid.length === 0 && !puck?.isEditing) return <></>
         return (
           <section className={visClass(hideOnMobile, hideOnDesktop)} style={{ padding: 'clamp(1.5rem,4vw,3rem) clamp(1.25rem,2.5vw,2.5rem)' }}>
             {valid.length === 0 ? (
               <p style={{ color: C.detail, textAlign: 'center' }}>Add photos to populate the grid.</p>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap }}>
+              <div className="pk-cols-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap }}>
                 {valid.map((img: any, i: number) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
@@ -2411,8 +2446,9 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { photos: [], canvasHeight: '65vh', ...styleDefaults, ...responsiveDefaults },
-      render: ({ photos, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => {
+      render: ({ photos, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => {
         const valid = (photos ?? []).filter((p: any) => p?.url)
+        if (valid.length === 0 && !puck?.isEditing) return <></>
         return (
           <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
             <div style={{ position: 'relative', width: '100%', height: canvasHeight }}>
@@ -2495,8 +2531,8 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { canvasHeight: '65vh', elements: [], ...styleDefaults, ...responsiveDefaults },
-      render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, spacing, hideOnMobile, hideOnDesktop }: any) => (
-        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
+      render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div className="freeform-canvas" data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
             <Elements />
           </div>
@@ -2606,7 +2642,8 @@ export const config: Config = {
         rotatePhotos: [], rotateSeconds: 6,
         x: 8, y: 8, width: 40, height: 40, rotate: 0,
       },
-      render: ({ url, alt, focalX, focalY, imageOpacity, overlayOpacity, overlayColor, anchorHref, rotatePhotos, rotateSeconds, x, y, width, height, rotate }: any) => {
+      render: ({ url, alt, focalX, focalY, imageOpacity, overlayOpacity, overlayColor, anchorHref, rotatePhotos, rotateSeconds, x, y, width, height, rotate, puck }: any) => {
+        if (!url && !puck?.isEditing) return <></>
         const Wrapper = anchorHref ? 'a' : 'div'
         const imgStyle = {
           objectPosition: `${focalX ?? 50}% ${focalY ?? 50}%`,
@@ -2667,7 +2704,7 @@ export const config: Config = {
         align: alignField,
       },
       defaultProps: { text: 'Learn More', href: '/contact', align: 'left', x: 8, y: 8, width: 24, height: 10, rotate: 0 },
-      render: ({ text, href, align, x, y, width, height, rotate }: any) => (
+      render: ({ text, href, align, x, y, width, height, rotate, puck }: any) => !text?.trim() && !puck?.isEditing ? <></> : (
         <div
           style={{
             position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`,
@@ -2730,14 +2767,15 @@ export const config: Config = {
     VideoElement: {
       label: 'Video',
       fields: {
-        videoUrl: { type: 'text', label: 'Video URL (YouTube, Vimeo, or direct file link)' },
+        videoUrl: { type: 'text', label: 'Video URL (YouTube or Vimeo; other video files play only if stored with this site)' },
         autoplay: { type: 'radio', label: 'Autoplay', options: [{ label: 'Off', value: false }, { label: 'On', value: true }] },
         loop: { type: 'radio', label: 'Loop', options: [{ label: 'Off', value: false }, { label: 'On', value: true }] },
         muted: { type: 'radio', label: 'Muted (required for autoplay to work in most browsers)', options: [{ label: 'Off', value: false }, { label: 'On', value: true }] },
       },
       defaultProps: { videoUrl: '', autoplay: false, loop: false, muted: true, ...freeformPositionDefaults },
-      render: ({ videoUrl, autoplay, loop, muted, x, y, width, height, rotate }: any) => {
+      render: ({ videoUrl, autoplay, loop, muted, x, y, width, height, rotate, puck }: any) => {
         const embed = parseVideoEmbed(videoUrl)
+        if (!embed && !puck?.isEditing) return <></>
         const effectiveMuted = muted || autoplay
         return (
           <div style={{ ...freeformStyle(x, y, width, height, rotate), background: C.accent }}>
@@ -2749,11 +2787,7 @@ export const config: Config = {
               <video src={videoUrl} autoPlay={autoplay} loop={loop} muted={effectiveMuted} controls={!autoplay} playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             ) : (
               <iframe
-                src={
-                  embed.type === 'youtube'
-                    ? `https://www.youtube.com/embed/${embed.id}?${autoplay ? `autoplay=1&mute=${effectiveMuted ? 1 : 0}&` : ''}${loop ? `loop=1&playlist=${embed.id}&` : ''}`
-                    : `https://player.vimeo.com/video/${embed.id}?${autoplay ? 'autoplay=1&' : ''}${loop ? 'loop=1&' : ''}${effectiveMuted ? 'muted=1&' : ''}`
-                }
+                src={playerSrc(embed, autoplay, loop, effectiveMuted)}
                 title="Video"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -2806,8 +2840,9 @@ export const config: Config = {
         },
       },
       defaultProps: { images: [], ...freeformPositionDefaults, height: 50 },
-      render: ({ images, x, y, width, height, rotate }: any) => {
+      render: ({ images, x, y, width, height, rotate, puck }: any) => {
         const valid = (images ?? []).filter((i: any) => i?.url)
+        if (valid.length === 0 && !puck?.isEditing) return <></>
         return (
           <div style={freeformStyle(x, y, width, height, rotate)}>
             {valid.length === 0 ? (
@@ -2836,14 +2871,15 @@ export const config: Config = {
         gap: { type: 'select', label: 'Gap', options: [{ label: 'None', value: '0' }, { label: 'Small', value: '0.5rem' }, { label: 'Medium', value: '1rem' }] },
       },
       defaultProps: { images: [], columns: '2', gap: '0.5rem', ...freeformPositionDefaults, height: 50 },
-      render: ({ images, columns, gap, x, y, width, height, rotate }: any) => {
+      render: ({ images, columns, gap, x, y, width, height, rotate, puck }: any) => {
         const valid = (images ?? []).filter((i: any) => i?.url)
+        if (valid.length === 0 && !puck?.isEditing) return <></>
         return (
           <div style={{ ...freeformStyle(x, y, width, height, rotate), overflow: 'auto' }}>
             {valid.length === 0 ? (
               <p style={{ color: C.detail, textAlign: 'center' }}>Add photos to populate the grid.</p>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap, height: '100%' }}>
+              <div className="pk-cols-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap, height: '100%' }}>
                 {valid.map((img: any, i: number) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={i} src={img.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -2871,8 +2907,9 @@ export const config: Config = {
         },
       },
       defaultProps: { images: [], ...freeformPositionDefaults, height: 50 },
-      render: ({ images, x, y, width, height, rotate }: any) => {
+      render: ({ images, x, y, width, height, rotate, puck }: any) => {
         const valid = (images ?? []).filter((i: any) => i?.url)
+        if (valid.length === 0 && !puck?.isEditing) return <></>
         return (
           <div style={freeformStyle(x, y, width, height, rotate)}>
             {valid.length === 0 ? (
@@ -2927,7 +2964,7 @@ export const config: Config = {
         address: { type: 'text', label: 'Address or location' },
       },
       defaultProps: { address: 'Los Angeles, CA', ...freeformPositionDefaults, height: 40 },
-      render: ({ address, x, y, width, height, rotate }: any) => (
+      render: ({ address, x, y, width, height, rotate, puck }: any) => !address && !puck?.isEditing ? <></> : (
         <div style={freeformStyle(x, y, width, height, rotate)}>
           {address ? (
             <iframe
@@ -2972,12 +3009,7 @@ export const config: Config = {
         size: '24', color: 'var(--color-detail, #9B9A9A)', x: 8, y: 8, width: 30, height: 8, rotate: 0,
       },
       render: ({ instagramUrl, facebookUrl, tiktokUrl, pinterestUrl, size, color, x, y, width, height, rotate }: any) => {
-        const links: { platform: string; href: string; label: string }[] = [
-          instagramUrl && { platform: 'instagram', href: instagramUrl, label: 'Instagram' },
-          facebookUrl && { platform: 'facebook', href: facebookUrl, label: 'Facebook' },
-          tiktokUrl && { platform: 'tiktok', href: tiktokUrl, label: 'TikTok' },
-          pinterestUrl && { platform: 'pinterest', href: pinterestUrl, label: 'Pinterest' },
-        ].filter(Boolean) as { platform: string; href: string; label: string }[]
+        const links = socialLinkList({ instagramUrl, facebookUrl, tiktokUrl, pinterestUrl })
         const iconSize = Number(size) || 24
         return (
           <div style={{ ...freeformStyle(x, y, width, height, rotate), display: 'flex', alignItems: 'center', gap: '1.1rem' }}>
@@ -2999,7 +3031,7 @@ export const config: Config = {
         embedUrl: { type: 'text', label: 'SnapWidget embed URL (from snapwidget.com, looks like https://snapwidget.com/embed/123456)' },
       },
       defaultProps: { embedUrl: '', ...freeformPositionDefaults, height: 50 },
-      render: ({ embedUrl, x, y, width, height, rotate }: any) => (
+      render: ({ embedUrl, x, y, width, height, rotate, puck }: any) => !embedUrl && !puck?.isEditing ? <></> : (
         <div style={freeformStyle(x, y, width, height, rotate)}>
           {embedUrl ? (
             <iframe
@@ -3118,7 +3150,7 @@ export const config: Config = {
     Video: {
       label: 'Video',
       fields: {
-        videoUrl: { type: 'text', label: 'Video URL (YouTube, Vimeo, or direct file link)' },
+        videoUrl: { type: 'text', label: 'Video URL (YouTube or Vimeo; other video files play only if stored with this site)' },
         height: {
           type: 'select',
           label: 'Height',
@@ -3146,8 +3178,9 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { videoUrl: '', height: '55vh', autoplay: false, loop: false, muted: true, ...responsiveDefaults },
-      render: ({ videoUrl, height, autoplay, loop, muted, hideOnMobile, hideOnDesktop }: any) => {
+      render: ({ videoUrl, height, autoplay, loop, muted, hideOnMobile, hideOnDesktop, puck }: any) => {
         const embed = parseVideoEmbed(videoUrl)
+        if (!embed && !puck?.isEditing) return <></>
         // Browsers block audible autoplay outright, so autoplay always implies
         // muted regardless of the field value - otherwise the video would
         // simply fail to play rather than play with sound.
@@ -3171,11 +3204,7 @@ export const config: Config = {
                 />
               ) : (
                 <iframe
-                  src={
-                    embed.type === 'youtube'
-                      ? `https://www.youtube.com/embed/${embed.id}?${autoplay ? `autoplay=1&mute=${effectiveMuted ? 1 : 0}&` : ''}${loop ? `loop=1&playlist=${embed.id}&` : ''}`
-                      : `https://player.vimeo.com/video/${embed.id}?${autoplay ? 'autoplay=1&' : ''}${loop ? 'loop=1&' : ''}${effectiveMuted ? 'muted=1&' : ''}`
-                  }
+                  src={playerSrc(embed, autoplay, loop, effectiveMuted)}
                   title="Video"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
@@ -3365,12 +3394,7 @@ export const config: Config = {
         ...responsiveDefaults,
       },
       render: ({ instagramUrl, facebookUrl, tiktokUrl, pinterestUrl, size, color, align, hideOnMobile, hideOnDesktop }: any) => {
-        const links: { platform: string; href: string; label: string }[] = [
-          instagramUrl && { platform: 'instagram', href: instagramUrl, label: 'Instagram' },
-          facebookUrl && { platform: 'facebook', href: facebookUrl, label: 'Facebook' },
-          tiktokUrl && { platform: 'tiktok', href: tiktokUrl, label: 'TikTok' },
-          pinterestUrl && { platform: 'pinterest', href: pinterestUrl, label: 'Pinterest' },
-        ].filter(Boolean) as { platform: string; href: string; label: string }[]
+        const links = socialLinkList({ instagramUrl, facebookUrl, tiktokUrl, pinterestUrl })
 
         if (links.length === 0) return <></>
         const iconSize = Number(size) || 24
@@ -3419,7 +3443,7 @@ export const config: Config = {
         ...styleDefaults,
         ...responsiveDefaults,
       },
-      render: ({ heading, address, height, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ heading, address, height, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => !address && !puck?.isEditing ? <></> : (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           {heading && <h2 style={{ ...headingStyle(), textAlign: 'center', marginBottom: '1.5rem' }}>{heading}</h2>}
           <div style={{ position: 'relative', width: '100%', height }}>
@@ -3472,7 +3496,7 @@ export const config: Config = {
         ...styleDefaults,
         ...responsiveDefaults,
       },
-      render: ({ heading, embedUrl, height, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ heading, embedUrl, height, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => !embedUrl && !puck?.isEditing ? <></> : (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           {heading && <h2 style={{ ...headingStyle(), textAlign: 'center', marginBottom: '1.5rem' }}>{heading}</h2>}
           <div style={{ position: 'relative', width: '100%', height }}>
@@ -3530,7 +3554,7 @@ export const config: Config = {
         ...styleDefaults,
         ...responsiveDefaults,
       },
-      render: ({ heading, embedUrl, height, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ heading, embedUrl, height, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => !embedUrl && !puck?.isEditing ? <></> : (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           {heading && <h2 style={{ ...headingStyle(), textAlign: 'center', marginBottom: '1.5rem' }}>{heading}</h2>}
           <div style={{ position: 'relative', width: '100%', height }}>

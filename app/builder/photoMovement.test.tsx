@@ -20,8 +20,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const withMovement = Object.entries(components).filter(([, b]) => b.fields && 'photoMovement' in b.fields)
+// Drawn as the editor draws them: visitors see nothing for a block with nothing in it.
 const draw = (name: string, props: Record<string, unknown>) =>
-  render(components[name].render({ ...components[name].defaultProps, ...props, puck: {} }))
+  render(components[name].render({ ...components[name].defaultProps, ...props, puck: { isEditing: true } }))
 
 describe('Photo movement control', () => {
   it('is offered as None, Gentle, Medium or Strong', () => {

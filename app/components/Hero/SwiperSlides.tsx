@@ -4,6 +4,7 @@ import { Autoplay, EffectFade } from 'swiper/modules'
 import 'swiper/css'
 import 'swiper/css/effect-fade'
 import styles from './Hero.module.css'
+import { cssUrl } from '@/app/lib/cssUrl'
 import type { HeroSlide } from './Hero'
 
 export default function SwiperSlides({ slides }: { slides: HeroSlide[] }) {
@@ -23,7 +24,7 @@ export default function SwiperSlides({ slides }: { slides: HeroSlide[] }) {
         <SwiperSlide key={slide.id} className={styles.slide}>
           <div
             className={styles.image}
-            style={{ backgroundImage: `url(${slide.imageUrl})` }}
+            style={{ backgroundImage: cssUrl(slide.imageUrl) }}
             role="img"
             aria-label={slide.alt ?? ''}
           />
