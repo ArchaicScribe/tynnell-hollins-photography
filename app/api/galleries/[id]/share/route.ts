@@ -63,6 +63,14 @@ export async function POST(request: Request, { params }: Props) {
     return NextResponse.json({ error: 'Gallery not found' }, { status: 404 })
   }
 
+  // A draft has no public page, so the link in the email would not open.
+  if (gallery.status === 'draft') {
+    return NextResponse.json(
+      { error: 'This gallery is still a draft, so the link would not open. Publish and save it, then send the email.' },
+      { status: 409 },
+    )
+  }
+
   let templates
   try {
     templates = await payload.findGlobal({ slug: 'email-templates' })
