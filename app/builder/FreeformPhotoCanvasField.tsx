@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { isUnsupportedImage, uploadPhotoToLibrary, type IngestedPhoto } from '@/app/lib/uploadPhoto'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 
 // TYN-341: Tynnell wants a photo to land exactly where she drops it, not
 // snapped into a preset grid cell. Editing happens here, in the Fields
@@ -308,17 +309,27 @@ function PhotoPickerModal({ onPick, onClose }: { onPick: (url: string) => void; 
   const [cat, setCat] = useState('all')
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // False once the picker is shut: an upload that finishes afterwards must not change
+  // whatever is being edited by then.
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => { open.current = false }
+  }, [])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', handler)
-    fetch('/api/photos?limit=500&depth=0', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data: { docs?: PhotoDoc[] }) => { setPhotos(data.docs ?? []); setLoading(false) })
-      .catch(() => setLoading(false))
     return () => document.removeEventListener('keydown', handler)
   }, [onClose])
+
+  useEffect(() => {
+    loadJson<{ docs?: PhotoDoc[] }>('/api/photos?limit=500&depth=0')
+      .then((data) => { setPhotos(data.docs ?? []); setLoading(false) })
+      .catch((err) => { setLoadError(loadMessage(err)); setLoading(false) })
+  }, [])
 
   const handleUpload = async (file: File) => {
     setUploadError('')
@@ -330,7 +341,7 @@ function PhotoPickerModal({ onPick, onClose }: { onPick: (url: string) => void; 
     setUploading(true)
     try {
       const doc = await uploadPhotoToLibrary(file)
-      onPick(valueOf(doc))
+      if (open.current) onPick(valueOf(doc))
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : 'Upload failed.')
     } finally {
@@ -393,6 +404,8 @@ function PhotoPickerModal({ onPick, onClose }: { onPick: (url: string) => void; 
         <div style={{ flex: 1, overflowY: 'auto', padding: '0.85rem 1.2rem' }}>
           {loading ? (
             <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>Loading photos...</p>
+          ) : loadError ? (
+            <p role="alert" style={{ textAlign: 'center', color: '#f87171', padding: '2.5rem' }}>{loadError}</p>
           ) : filtered.length === 0 ? (
             <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>No photos here yet. Use Upload Photo to add one.</p>
           ) : (

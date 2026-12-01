@@ -1,7 +1,7 @@
 'use client'
 
 import { useGetPuck } from '@measured/puck'
-import { FREEFORM_CONVERSIONS, canConvertToFreeform } from './freeformConversions'
+import { FREEFORM_CONVERSIONS, canConvertToFreeform, conversionLosses } from './freeformConversions'
 
 // TYN-355 Phase 4 follow-up: one-way "Convert to Freeform" button, composed
 // as a sibling of SectionHoverToolbar (which stays unmodified) for any
@@ -36,8 +36,11 @@ export function ConvertToFreeformTrigger({
       props: { ...el.props, id: `${el.type}-${crypto.randomUUID()}` },
     }))
     const original = item.props as Record<string, unknown>
+    const lost = conversionLosses(componentType, original)
     const confirmed = window.confirm(
-      `Convert this ${componentType} to a Freeform Section? This replaces it with ${elements.length} draggable element${elements.length === 1 ? '' : 's'} you can then rearrange. You can undo this with the Undo button.`,
+      `Convert this ${componentType} to a Freeform Section? This replaces it with ${elements.length} draggable element${elements.length === 1 ? '' : 's'} you can then rearrange.` +
+        (lost.length ? `\n\nThis will be lost: ${lost.join('; ')}.` : '') +
+        '\n\nYou can undo this with the Undo button.',
     )
     if (!confirmed) return
     const replaceAction = {
@@ -59,6 +62,10 @@ export function ConvertToFreeformTrigger({
           backgroundImage: original.backgroundImage ?? '',
           backgroundFade: original.backgroundFade ?? '0.55',
           scrollFadeIn: original.scrollFadeIn ?? false,
+          // A block saved before one of these existed keeps behaving as it did.
+          scrollOverlap: original.scrollOverlap ?? false,
+          photoMovement: original.photoMovement,
+          textFadeUp: original.textFadeUp,
           spacing: original.spacing ?? 'normal',
           hideOnMobile: original.hideOnMobile ?? false,
           hideOnDesktop: original.hideOnDesktop ?? false,

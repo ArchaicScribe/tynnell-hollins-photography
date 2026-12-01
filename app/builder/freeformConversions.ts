@@ -113,6 +113,20 @@ export const FREEFORM_CONVERSIONS: Record<string, (props: Record<string, any>) =
   FullWidthImage: (p) => [{ type: 'ImageElement', props: { ...imageDefaults, url: p.imageUrl ?? '', alt: p.caption ?? '', x: 0, y: 0, width: 100, height: 100, rotate: 0 } }],
 }
 
+const filled = (v: unknown) => typeof v === 'string' && v.trim() !== ''
+
+// What a block shows or does that a Freeform Section cannot keep, in words for the
+// confirmation question.
+export function conversionLosses(componentType: string, p: Record<string, any>): string[] {
+  const lost: string[] = []
+  if (componentType === 'Hero' && (filled(p.wordmark) || filled(p.wordmarkImageUrl))) lost.push('the wordmark')
+  if (componentType === 'Hero' && (filled(p.cornerLeft) || filled(p.cornerRight))) lost.push('the corner labels')
+  if (componentType === 'SplitImageText' && (p.extraPhotos ?? []).some((photo: any) => filled(photo?.imageUrl))) lost.push('the extra photos')
+  if (componentType === 'FullWidthImage' && filled(p.caption)) lost.push('the caption under the photo')
+  if (p.hideUntilFilled) lost.push('"Hide until filled in", so visitors will see the section even if it is unfinished')
+  return lost
+}
+
 export function canConvertToFreeform(componentType: string): boolean {
   return componentType in FREEFORM_CONVERSIONS
 }
