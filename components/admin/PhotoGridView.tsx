@@ -271,7 +271,7 @@ const filterBtn = (active: boolean): React.CSSProperties => ({
   background: active ? 'var(--theme-elevation-500, #9B9A9A)' : 'var(--theme-elevation-100, #131313)',
   border: `1px solid ${active ? 'transparent' : 'var(--theme-elevation-300, #2a2a2a)'}`,
   borderRadius: '20px',
-  color: active ? '#fff' : 'var(--theme-text-dim, #9b9a9a)',
+  color: active ? 'var(--theme-elevation-0, #0c0c0c)' : 'var(--theme-text-dim, #9b9a9a)',
   fontSize: '0.68rem',
   letterSpacing: '0.08em',
   textTransform: 'capitalize',
