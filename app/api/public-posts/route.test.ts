@@ -15,6 +15,8 @@ const cover = {
   },
 }
 vi.mock('@payload-config', () => ({ default: {} }))
+// Signed in; test/editorRoutes.test.ts covers the refusal.
+vi.mock('@/app/lib/builderAuth', () => ({ requireBuilderUser: async () => ({ payload: {} }) }))
 vi.mock('payload', () => ({
   getPayload: async () => ({
     find: async () => ({
