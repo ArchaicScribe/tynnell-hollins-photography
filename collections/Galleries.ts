@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
+import { isBcryptHash } from '@/app/lib/bcryptHash'
 
 function toSlug(str: string): string {
   return str
@@ -11,11 +12,11 @@ function toSlug(str: string): string {
 }
 
 // Hash the gallery password before saving so it is never stored as plaintext.
-// Bcrypt hashes start with '$2' - skip re-hashing if already hashed (e.g. on
-// a save where the password field was not changed).
+// A value that is already a hash is left alone (e.g. on a save where the
+// password field was not changed).
 const hashGalleryPassword: CollectionBeforeChangeHook = async ({ data, originalDoc }) => {
   const incoming = data.password as string | undefined
-  if (incoming && incoming !== originalDoc?.password && !incoming.startsWith('$2')) {
+  if (incoming && incoming !== originalDoc?.password && !isBcryptHash(incoming)) {
     data.password = await bcrypt.hash(incoming, 12)
   }
   return data

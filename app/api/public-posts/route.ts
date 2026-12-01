@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import type { Photo } from '@/payload-types'
+import { publicCover } from '@/app/lib/publicCover'
 
 // Public, read-only published-post listing for the builder's LiveBlog block
 // (app/builder/puck.config.tsx). Deliberately NOT Payload's auto-generated
@@ -22,7 +22,6 @@ export async function GET() {
   })
 
   const posts = docs.map((p) => {
-    const coverImage = typeof p.coverImage === 'object' && p.coverImage !== null ? p.coverImage as Photo : null
     return {
       id: p.id,
       title: p.title,
@@ -30,7 +29,7 @@ export async function GET() {
       publishedAt: p.publishedAt ?? null,
       category: p.category ?? null,
       excerpt: p.excerpt ?? null,
-      coverImage,
+      coverImage: publicCover(p.coverImage),
     }
   })
 

@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs'
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
 import { getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { isBcryptHash } from '@/app/lib/bcryptHash'
 
 // 10 attempts per IP per 15 minutes to slow brute-force attacks
 const galleryAuthRatelimit = new Ratelimit({
@@ -62,8 +63,7 @@ export async function POST(req: NextRequest) {
   // The plaintext branch uses timingSafeEqual rather than === so a legacy
   // password can't be guessed character-by-character via response timing.
   const storedPassword: string = gallery.password
-  const isHashed = storedPassword.startsWith('$2')
-  const valid = isHashed
+  const valid = isBcryptHash(storedPassword)
     ? await bcrypt.compare(password, storedPassword)
     : (() => {
         const a = Buffer.from(password)

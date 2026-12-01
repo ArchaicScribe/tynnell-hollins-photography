@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import styles from './page.module.css'
-import type { Photo } from '@/payload-types'
+import type { Cover } from '@/app/lib/publicCover'
 
 type PostSummary = {
   id: number
@@ -13,7 +13,7 @@ type PostSummary = {
   publishedAt: string | null
   category: string | null
   excerpt: string | null
-  coverImage: Photo | null
+  coverImage: Cover | null
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -33,7 +33,7 @@ function formatDate(iso: string | null): string {
   })
 }
 
-function getPhotoUrl(p: Photo | null): string | null {
+function getPhotoUrl(p: Cover | null): string | null {
   return p?.sizes?.card?.url ?? p?.sizes?.thumbnail?.url ?? p?.url ?? null
 }
 

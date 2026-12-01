@@ -5,7 +5,7 @@ import { getPayload } from 'payload'
 import { Render, resolveAllData } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
-import type { Photo } from '@/payload-types'
+import { publicCover } from '@/app/lib/publicCover'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import BlogClient from './BlogClient'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
@@ -59,7 +59,7 @@ export default async function BlogPage() {
     publishedAt: p.publishedAt ?? null,
     category: p.category ?? null,
     excerpt: p.excerpt ?? null,
-    coverImage: (typeof p.coverImage === 'object' && p.coverImage !== null ? p.coverImage as Photo : null),
+    coverImage: publicCover(p.coverImage),
   }))
 
   // Hero: most recent post's cover photo
