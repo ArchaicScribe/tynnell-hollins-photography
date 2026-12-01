@@ -3,7 +3,7 @@ import config from '@payload-config'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { SiteEditorClient, type SitePage } from './SiteEditorClient'
-import { getSiteDesign } from '@/app/lib/siteDesign'
+import { readSiteDesign } from '@/app/lib/siteDesign'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Studio' }
@@ -40,7 +40,11 @@ export default async function BuilderHome({
     updatedAt: p.updatedAt,
   }))
 
-  const initialTheme = await getSiteDesign()
+  // Null when it cannot be read: the Design tab then says so instead of showing the defaults.
+  const initialTheme = await readSiteDesign().catch((err) => {
+    console.error('[builder] could not read the site design:', err)
+    return null
+  })
 
   return <SiteEditorClient initialPages={pages} initialProduct={initialProduct} initialTheme={initialTheme} />
 }

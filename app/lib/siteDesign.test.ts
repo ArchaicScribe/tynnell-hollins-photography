@@ -9,7 +9,7 @@ vi.mock('payload', () => ({
 
 vi.mock('@payload-config', () => ({ default: {} }))
 
-const { getSiteDesign, DEFAULT_THEME } = await import('./siteDesign')
+const { getSiteDesign, readSiteDesign, DEFAULT_THEME } = await import('./siteDesign')
 
 // A stored SiteDesign doc where every field holds a value that differs from
 // DEFAULT_THEME and from every other field, so a field that is unmapped,
@@ -27,6 +27,22 @@ function distinctDoc(): Record<string, unknown> {
 
 beforeEach(() => {
   vi.clearAllMocks()
+})
+
+// The public site falls back to the defaults. The editors must not: publishing from
+// defaults that were shown by mistake would replace the real design.
+describe('a design that cannot be read', () => {
+  it('fails for the editors', async () => {
+    findGlobalMock.mockRejectedValue(new Error('database unavailable'))
+
+    await expect(readSiteDesign()).rejects.toThrow('database unavailable')
+  })
+
+  it('shows the defaults on the public site', async () => {
+    findGlobalMock.mockRejectedValue(new Error('database unavailable'))
+
+    expect(await getSiteDesign()).toEqual(DEFAULT_THEME)
+  })
 })
 
 describe('getSiteDesign', () => {
