@@ -13,7 +13,7 @@ vi.mock('@/app/fonts/fonts', () => {
 })
 vi.mock('@/app/lib/nav', () => ({ getBuilderNavLinks: async () => [] }))
 vi.mock('@/app/lib/siteDesign', () => ({
-  getSiteDesign: async () => ({ animationsEnabled: true, logoUrl: null }),
+  getSiteDesign: async () => ({ animationsEnabled: true, logoUrl: null, colorBg: '#E4E2D8' }),
   themeToCssVars: () => '--color-bg: #E4E2D8;',
 }))
 vi.mock('@/app/lib/siteConfig', () => ({ getSiteConfig: async () => ({ title: 'Studio', menuCards: [] }) }))
@@ -23,7 +23,7 @@ vi.mock('../components/DesignPreviewBridge', () => ({ DesignPreviewBridge: () =>
 vi.mock('@vercel/analytics/next', () => ({ Analytics: () => null }))
 vi.mock('@vercel/speed-insights/next', () => ({ SpeedInsights: () => null }))
 
-import RootLayout, { generateMetadata } from './layout'
+import RootLayout, { generateMetadata, generateViewport } from './layout'
 import { PageFade } from '../components/PageFade/PageFade'
 
 describe('app/(site)/layout.tsx search metadata', () => {
@@ -76,5 +76,12 @@ describe('app/(site)/layout.tsx document shell', () => {
     const main = childElements(body).find((c) => (c.props as { id?: string }).id === 'main-content') as El
 
     expect(childElements(main).map((c) => c.type)).toEqual([PageFade])
+  })
+})
+
+describe('app/(site)/layout.tsx phone toolbar colour', () => {
+  // Phones tint their address bar with this. It used to be the old near-black, which sat on top of the bone-coloured site.
+  it('follows the background colour set in Design', async () => {
+    expect((await generateViewport()).themeColor).toBe('#E4E2D8')
   })
 })
