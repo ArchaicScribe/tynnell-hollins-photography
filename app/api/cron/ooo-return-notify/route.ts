@@ -5,6 +5,7 @@ import config from '@payload-config'
 import { EMAIL_FROM, CONTACT_EMAIL } from '@/app/lib/constants'
 import { oooReturnNotificationEmailHtml } from '@/app/lib/emails'
 import { computeReturnDate } from '@/app/lib/availability'
+import { studioToday } from '@/app/lib/studioTime'
 import { escapeHtml } from '@/app/lib/validation'
 
 export const dynamic = 'force-dynamic'
@@ -38,8 +39,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ sent: 0 })
     }
 
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    const today = studioToday()
 
     let sent = 0
     const updatedRanges = ranges.map((range) => ({ ...range }))

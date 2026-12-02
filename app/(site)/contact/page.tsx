@@ -10,6 +10,7 @@ import JsonLd from '@/app/components/JsonLd/JsonLd'
 import styles from './page.module.css'
 import { getSiteConfig, instagramHandle } from '@/app/lib/siteConfig'
 import { getActiveOoo, type BlockedRange } from '@/app/lib/availability'
+import { studioToday } from '@/app/lib/studioTime'
 import { computeBookingDateBounds } from '@/app/lib/validation'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
@@ -53,8 +54,7 @@ function findActiveOrUpcoming(ranges: BlockedRange[]): string | null {
   if (active) return active.message
 
   // Also surface an upcoming range starting within 7 days
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
+  const now = studioToday()
   const sevenDaysOut = new Date(now)
   sevenDaysOut.setDate(sevenDaysOut.getDate() + 7)
 

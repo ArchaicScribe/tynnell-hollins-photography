@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
+import { studioToday } from './studioTime'
 import { getBlockedDateResult, getActiveOoo, parseLocalDate, type BlockedRange } from './availability'
 
 /** Local calendar day `days` from today as "YYYY-MM-DD", the shape a booking form submits. */
 function dayOffset(days: number): string {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
+  const d = studioToday()
   d.setDate(d.getDate() + days)
   const mm = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
@@ -171,9 +171,9 @@ describe('regression: Payload ISO timestamps (blocked dates never fired)', () =>
 
 describe('a cleared away message', () => {
   const day = (offset: number) => {
-    const d = new Date()
+    const d = studioToday()
     d.setDate(d.getDate() + offset)
-    return d.toISOString().slice(0, 10)
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
   }
   const range = { startDate: day(-2), endDate: day(2), customerMessage: '' }
 

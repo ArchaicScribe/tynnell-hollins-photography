@@ -2,6 +2,8 @@
  * Maximum character lengths for API input fields.
  * Prevents oversized payloads from reaching Resend or Stripe.
  */
+import { studioToday, studioDateString } from './studioTime'
+
 export const CONTACT_MAX_LENGTHS = {
   name:              100,
   phone:              20,
@@ -82,12 +84,15 @@ export function computeBookingDateBounds(options?: { minLeadTimeHours?: number; 
   const minLeadHours = options?.minLeadTimeHours ?? MIN_LEAD_TIME_HOURS
   const maxMonths = options?.maxBookingMonths ?? MAX_BOOKING_MONTHS
 
-  const minD = new Date()
-  minD.setTime(minD.getTime() + minLeadHours * 60 * 60 * 1000)
-  const maxD = new Date()
+  // Both bounds are calendar days in the studio's time zone (see studioTime.ts).
+  const now = new Date()
+  const maxD = studioToday(now)
   maxD.setMonth(maxD.getMonth() + maxMonths)
 
-  return { minDate: minD.toISOString().split('T')[0], maxDate: maxD.toISOString().split('T')[0] }
+  return {
+    minDate: studioDateString(new Date(now.getTime() + minLeadHours * 60 * 60 * 1000)),
+    maxDate: [maxD.getFullYear(), String(maxD.getMonth() + 1).padStart(2, '0'), String(maxD.getDate()).padStart(2, '0')].join('-'),
+  }
 }
 
 /**
@@ -117,8 +122,7 @@ export function isValidSessionDate(
   const leadTimeHours = options?.minLeadTimeHours ?? MIN_LEAD_TIME_HOURS
   const bookingMonths = options?.maxBookingMonths ?? MAX_BOOKING_MONTHS
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const today = studioToday()
 
   const earliest = new Date(today)
   earliest.setDate(earliest.getDate() + Math.ceil(leadTimeHours / 24))

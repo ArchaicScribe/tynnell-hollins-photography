@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { studioToday } from '@/app/lib/studioTime'
 
 const sendMock = vi.fn()
 const findGlobalMock = vi.fn()
@@ -27,10 +28,9 @@ const { POST } = await import('./route')
 const ALLOWED_ORIGIN = 'https://tynnellhollinsphotography.com'
 
 function futureDate(daysFromNow: number): string {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
+  const d = studioToday()
   d.setDate(d.getDate() + daysFromNow)
-  return d.toISOString().split('T')[0]
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
 }
 
 /** A day as Payload returns a date field: a full ISO timestamp at UTC midnight. */
