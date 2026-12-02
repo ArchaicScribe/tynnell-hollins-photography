@@ -164,3 +164,32 @@ describe('Convert to Freeform', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('element buttons sit on the element', () => {
+  it('draw the drag area and handles over the element itself, not the whole canvas', async () => {
+    const ids = await open()
+    await select(ids.one)
+
+    const box = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-puck-overlay] [data-freeform-box]')
+      expect(found).not.toBeNull()
+      return found!
+    }, { timeout: 5000 })
+    expect(box.style.left).toBe('1%')
+    expect(box.style.top).toBe('1%')
+    expect(box.style.width).toBe('10%')
+    expect(box.style.height).toBe('10%')
+  })
+})
+
+describe('freeform canvas click-through', () => {
+  // Puck wraps every element in a box that is stretched over the whole canvas so percent
+  // sizes work. That box must not catch the click, or only the top element can be reached.
+  it('lets a click go past an element wrapper to the element beneath', async () => {
+    const { readFileSync } = await import('node:fs')
+    const css = readFileSync('app/builder/puck.config.tsx', 'utf8')
+
+    expect(css).toMatch(/\[data-puck-component\]\{[^}]*pointer-events:none/)
+    expect(css).toMatch(/\[data-puck-component\] > \*\{[^}]*pointer-events:auto/)
+  })
+})

@@ -110,11 +110,27 @@ export function FreeformElementToolbar({
 
   const reorder = (direction: -1 | 1) => reorderKeepingSelection(getPuck, componentId, direction)
 
+  // Puck sizes this overlay to the element's wrapper, which FREEFORM_CSS stretches over the whole
+  // canvas. The element's own place on the canvas is its x/y/width/height (percent), so the
+  // drag area and handles go in a box of that size, turned the same way as the element.
+  const box = getPuck().getItemById(componentId)?.props as { x?: number; y?: number; width?: number; height?: number; rotate?: number } | undefined
+  const boxStyle: React.CSSProperties = box
+    ? {
+        position: 'absolute',
+        left: `${box.x ?? 0}%`,
+        top: `${box.y ?? 0}%`,
+        width: `${box.width ?? 20}%`,
+        height: `${box.height ?? 20}%`,
+        transform: box.rotate ? `rotate(${box.rotate}deg)` : undefined,
+        pointerEvents: 'none',
+      }
+    : { position: 'absolute', inset: 0, pointerEvents: 'none' }
+
   return (
     <>
       {children}
       {visible && (
-        <>
+        <div data-freeform-box style={boxStyle}>
           {/* Full-rect drag hit area - grabbing the element anywhere moves it,
               matching Pixieset's direct-manipulation feel. Sits behind the
               toolbar pill and resize handle in DOM order so those stay clickable. */}
@@ -175,7 +191,7 @@ export function FreeformElementToolbar({
               zIndex: 20,
             }}
           />
-        </>
+        </div>
       )}
     </>
   )
