@@ -13,6 +13,22 @@ vi.mock('@/app/lib/ratelimit', () => ({
 const { POST } = await import('./route')
 
 describe('POST /api/coming-soon-inquiry', () => {
+  it('keeps the visitor email address out of the logs', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    await POST(
+      new Request('https://tynnellhollinsphotography.com/api/coming-soon-inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', origin: 'https://tynnellhollinsphotography.com' },
+        body: JSON.stringify({ name: 'Sam', email: 'private.person@example.com', message: 'Hello' }),
+      }),
+    )
+
+    expect(JSON.stringify(log.mock.calls)).not.toContain('private.person')
+    log.mockRestore()
+    send.mockClear()
+  })
+
   // A subject line is plain text: web escaping would show up in it as written.
   it('writes the name plainly in the subject and safely in the message', async () => {
     const res = await POST(

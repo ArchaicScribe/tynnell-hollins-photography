@@ -109,8 +109,9 @@ export async function POST(request: Request) {
     if (Array.isArray(availability?.blockedRanges)) {
       blockedRanges = availability.blockedRanges
     }
-  } catch {
-    // Non-fatal: proceed with defaults if globals are unavailable
+  } catch (err) {
+    // Non-fatal: proceed with defaults, which means time off is not being checked.
+    console.error('[contact] could not read availability, using defaults:', err)
   }
 
   // Validate lead time and booking window against admin-driven settings

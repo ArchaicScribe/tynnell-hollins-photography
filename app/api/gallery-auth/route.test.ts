@@ -46,6 +46,16 @@ describe('album password attempts', () => {
     expect((await attempt('open-sesame')).status).toBe(429)
   })
 
+  it('are recorded when the password is wrong, without the password', async () => {
+    limit.mockResolvedValue({ success: true })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    await attempt('hunter2-guess')
+
+    expect(warn).toHaveBeenCalledWith('[security] {"event":"album-password-refused","slug":"album","ip":"unknown"}')
+    warn.mockRestore()
+  })
+
   it('work normally when the counter is up', async () => {
     limit.mockResolvedValue({ success: true })
 

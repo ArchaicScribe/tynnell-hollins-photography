@@ -6,6 +6,10 @@ on:
   push:
     branches: [dev, staging, main]
 
+# The checks only read the code, so the job token gets nothing more.
+permissions:
+  contents: read
+
 jobs:
   lint-and-typecheck:
     name: Lint and Type Check

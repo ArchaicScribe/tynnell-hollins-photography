@@ -96,7 +96,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })
     }
 
-    console.log('[coming-soon-inquiry] inquiry sent from:', safeEmail)
+    console.log('[coming-soon-inquiry] inquiry sent')
     return NextResponse.json({ success: true })
   } catch (e) {
     console.error('[coming-soon-inquiry] unexpected error:', e)
