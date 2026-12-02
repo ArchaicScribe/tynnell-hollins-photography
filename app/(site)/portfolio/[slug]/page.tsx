@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { createHmac, timingSafeEqual } from 'crypto'
 import Link from 'next/link'
 import { ProtectedImage } from '@/app/components/ProtectedImage/ProtectedImage'
 import { getPayload } from 'payload'
@@ -12,6 +11,7 @@ import { GalleryViewer, type LightboxPhoto } from './GalleryViewer'
 import { GalleryPasswordGate } from './GalleryPasswordGate'
 import { GalleryExpiredNotice } from './GalleryExpiredNotice'
 import { isGalleryExpired } from '@/app/lib/galleryExpiry'
+import { checkGalleryToken, galleryCookieName } from '@/app/lib/galleryAccess'
 import { DownloadAllButtonLoader as DownloadAllButton } from './DownloadButtonLoader'
 import styles from './page.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
@@ -26,19 +26,6 @@ import { usableAlt } from '@/app/lib/photoAlt'
 export const dynamic = 'force-dynamic'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ from?: string }> }
-
-function validateGalleryToken(slug: string, passwordHash: string, token: string): boolean {
-  const secret = process.env.PAYLOAD_SECRET
-  if (!secret) return false
-  try {
-    const expected = createHmac('sha256', secret).update(`${slug}:${passwordHash}`).digest('hex')
-    const a = Buffer.from(token)
-    const b = Buffer.from(expected)
-    return a.length === b.length && timingSafeEqual(a, b)
-  } catch {
-    return false
-  }
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -117,8 +104,8 @@ export default async function GalleryPage({ params, searchParams }: Props) {
   // Password gate. Protection switched on with no password set stays locked, not open.
   if (gallery.isPasswordProtected) {
     const cookieStore = await cookies()
-    const token = cookieStore.get(`gauth_${slug}`)?.value
-    const authed = token && gallery.password ? validateGalleryToken(slug, gallery.password, token) : false
+    const token = cookieStore.get(galleryCookieName(slug))?.value
+    const authed = gallery.password ? checkGalleryToken(slug, gallery.password, token) : false
     if (!authed) {
       return <GalleryPasswordGate slug={slug} />
     }

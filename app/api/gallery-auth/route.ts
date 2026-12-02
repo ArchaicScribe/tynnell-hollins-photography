@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { createHmac, timingSafeEqual } from 'crypto'
+import { timingSafeEqual } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
 import { getClientIp, strictLimit } from '@/app/lib/ratelimit'
 import { isBcryptHash } from '@/app/lib/bcryptHash'
 import { logSecurity } from '@/app/lib/securityLog'
+import { GALLERY_ACCESS_SECONDS, galleryCookieName, makeGalleryToken } from '@/app/lib/galleryAccess'
 
 // 10 attempts per IP per 15 minutes to slow brute-force attacks
 const galleryAuthRatelimit = new Ratelimit({
@@ -15,12 +16,6 @@ const galleryAuthRatelimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(10, '15 m'),
   prefix: 'rl:gallery-auth',
 })
-
-function makeToken(slug: string, passwordHash: string): string {
-  const secret = process.env.PAYLOAD_SECRET
-  if (!secret) throw new Error('PAYLOAD_SECRET env var is required')
-  return createHmac('sha256', secret).update(`${slug}:${passwordHash}`).digest('hex')
-}
 
 export async function POST(req: NextRequest) {
   // Fails closed: with the counter down, a password could be guessed without limit.
@@ -81,17 +76,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Incorrect password' }, { status: 401 })
   }
 
-  const token = makeToken(slug, storedPassword)
+  const token = makeGalleryToken(slug, storedPassword)
   const res = NextResponse.json({ ok: true })
   // Path must be `/`, not `/portfolio/${slug}`: the same cookie is read by
   // /api/photos/[id]/download for "Download All", and a path-scoped cookie is
   // never sent there. The name is already per-gallery, so scope is unchanged.
-  res.cookies.set(`gauth_${slug}`, token, {
+  res.cookies.set(galleryCookieName(slug), token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: GALLERY_ACCESS_SECONDS,
   })
   return res
 }

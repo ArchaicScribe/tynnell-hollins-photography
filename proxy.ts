@@ -33,13 +33,17 @@ export async function proxy(request: NextRequest) {
 
   const session = await readSession(request.cookies.get('payload-token')?.value)
 
+  // Payload also takes a sign-in from the Authorization header, ahead of the cookie.
+  const sent = request.headers.get('authorization')?.match(/^(?:JWT|Bearer) (.*)$/)?.[1]
+  const owing = [await readSession(sent), session].find((s) => s?.mustChangePassword === true)
+
   // Someone still on the password from their invite email. Payload's own pages stay open, since
   // the prompt to choose one lives there, and so do the account routes it saves through.
-  if (session?.mustChangePassword === true) {
+  if (owing) {
     if (STUDIO_PAGES.some((folder) => inFolder(pathname, folder))) {
       return NextResponse.redirect(new URL('/admin/account', request.url))
     }
-    const open = [...ACCOUNT_API, `/api/users/${session.id}`]
+    const open = [...ACCOUNT_API, `/api/users/${owing.id}`]
     if (inFolder(pathname, '/api') && !open.some((folder) => inFolder(pathname, folder))) {
       return NextResponse.json({ error: 'Set your new password first.' }, { status: 403 })
     }
