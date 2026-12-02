@@ -69,8 +69,10 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export const viewport: Viewport = {
-  themeColor: '#0C0C0C',
+// The colour phones tint their address bar with: the page background set in Design.
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await getSiteDesign()
+  return { themeColor: theme.colorBg }
 }
 
 export default async function RootLayout({
