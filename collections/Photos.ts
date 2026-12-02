@@ -83,6 +83,8 @@ export const Photos: CollectionConfig = {
       },
     ],
     mimeTypes: ['image/*'],
+    // Payload will otherwise fetch any web address given instead of a file.
+    pasteURL: false,
   },
   admin: {
     group: 'My Portfolio',
