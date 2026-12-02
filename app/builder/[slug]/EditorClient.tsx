@@ -34,6 +34,7 @@ export function EditorClient({
   hasDraft,
   initialData,
   promotedRoute,
+  themeCss,
 }: {
   slug: string
   title: string
@@ -41,6 +42,9 @@ export function EditorClient({
   hasDraft: boolean
   initialData: Data
   promotedRoute: string | null
+  // The site's colours and fonts for the canvas (see ../editorTheme.ts). Optional so the editor
+  // still opens, in the default palette, without it.
+  themeCss?: string
 }) {
   // When this page replaces a real route (see collections/Pages.ts), it goes
   // live at that route, not at its own slug - "View Page" and the header path
@@ -180,6 +184,7 @@ export function EditorClient({
 
   return (
     <div className={`puck-dark${previewWidth === 'mobile' ? ' pk-preview-mobile' : ''}`} style={{ height: '100vh' }}>
+      {themeCss && <style dangerouslySetInnerHTML={{ __html: themeCss }} />}
       <Puck
         config={config}
         data={initialData}
