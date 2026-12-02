@@ -1,6 +1,7 @@
 'use client'
 import { useAuth } from '@payloadcms/ui'
 import { useState, type ReactNode } from 'react'
+import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 
 export function ForcePasswordChange({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -15,7 +16,7 @@ export function ForcePasswordChange({ children }: { children: ReactNode }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (password.length < 8) { setError('Password must be at least 8 characters.'); return }
+    if (password.length < MIN_PASSWORD_LENGTH) { setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`); return }
     if (password !== confirm) { setError('Passwords do not match.'); return }
     setSaving(true)
     try {
@@ -76,7 +77,7 @@ export function ForcePasswordChange({ children }: { children: ReactNode }) {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
                 autoFocus
                 style={{
                   background: '#262626', border: '1px solid #333', borderRadius: 4,
