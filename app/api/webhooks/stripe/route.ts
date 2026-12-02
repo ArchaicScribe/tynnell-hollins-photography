@@ -80,8 +80,9 @@ export async function POST(request: Request) {
         const ooo = getActiveOoo(availability.blockedRanges)
         oooMessage = ooo?.message
       }
-    } catch {
-      // Non-fatal: send standard receipt if globals are unavailable
+    } catch (err) {
+      // Non-fatal: send the standard receipt.
+      console.error('[stripe-webhook] could not read availability:', err)
     }
 
     // Email to Tynnell.

@@ -7,6 +7,7 @@ import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
 import { getClientIp, strictLimit } from '@/app/lib/ratelimit'
 import { isBcryptHash } from '@/app/lib/bcryptHash'
+import { logSecurity } from '@/app/lib/securityLog'
 
 // 10 attempts per IP per 15 minutes to slow brute-force attacks
 const galleryAuthRatelimit = new Ratelimit({
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
       })()
 
   if (!valid) {
+    logSecurity('album-password-refused', { slug: String(slug), ip: getClientIp(req) })
     return NextResponse.json({ error: 'Incorrect password' }, { status: 401 })
   }
 

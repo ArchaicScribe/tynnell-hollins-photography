@@ -1,5 +1,6 @@
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
+import { clientIp, logSecurity } from './securityLog'
 
 const redis = Redis.fromEnv()
 
@@ -72,8 +73,16 @@ export const favoritesListSendRatelimit = new Ratelimit({
  * even if the header is missing.
  */
 export function getClientIp(request: Request): string {
-  const forwarded = (request.headers as Headers).get('x-forwarded-for')
-  return forwarded?.split(',')[0].trim() ?? 'unknown'
+  return clientIp(request.headers as Headers)
+}
+
+// The key is the visitor's connection address, a hash, or a record number.
+async function count(limiter: Ratelimit, identifier: string): Promise<{ success: boolean }> {
+  const result = await limiter.limit(identifier)
+  if (!result.success) {
+    logSecurity('rate-limited', { limit: (limiter as unknown as { prefix?: string }).prefix, key: identifier })
+  }
+  return result
 }
 
 /**
@@ -86,7 +95,7 @@ export async function strictLimit(
   identifier: string,
 ): Promise<{ success: boolean; unavailable?: boolean }> {
   try {
-    return await limiter.limit(identifier)
+    return await count(limiter, identifier)
   } catch (e) {
     console.error('[ratelimit] Redis unreachable, refusing:', e)
     return { success: false, unavailable: true }
@@ -103,7 +112,7 @@ export async function safeLimit(
   identifier: string,
 ): Promise<{ success: boolean }> {
   try {
-    return await limiter.limit(identifier)
+    return await count(limiter, identifier)
   } catch (e) {
     console.error('[ratelimit] Redis unreachable, failing open:', e)
     return { success: true }

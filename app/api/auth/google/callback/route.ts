@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { SignJWT } from 'jose'
 import { SESSION_SECONDS } from '@/app/lib/session'
+import { clientIp, logSecurity } from '@/app/lib/securityLog'
 
 export const runtime = 'nodejs'
 
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     const tokenData = await tokenRes.json() as { id_token?: string; error?: string }
 
     if (!tokenRes.ok || !tokenData.id_token) {
-      console.error('[google-sso] token exchange failed:', tokenData)
+      console.error('[google-sso] token exchange failed:', tokenRes.status, tokenData.error)
       return fail('token_exchange_failed')
     }
 
@@ -133,6 +134,7 @@ export async function GET(request: NextRequest) {
     })
 
     response.cookies.delete('google_oauth_state')
+    logSecurity('signed-in', { userId: user.id, ip: clientIp(request.headers), via: 'google' })
 
     return response
   } catch (err) {
