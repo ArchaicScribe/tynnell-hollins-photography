@@ -3,6 +3,8 @@
  * Used by the contact API route, Stripe webhook, and contact page.
  */
 
+import { studioToday } from './studioTime'
+
 export interface BlockedRange {
   internalLabel?: string | null
   startDate?: string | null
@@ -52,8 +54,7 @@ function formatDate(date: Date): string {
  * any blocked range, or null if Tynnell is currently available.
  */
 export function getActiveOoo(ranges: BlockedRange[]): ActiveOoo | null {
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
+  const now = studioToday()
 
   for (const range of ranges) {
     if (!range.startDate || !range.endDate) continue
@@ -94,7 +95,7 @@ export function getBlockedDateResult(
 
   const submitted = parseLocalDate(dateStr)
 
-  const now = new Date()
+  const now = studioToday()
 
   for (const range of ranges) {
     if (!range.startDate || !range.endDate) continue

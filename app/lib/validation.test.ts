@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { studioToday } from './studioTime'
 import {
   isValidEmail,
   isValidPhone,
@@ -79,10 +80,9 @@ describe('isValidPhone', () => {
 
 describe('isValidSessionDate', () => {
   function dateOffsetFromToday(days: number): string {
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
+    const d = studioToday()
     d.setDate(d.getDate() + days)
-    return d.toISOString().split('T')[0]
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
   }
 
   it('accepts a date within the lead time and booking window', () => {
@@ -107,10 +107,9 @@ describe('isValidSessionDate', () => {
   })
 
   it('accepts a date on the latest allowed boundary', () => {
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
+    const d = studioToday()
     d.setMonth(d.getMonth() + MAX_BOOKING_MONTHS)
-    const date = d.toISOString().split('T')[0]
+    const date = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
     expect(isValidSessionDate(date)).toBe(true)
   })
 
