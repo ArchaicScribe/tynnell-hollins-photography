@@ -14,6 +14,7 @@ import { GalleryExpiredNotice } from './GalleryExpiredNotice'
 import { isGalleryExpired } from '@/app/lib/galleryExpiry'
 import { DownloadAllButtonLoader as DownloadAllButton } from './DownloadButtonLoader'
 import styles from './page.module.css'
+import { usableAlt } from '@/app/lib/photoAlt'
 
 // Investigated for ISR (TYN-291) and kept force-dynamic: whether this page
 // reads the gauth_ cookie depends on gallery.isPasswordProtected, a DB value
@@ -141,7 +142,7 @@ export default async function GalleryPage({ params, searchParams }: Props) {
     id: p.id,
     thumbUrl: p.sizes?.card?.url ?? p.url ?? null,
     fullUrl: p.sizes?.hero?.url ?? p.url ?? null,
-    alt: p.alt ?? null,
+    alt: usableAlt(p.alt),
     caption: p.caption || null,
   }))
 
@@ -182,7 +183,7 @@ export default async function GalleryPage({ params, searchParams }: Props) {
         <div className={styles.hero} data-nav-hero="">
           <ProtectedImage
             src={coverUrl}
-            alt={hero?.alt ?? gallery.title}
+            alt={usableAlt(hero?.alt) ?? gallery.title}
             fill
             priority
             className={styles.heroImage}

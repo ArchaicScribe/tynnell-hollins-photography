@@ -14,6 +14,7 @@ import { BlogBodyFieldsPanel } from './BlogBodyFieldsPanel'
 // Same CSS module the public /blog/[slug] page uses, imported directly so
 // this canvas can never visually drift from what actually publishes.
 import styles from '../(site)/blog/[slug]/page.module.css'
+import { usableAlt } from '@/app/lib/photoAlt'
 // no-external: puck.css @imports Inter from rsms.me, which the CSP blocks, and the
 // blocked import fails the whole stylesheet chunk (ChunkLoadError).
 import '@measured/puck/no-external.css'
@@ -81,7 +82,7 @@ export function BlogPostCanvas({
         <HeroCoverPicker onSelect={(id) => { void handleCoverSelect(id) }}>
           {coverUrl && (
             <div className={styles.coverImage}>
-              <Image src={coverUrl} alt={cover?.alt ?? title} fill priority sizes="100vw" quality={90} className={styles.coverPhoto} />
+              <Image src={coverUrl} alt={usableAlt(cover?.alt) ?? title} fill priority sizes="100vw" quality={90} className={styles.coverPhoto} />
               <div className={styles.coverOverlay} />
             </div>
           )}

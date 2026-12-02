@@ -13,6 +13,7 @@ import { publicCover } from '@/app/lib/publicCover'
 import { excludePhotoIds, getPrivateOnlyPhotoIds, isGalleryPubliclyVisible } from '@/app/lib/galleryVisibility'
 import { isSafeLink } from '@/app/lib/safeLink'
 import { computeBookingDateBounds } from '@/app/lib/validation'
+import { usableAlt } from '@/app/lib/photoAlt'
 
 const db = () => getPayload({ config })
 
@@ -104,7 +105,7 @@ export async function getPublicAlbums(category: unknown) {
       slug: gallery.slug ?? '',
       title: gallery.title,
       coverUrl: cover?.sizes?.card?.url ?? cover?.url ?? null,
-      coverAlt: cover?.alt ?? gallery.title,
+      coverAlt: usableAlt(cover?.alt) ?? gallery.title,
       previewUrls,
       photoCount: Array.isArray(gallery.photos) ? gallery.photos.length : 0,
     }
@@ -137,7 +138,7 @@ export async function getPortfolioPhotos(category: unknown) {
       return {
         id: String(photo.id),
         title: photo.title,
-        alt: photo.alt ?? null,
+        alt: usableAlt(photo.alt),
         caption: photo.caption ?? null,
         imageUrl: photo.sizes?.card?.url ?? photo.url ?? null,
         fullUrl: photo.sizes?.hero?.url ?? photo.url ?? null,

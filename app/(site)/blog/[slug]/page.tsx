@@ -10,6 +10,7 @@ import type { Photo } from '@/payload-types'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import { blogBlocksConfig } from '@/app/blog-editor/blog-blocks.config'
 import styles from './page.module.css'
+import { usableAlt } from '@/app/lib/photoAlt'
 
 // Post content rarely changes once published - revalidate every 2 minutes for fresh edits
 export const revalidate = 120
@@ -136,7 +137,7 @@ export default async function BlogPostPage({ params }: Props) {
           <div className={styles.coverImage}>
             <Image
               src={coverUrl}
-              alt={cover?.alt ?? post.title}
+              alt={usableAlt(cover?.alt) ?? post.title}
               fill
               priority
               sizes="100vw"
@@ -208,7 +209,7 @@ export default async function BlogPostPage({ params }: Props) {
                         <div className={styles.relatedImage}>
                           <Image
                             src={rpCoverUrl}
-                            alt={rpCover?.alt ?? rp.title}
+                            alt={usableAlt(rpCover?.alt) ?? rp.title}
                             fill
                             sizes="(max-width: 768px) 100vw, 33vw"
                             quality={90}

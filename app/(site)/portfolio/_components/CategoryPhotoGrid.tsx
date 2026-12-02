@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { ProtectedImage } from '@/app/components/ProtectedImage/ProtectedImage'
 import styles from './CategoryPhotoGrid.module.css'
+import { usableAlt } from '@/app/lib/photoAlt'
 
 export type CategoryPhoto = {
   id: string
@@ -109,13 +110,13 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
               className={styles.cell}
               role="button"
               tabIndex={0}
-              aria-label={`View photo${photo.alt ? `: ${photo.alt}` : photo.title ? `: ${photo.title}` : ''}`}
+              aria-label={`View photo${usableAlt(photo.alt) ?? usableAlt(photo.title) ? `: ${usableAlt(photo.alt) ?? usableAlt(photo.title)}` : ''}`}
               onClick={() => openPhoto(i)}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPhoto(i) } }}
             >
               <ProtectedImage
                 src={photo.imageUrl}
-                alt={photo.alt ?? photo.title ?? ''}
+                alt={usableAlt(photo.alt) ?? usableAlt(photo.title) ?? ''}
                 fill
                 sizes="(max-width: 640px) 100vw, 50vw"
                 className={styles.img}
@@ -167,7 +168,7 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={currentPhoto.fullUrl ?? currentPhoto.imageUrl ?? ''}
-              alt={currentPhoto.alt ?? currentPhoto.title ?? ''}
+              alt={usableAlt(currentPhoto.alt) ?? usableAlt(currentPhoto.title) ?? ''}
               draggable={false}
               onLoad={() => setImgLoading(false)}
               onContextMenu={e => e.preventDefault()}

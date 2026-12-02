@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ProtectedImage } from '@/app/components/ProtectedImage/ProtectedImage'
 import styles from './PortfolioTeaser.module.css'
+import { usableAlt } from '@/app/lib/photoAlt'
 
 export interface FeaturedPhoto {
   id: string
@@ -54,7 +55,7 @@ export default function PortfolioTeaser({ photos }: Props) {
               {photo?.imageUrl ? (
                 <ProtectedImage
                   src={photo.imageUrl}
-                  alt={photo.alt ?? photo.title ?? ''}
+                  alt={usableAlt(photo.alt) ?? usableAlt(photo.title) ?? ''}
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"
                   className={styles.photo}
