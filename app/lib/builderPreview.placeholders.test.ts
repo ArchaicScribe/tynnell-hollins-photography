@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const preview = vi.hoisted(() => ({ on: false }))
-vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: preview.on }) }))
+vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: preview.on }), headers: async () => new Headers() }))
+vi.mock('payload', () => ({ getPayload: async () => ({ auth: async () => ({ user: { id: 1 } }) }) }))
+vi.mock('@payload-config', () => ({ default: {} }))
 
 import { pageRenderData } from './builderPreview'
 

@@ -127,6 +127,18 @@ describe('protected gallery download auth', () => {
     expect(res.status).toBe(401)
   })
 
+  it('rejects a cookie more than 30 days old, even if the browser still sends it', async () => {
+    const cookie = await signIn()
+    requestCookies[cookie.name] = cookie.value
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)
+
+    const res = await download(downloadRequest(), params)
+    vi.useRealTimers()
+
+    expect(res.status).toBe(401)
+  })
+
   it('rejects a cookie minted for a different password', async () => {
     const cookie = await signIn()
     requestCookies[cookie.name] = cookie.value
