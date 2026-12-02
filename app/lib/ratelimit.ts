@@ -74,6 +74,20 @@ export const favoritesListSendRatelimit = new Ratelimit({
   prefix: 'rl:favorites-send-list',
 })
 
+// 10 sign-in tries per IP per 15 minutes, across every account.
+export const loginRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, '15 m'),
+  prefix: 'rl:login',
+})
+
+// 5 password reset requests per IP per hour. Every one can send an email.
+export const passwordResetRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, '1 h'),
+  prefix: 'rl:password-reset',
+})
+
 /**
  * Extracts the real client IP from the request headers.
  * x-forwarded-for is set by Vercel's edge network.

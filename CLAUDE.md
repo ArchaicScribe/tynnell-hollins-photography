@@ -223,6 +223,7 @@ to do the loading.
 | `app/lib/constants.ts` | `CONTACT_EMAIL`, `EMAIL_FROM` (single source of truth) |
 | `app/lib/validation.ts` | Form validation helpers |
 | `app/lib/galleryAccess.ts` | The protected album cookie (`gauth_<slug>`): `makeGalleryToken` / `checkGalleryToken`. Signed with the album's password hash and an end date (30 days), checked on the server. Every place that lets someone into a protected album uses it |
+| `app/lib/signInLimit.ts` | Per-address limit on sign-in (10 per 15 minutes) and password reset requests (5 per hour), a `beforeOperation` hook on Users. Lets attempts through if Redis is down; the account lock still applies |
 | `app/lib/securityLog.ts` | `logSecurity()` writes one `[security] {json}` line (search Vercel logs for it): failed and successful sign-ins, refused requests, account changes, deletions, album password misses, rate limits, bot check refusals, cron refusals. Applied to every collection in `payload.config.ts` with `withSecurityLog`. Never pass passwords, tokens or visitor email addresses |
 | `app/lib/emails.ts` | Email HTML templates |
 | `app/lib/ratelimit.ts` | Rate limiting via Upstash |
