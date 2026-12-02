@@ -75,7 +75,9 @@ git checkout staging && git merge main && git push
 git checkout main
 ```
 
-See Vercel webhook rules below — simultaneous multi-branch pushes drop the production build.
+See Vercel webhook rules below: simultaneous multi-branch pushes drop the production build.
+
+Vercel does not build `dev`, `qa` or `staging` (`git.deploymentEnabled` in `vercel.json`), so they have no preview addresses. Their copies of `main` were half of each day's builds, and the Hobby plan stops all deploys, production included, at about 100 a day.
 
 ---
 
