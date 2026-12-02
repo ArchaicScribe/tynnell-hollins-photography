@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { EMAIL_FROM } from '@/app/lib/constants'
+import { EMAIL_FROM, SITE_URL } from '@/app/lib/constants'
 import { templatedCtaEmailHtml } from '@/app/lib/emails'
 import { getEmailBrand } from '@/app/lib/emailBrand'
 import { interpolateHtml, interpolateText } from '@/app/lib/templateInterpolation'
@@ -11,7 +11,6 @@ import { daysUntilExpiry } from '@/app/lib/galleryExpiry'
 export const dynamic = 'force-dynamic'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
-const SITE_URL = 'https://tynnellhollinsphotography.com'
 
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET
