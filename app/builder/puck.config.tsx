@@ -244,9 +244,12 @@ const POLAROID_CSS = `
 // on the wrapper still fire, since events from the element bubble up to it. The same stretch
 // makes Puck size each element's overlay to the whole canvas, which FreeformElementToolbar
 // shrinks back to the element's own box.
+// Puck's own stylesheet makes the wrapper the only thing that takes clicks
+// (`[data-puck-component]{pointer-events:auto !important}` and `[data-puck-component] *{pointer-events:none}`),
+// so the wrapper rule above has to be important too, and the element needs an explicit auto.
 const FREEFORM_CSS = `
 .freeform-canvas > [data-puck-dropzone]{position:absolute !important;inset:0}
-.freeform-canvas > [data-puck-dropzone] > [data-puck-component]{position:absolute !important;inset:0;pointer-events:none}
+.freeform-canvas > [data-puck-dropzone] > [data-puck-component]{position:absolute !important;inset:0;pointer-events:none !important}
 .freeform-canvas > [data-puck-dropzone] > [data-puck-component] > *{pointer-events:auto}
 .freeform-canvas:has([data-freeform-photo]) [data-freeform-text="auto"],.freeform-canvas[data-freeform-backdrop] [data-freeform-text="auto"]{color:#ECE9E0 !important}
 `

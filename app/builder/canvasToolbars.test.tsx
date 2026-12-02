@@ -189,7 +189,9 @@ describe('freeform canvas click-through', () => {
     const { readFileSync } = await import('node:fs')
     const css = readFileSync('app/builder/puck.config.tsx', 'utf8')
 
-    expect(css).toMatch(/\[data-puck-component\]\{[^}]*pointer-events:none/)
+    // Puck's own stylesheet sets `[data-puck-component] { pointer-events: auto !important }`, which a
+    // plain rule loses to, so this one has to be important too.
+    expect(css).toMatch(/\[data-puck-component\]\{[^}]*pointer-events:none !important/)
     expect(css).toMatch(/\[data-puck-component\] > \*\{[^}]*pointer-events:auto/)
   })
 })
