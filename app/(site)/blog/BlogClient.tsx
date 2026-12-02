@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import styles from './page.module.css'
 import type { Cover } from '@/app/lib/publicCover'
+import { usableAlt } from '@/app/lib/photoAlt'
 
 type PostSummary = {
   id: number
@@ -97,7 +98,7 @@ export default function BlogClient({
                     {coverUrl ? (
                       <Image
                         src={coverUrl}
-                        alt={post.coverImage?.alt ?? post.title}
+                        alt={usableAlt(post.coverImage?.alt) ?? post.title}
                         fill
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         quality={90}
