@@ -238,9 +238,16 @@ const POLAROID_CSS = `
 // `[data-puck-component]` attributes only exist in the editor's DOM - the
 // public RSC render (`@measured/puck/rsc`) renders slot children directly with
 // no such wrapper - so this rule is inert (never matches) on the live site.
+// Because every wrapper then covers the whole canvas, each one would catch every click and
+// hover and only the top element could be reached. So the wrapper lets pointer events pass
+// through and only the element inside it (its direct child) takes them; Puck's own listeners
+// on the wrapper still fire, since events from the element bubble up to it. The same stretch
+// makes Puck size each element's overlay to the whole canvas, which FreeformElementToolbar
+// shrinks back to the element's own box.
 const FREEFORM_CSS = `
 .freeform-canvas > [data-puck-dropzone]{position:absolute !important;inset:0}
-.freeform-canvas > [data-puck-dropzone] > [data-puck-component]{position:absolute !important;inset:0}
+.freeform-canvas > [data-puck-dropzone] > [data-puck-component]{position:absolute !important;inset:0;pointer-events:none}
+.freeform-canvas > [data-puck-dropzone] > [data-puck-component] > *{pointer-events:auto}
 .freeform-canvas:has([data-freeform-photo]) [data-freeform-text="auto"],.freeform-canvas[data-freeform-backdrop] [data-freeform-text="auto"]{color:#ECE9E0 !important}
 `
 // Detects a YouTube/Vimeo URL and extracts its video ID so it can be rendered
