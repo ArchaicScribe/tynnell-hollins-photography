@@ -3,7 +3,9 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, oneLine, anyFieldTooLong, CONTACT_MAX_LENGTHS, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
-import { contactRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { contactRatelimit, contactAckRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { createHash } from 'crypto'
+import { ackName, ackSessionType } from '@/app/lib/ackWords'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
 import { getEmailBrand } from '@/app/lib/emailBrand'
@@ -156,6 +158,9 @@ export async function POST(request: Request) {
     }
 
     const brand = await getEmailBrand()
+    const confirmName = ackName(String(name))
+    const addressKey = createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex')
+    const mayConfirm = (await safeLimit(contactAckRatelimit, addressKey)).success
     const [inquiryResult, ackResult] = await Promise.all([
       resend.emails.send({
         from: EMAIL_FROM,
@@ -176,18 +181,20 @@ export async function POST(request: Request) {
           message: safeMessage,
         }),
       }),
-      resend.emails.send({
-        from: EMAIL_FROM,
-        to: email,
-        replyTo: contactTo,
-        subject: `Got your inquiry, ${oneLine(name)}!`,
-        html: clientAcknowledgmentEmailHtml({
-          name: safeName,
-          sessionType: safeSessionType,
-          date: safeDate,
-          oooMessage: activeOoo?.message,
-        }, brand),
-      }),
+      mayConfirm
+        ? resend.emails.send({
+          from: EMAIL_FROM,
+          to: email,
+          replyTo: contactTo,
+          subject: confirmName ? `Got your inquiry, ${oneLine(confirmName)}!` : 'Got your inquiry!',
+          html: clientAcknowledgmentEmailHtml({
+            name: escapeHtml(confirmName || 'there'),
+            sessionType: escapeHtml(ackSessionType(String(sessionType))),
+            date: safeDate,
+            oooMessage: activeOoo?.message ? escapeHtml(activeOoo.message) : undefined,
+          }, brand),
+        })
+        : Promise.resolve({ error: null }),
     ])
 
     if (inquiryResult.error) {
