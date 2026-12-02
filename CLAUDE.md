@@ -219,9 +219,9 @@ to do the loading.
 | `app/lib/nav.ts` | Builder pages flagged show-in-menu, merged into the site nav |
 | `app/lib/emailBrand.ts` | Business name, location line, contact email and Instagram link for the branded client emails, read from Site Settings (HTML-escaped). Pass `await getEmailBrand()` as the last argument to `clientAcknowledgmentEmailHtml`, `clientReceiptEmailHtml`, `templatedCtaEmailHtml` and `freebieEmailHtml`. `DEFAULT_EMAIL_BRAND` in `emails.ts` must match `DEFAULT_SITE_CONFIG` (a test checks) |
 | `app/lib/studioTime.ts` | `STUDIO_TIME_ZONE` (America/Denver) and `studioToday()` / `studioDateString()`: the studio's calendar day. The server runs on UTC, so away dates, lead time and booking bounds must use these instead of `new Date()` + `setHours(0,0,0,0)`. Change the zone there if the studio moves |
-| `app/lib/securityLog.ts` | `logSecurity()` writes one `[security] {json}` line (search Vercel logs for it): failed and successful sign-ins, refused requests, account changes, deletions, album password misses, rate limits, bot check refusals, cron refusals. Applied to every collection in `payload.config.ts` with `withSecurityLog`. Never pass passwords, tokens or visitor email addresses |
 | `app/lib/constants.ts` | `CONTACT_EMAIL`, `EMAIL_FROM` (single source of truth) |
 | `app/lib/validation.ts` | Form validation helpers |
+| `app/lib/securityLog.ts` | `logSecurity()` writes one `[security] {json}` line (search Vercel logs for it): failed and successful sign-ins, refused requests, account changes, deletions, album password misses, rate limits, bot check refusals, cron refusals. Applied to every collection in `payload.config.ts` with `withSecurityLog`. Never pass passwords, tokens or visitor email addresses |
 | `app/lib/emails.ts` | Email HTML templates |
 | `app/lib/ratelimit.ts` | Rate limiting via Upstash |
 | `app/(site)/styles/tokens.css` | Public site design tokens |
