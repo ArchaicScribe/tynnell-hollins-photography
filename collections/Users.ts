@@ -4,8 +4,12 @@ import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 import { SESSION_SECONDS } from '@/app/lib/session'
 
 // Payload's own minimum is 3 characters. A beforeOperation hook is the one place that sees a
-// new password on create, update and reset alike.
-const requireLongPassword: CollectionBeforeOperationHook = ({ args }) => {
+// new password on create, update and reset alike. It also runs at sign-in, where the password
+// is an existing one and must not be judged.
+const SETS_A_PASSWORD = ['create', 'update', 'resetPassword']
+
+const requireLongPassword: CollectionBeforeOperationHook = ({ args, operation }) => {
+  if (!SETS_A_PASSWORD.includes(operation)) return
   const password = (args as { data?: { password?: unknown } }).data?.password
   if (typeof password === 'string' && password.length > 0 && password.length < MIN_PASSWORD_LENGTH) {
     throw new APIError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`, 400, undefined, true)
