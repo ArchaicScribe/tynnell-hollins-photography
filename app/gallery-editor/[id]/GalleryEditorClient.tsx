@@ -87,6 +87,8 @@ export function GalleryEditorClient({
   // Empty string = no new password typed yet. When initialPasswordSet is true we show
   // a placeholder so the hash is never sent to the client.
   const [galleryPassword, setGalleryPassword] = useState('')
+  // Whether the server holds a password now: unticking protection and saving removes it.
+  const [hasStoredPassword, setHasStoredPassword] = useState(initialPasswordSet)
   const [coverId, setCoverId] = useState<number | null>(initialCoverId)
   const [coverThumb, setCoverThumb] = useState<string | null>(initialCoverThumb)
   const [heroUrl, setHeroUrl] = useState<string | null>(initialHeroUrl)
@@ -373,6 +375,8 @@ export function GalleryEditorClient({
         }),
       })
       if (res.ok) {
+        if (!isPasswordProtected) setHasStoredPassword(false)
+        else if (galleryPassword.trim()) setHasStoredPassword(true)
         // Anything changed since this was sent stays unsaved, and autosave picks it up.
         if (revision.current === sent) setHasChanges(false)
         if (newStatus) setStatus(newStatus)
@@ -938,11 +942,15 @@ export function GalleryEditorClient({
                         type="text"
                         value={galleryPassword}
                         onChange={e => setField(setGalleryPassword)(e.target.value)}
-                        placeholder={initialPasswordSet ? 'Leave blank to keep existing password' : 'Set a password...'}
+                        placeholder={hasStoredPassword ? 'Leave blank to keep existing password' : 'Set a password...'}
                         style={{ background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '0.5rem 0.65rem', color: '#e6e1de', fontSize: '0.875rem', outline: 'none', fontFamily: ui }}
                         aria-label="Gallery password"
                       />
-                      <span style={{ fontSize: '0.67rem', color: '#3a3a3a', fontFamily: ui }}>Share this with your clients</span>
+                      {!hasStoredPassword && !galleryPassword.trim() ? (
+                        <span style={{ fontSize: '0.72rem', color: '#f0a3a3', fontFamily: ui }}>No password yet, so nobody can open this gallery. Type one.</span>
+                      ) : (
+                        <span style={{ fontSize: '0.67rem', color: '#3a3a3a', fontFamily: ui }}>Share this with your clients</span>
+                      )}
                     </label>
                   )}
                 </div>

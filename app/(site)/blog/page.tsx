@@ -12,6 +12,7 @@ import BlogClient from './BlogClient'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import styles from './page.module.css'
 import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
+import { publicPostsWhere } from '@/app/lib/publicPosts'
 
 export const revalidate = 3600
 
@@ -47,7 +48,7 @@ export default async function BlogPage() {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'posts',
-    where: { status: { equals: 'published' } },
+    where: publicPostsWhere(),
     sort: '-publishedAt',
     depth: 1,
     limit: 200,

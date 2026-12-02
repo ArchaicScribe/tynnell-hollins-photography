@@ -146,6 +146,16 @@ describe('protected gallery download auth', () => {
   })
 })
 
+describe('protection switched on with no password set', () => {
+  it('refuses the download instead of treating the gallery as open', async () => {
+    findMock.mockResolvedValue({ docs: [protectedGallery({ password: null })] })
+
+    const res = await download(downloadRequest(), params)
+
+    expect(res.status).toBe(401)
+  })
+})
+
 describe('download file name', () => {
   const named = (filename: string) => {
     findMock.mockResolvedValue({ docs: [protectedGallery({ isPasswordProtected: false })] })

@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isGalleryPubliclyVisible } from '@/app/lib/galleryVisibility'
 import { CANONICAL_URL } from '@/app/lib/constants'
+import { publicPostsWhere } from '@/app/lib/publicPosts'
 
 export const revalidate = 3600
 
@@ -83,10 +84,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }))
 
-  // Published blog posts only
+  // Public blog posts only
   const { docs: posts } = await payload.find({
     collection: 'posts',
-    where: { status: { equals: 'published' } },
+    where: publicPostsWhere(),
     depth: 0,
     limit: 1000,
   })

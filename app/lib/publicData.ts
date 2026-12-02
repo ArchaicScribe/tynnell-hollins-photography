@@ -14,6 +14,7 @@ import { excludePhotoIds, getPrivateOnlyPhotoIds, isGalleryPubliclyVisible } fro
 import { isSafeLink } from '@/app/lib/safeLink'
 import { computeBookingDateBounds } from '@/app/lib/validation'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { publicPostsWhere } from '@/app/lib/publicPosts'
 
 const db = () => getPayload({ config })
 
@@ -61,7 +62,7 @@ export async function getPublicPosts() {
   const payload = await db()
   const { docs } = await payload.find({
     collection: 'posts',
-    where: { status: { equals: 'published' } },
+    where: publicPostsWhere(),
     sort: '-publishedAt',
     depth: 1,
     limit: 200,

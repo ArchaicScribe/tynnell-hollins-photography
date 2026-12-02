@@ -274,6 +274,12 @@ describe('POST /api/favorites/start', () => {
     expect(lists).toHaveLength(0)
   })
 
+  it('keeps a protected gallery with no password set locked', async () => {
+    galleries = [gallery({ isPasswordProtected: true, password: null })]
+    expect((await startAs()).status).toBe(401)
+    expect(lists).toHaveLength(0)
+  })
+
   it('is rate limited', async () => {
     safeLimitMock.mockResolvedValue({ success: false })
     expect((await startAs()).status).toBe(429)
