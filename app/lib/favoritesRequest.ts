@@ -56,9 +56,10 @@ export async function openFavoritesGallery(slug: unknown, depth = 0): Promise<Fa
   if (!gallery || gallery.status === 'draft') return fail('Gallery not found', 404)
   if (isGalleryExpired(gallery.expiresAt)) return fail('This gallery has expired', 403)
 
-  if (gallery.isPasswordProtected && gallery.password) {
+  // With protection on and no password set it stays locked.
+  if (gallery.isPasswordProtected) {
     const token = (await cookies()).get(`gauth_${slug}`)?.value
-    if (!passwordEntered(slug, gallery.password, token)) return fail('Unauthorized', 401)
+    if (!gallery.password || !passwordEntered(slug, gallery.password, token)) return fail('Unauthorized', 401)
   }
   // Checked after the password, so a locked gallery gives nothing away.
   if (!gallery.favoritesEnabled) return fail('Favorites are not available for this gallery', 403)

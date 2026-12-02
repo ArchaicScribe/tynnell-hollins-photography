@@ -50,7 +50,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     limit: 1,
   })
   const gallery = docs[0]
-  if (!gallery) return { title: 'Gallery' }
+  // A draft answers "not found", but Next still sends these details with that answer.
+  if (!gallery || gallery.status === 'draft') return { title: 'Gallery', robots: { index: false } }
 
   // Don't reveal the gallery name or cover image in metadata before auth,
   // or for an expired gallery whose content is no longer accessible. Expiry
@@ -113,11 +114,11 @@ export default async function GalleryPage({ params, searchParams }: Props) {
     return <GalleryExpiredNotice />
   }
 
-  // Password gate: check cookie if gallery is protected
-  if (gallery.isPasswordProtected && gallery.password) {
+  // Password gate. Protection switched on with no password set stays locked, not open.
+  if (gallery.isPasswordProtected) {
     const cookieStore = await cookies()
     const token = cookieStore.get(`gauth_${slug}`)?.value
-    const authed = token ? validateGalleryToken(slug, gallery.password, token) : false
+    const authed = token && gallery.password ? validateGalleryToken(slug, gallery.password, token) : false
     if (!authed) {
       return <GalleryPasswordGate slug={slug} />
     }
