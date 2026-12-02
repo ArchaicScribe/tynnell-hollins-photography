@@ -34,7 +34,7 @@ export default async function BlogEditorLayout({ children }: { children: ReactNo
       <head>
         <style dangerouslySetInnerHTML={{ __html: `:root {\n  ${themeToCssVars(theme)}\n}` }} />
       </head>
-      <body style={{ margin: 0, background: 'var(--color-bg)' }} suppressHydrationWarning>
+      <body style={{ margin: 0, background: 'var(--color-bg)', fontFamily: 'var(--font-body)' }} suppressHydrationWarning>
         {children}
       </body>
     </html>

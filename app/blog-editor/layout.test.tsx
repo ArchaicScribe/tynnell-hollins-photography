@@ -22,6 +22,14 @@ const { default: BlogEditorLayout } = await import('./layout')
 type El = ReactElement<{ className?: string; children?: unknown; dangerouslySetInnerHTML?: { __html: string } }>
 
 describe('the blog editor layout', () => {
+  it('sets the body font, so text with no font of its own is not shown in the browser default', async () => {
+    const html = (await BlogEditorLayout({ children: null })) as El
+    const body = ([] as El[]).concat(html.props.children as never)[1] as El & { props: { style?: { fontFamily?: string } } }
+
+    expect(body.type).toBe('body')
+    expect(body.props.style?.fontFamily).toBe('var(--font-body)')
+  })
+
   it('defines every site font on the document', async () => {
     const html = (await BlogEditorLayout({ children: null })) as El
     const classes = (html.props.className ?? '').split(' ')
