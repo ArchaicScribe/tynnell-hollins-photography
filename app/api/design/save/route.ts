@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { requireAdminUser } from '@/app/lib/builderAuth'
 import { isCssColor } from '@/app/lib/themeValue'
+import { isStoredFileUrl } from '@/app/lib/r2'
 
 // Persist the site-wide Design theme (TYN-314). Admin-only. The (site) root
 // layout reads this global fresh on every request, so publishing here takes
@@ -79,6 +80,12 @@ export async function POST(request: Request) {
   }
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: 'No valid fields provided' }, { status: 400 })
+  }
+
+  // The server downloads the watermark, so it must be one of our own files.
+  if (typeof data.watermarkUrl === 'string' && data.watermarkUrl && !isStoredFileUrl(data.watermarkUrl)) {
+    const error = 'The watermark must come from your photo library or an upload, so nothing was published.'
+    return NextResponse.json({ error }, { status: 400 })
   }
 
   const problem = colourProblem(data)

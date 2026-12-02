@@ -17,6 +17,9 @@ const { saturationMatrix, finishBuffer, loadFinishPlan, finishPhotoSizes, finish
 
 const NOTHING = { saturation: 1, sharpenSigma: null, watermark: null }
 
+// The watermarks below live in this made-up storage. Any other address is not downloaded.
+beforeEach(() => vi.stubEnv('R2_PUBLIC_URL', 'https://m.example'))
+
 async function solid(r: number, g: number, b: number, w = 8, h = 8): Promise<Buffer> {
   return sharp({ create: { width: w, height: h, channels: 3, background: { r, g, b } } })
     .jpeg({ quality: 95, chromaSubsampling: '4:4:4' })

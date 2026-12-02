@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import { headers } from 'next/headers'
 import config from '@payload-config'
 import { S3Client, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
+import { isUploadKey } from '@/app/lib/uploadKey'
 
 export const dynamic = 'force-dynamic'
 // This function downloads a full-size DSLR file from R2, runs it through sharp
@@ -66,8 +67,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
     }
 
-    // Validate key format: must be under the temp/ prefix we control
-    if (!key || typeof key !== 'string' || !key.startsWith('temp/')) {
+    // Only a key the upload link route could have made.
+    if (!isUploadKey(key)) {
       return NextResponse.json({ error: 'Invalid key' }, { status: 400 })
     }
     if (!filename || typeof filename !== 'string') {

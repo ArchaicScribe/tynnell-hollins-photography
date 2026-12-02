@@ -7,6 +7,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 
 const { POST } = await import('./route')
+const { isUploadKey } = await import('@/app/lib/uploadKey')
 
 const env = { ...process.env }
 beforeAll(() => {
@@ -36,5 +37,6 @@ describe('POST /api/upload-presign', () => {
 
     expect(key.startsWith('temp/')).toBe(true)
     expect(key.split('.').slice(1)).toEqual([ext])
+    expect(isUploadKey(key)).toBe(true)
   })
 })

@@ -30,6 +30,15 @@ export function r2PublicBase(): string {
   return (process.env.R2_PUBLIC_URL || DEFAULT_PUBLIC_URL).replace(/\/+$/, '')
 }
 
+/** Whether an address is a file in our own storage, so the server may safely download it. */
+export function isStoredFileUrl(url: string): boolean {
+  try {
+    return new URL(url).href.startsWith(`${r2PublicBase()}/`)
+  } catch {
+    return false
+  }
+}
+
 /**
  * The storage key behind a freebie guide link, but only when the link is one
  * of our own Site Settings uploads. Anything else (a guide hosted elsewhere, a
