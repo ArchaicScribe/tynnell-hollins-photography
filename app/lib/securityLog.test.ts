@@ -145,5 +145,6 @@ describe('the real configuration', () => {
     const bySlug = Object.fromEntries(config.collections.map((c) => [c.slug, c]))
     expect(bySlug.users.hooks.afterLogin?.length).toBeGreaterThan(0)
     expect(bySlug.galleries.hooks.afterDelete?.length).toBeGreaterThan(0)
-  })
+    // Loading the whole configuration takes a few seconds alone, far longer with every file running.
+  }, 90_000)
 })

@@ -32,6 +32,11 @@ describe('password length', () => {
     await expect(run('elevenchars', operation)).rejects.toThrow(/at least 12 characters/)
   })
 
+  // Payload runs this hook at sign-in too. A password chosen before the rule must still work.
+  it('never gets in the way of signing in with an older, shorter password', async () => {
+    await expect(run('elevenchars', 'login')).resolves.toBeUndefined()
+  })
+
   it('accepts twelve characters', async () => {
     await expect(run('twelve-chars')).resolves.toBeUndefined()
   })
