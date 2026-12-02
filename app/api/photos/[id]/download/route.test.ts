@@ -32,6 +32,7 @@ vi.mock('@upstash/ratelimit', () => ({
 vi.mock('@/app/lib/ratelimit', () => ({
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
   safeLimit: (...args: unknown[]) => safeLimitMock(...args),
+  strictLimit: (...args: unknown[]) => safeLimitMock(...args),
 }))
 
 // TYN-11: the private bucket that holds full-resolution originals.
@@ -194,6 +195,16 @@ describe('full-resolution download', () => {
     expect(fetch).not.toHaveBeenCalled()
     expect(error).toHaveBeenCalled()
     error.mockRestore()
+  })
+})
+
+describe('protection switched on with no password set', () => {
+  it('refuses the download instead of treating the gallery as open', async () => {
+    findMock.mockResolvedValue({ docs: [protectedGallery({ password: null })] })
+
+    const res = await download(downloadRequest(), params)
+
+    expect(res.status).toBe(401)
   })
 })
 

@@ -2,9 +2,10 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPayload } from 'payload'
-import { Render, resolveAllData } from '@measured/puck/rsc'
+import { Render } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
+import { resolveBlockData } from '@/app/builder/resolveBlockData'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import TestimonialsList from './_components/TestimonialsList'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
@@ -69,7 +70,7 @@ export default async function TestimonialsPage() {
     return (
       <>
         {reviewSchema && <JsonLd data={reviewSchema} />}
-        <Render config={puckConfig} data={await resolveAllData(data, puckConfig)} />
+        <Render config={puckConfig} data={await resolveBlockData(data)} />
       </>
     )
   }

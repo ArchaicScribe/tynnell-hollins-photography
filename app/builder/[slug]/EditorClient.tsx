@@ -34,6 +34,7 @@ export function EditorClient({
   hasDraft,
   initialData,
   promotedRoute,
+  themeCss,
 }: {
   slug: string
   title: string
@@ -41,6 +42,9 @@ export function EditorClient({
   hasDraft: boolean
   initialData: Data
   promotedRoute: string | null
+  // The site's colours and fonts for the canvas (see ../editorTheme.ts). Optional so the editor
+  // still opens, in the default palette, without it.
+  themeCss?: string
 }) {
   // When this page replaces a real route (see collections/Pages.ts), it goes
   // live at that route, not at its own slug - "View Page" and the header path
@@ -86,7 +90,8 @@ export function EditorClient({
     setDirty(latestJson.current !== savedJson.current)
   }, [])
 
-  const persist = async (data: Data, publish: boolean) => {
+  // True once the server has the document.
+  const persist = async (data: Data, publish: boolean): Promise<boolean> => {
     setSaveState('saving')
     try {
       const res = await fetch('/api/builder/save', {
@@ -107,11 +112,13 @@ export function EditorClient({
           setSaveState('saved')
           setTimeout(() => setSaveState((s) => (s === 'saved' ? 'idle' : s)), 2500)
         }
-      } else {
-        setSaveState('error')
+        return true
       }
+      setSaveState('error')
+      return false
     } catch {
       setSaveState('error')
+      return false
     }
   }
 
@@ -129,7 +136,8 @@ export function EditorClient({
   const onPreview = async (data: Data) => {
     setPreviewing(true)
     try {
-      await persist(data, false)
+      // Without a saved draft the preview would show an older one as if it were current.
+      if (!(await persist(data, false))) return
       window.open(`/api/builder-preview?slug=${encodeURIComponent(slug)}`, '_blank', 'noopener,noreferrer')
     } finally {
       setPreviewing(false)
@@ -176,6 +184,7 @@ export function EditorClient({
 
   return (
     <div className={`puck-dark${previewWidth === 'mobile' ? ' pk-preview-mobile' : ''}`} style={{ height: '100vh' }}>
+      {themeCss && <style dangerouslySetInnerHTML={{ __html: themeCss }} />}
       <Puck
         config={config}
         data={initialData}

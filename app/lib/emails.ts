@@ -6,10 +6,30 @@
  * Fonts: Georgia/serif for headings (email-safe), system sans for body.
  */
 
-import { CONTACT_EMAIL } from './constants'
+import { CONTACT_EMAIL, SITE_URL } from './constants'
+import { escapeHtml } from './validation'
 
-const SITE_URL = 'https://tynnellhollinsphotography.com'
-const INSTAGRAM_URL = 'https://instagram.com/tynnellhollinsphotography'
+// What the emails clients receive say about the business. They come from Site Settings (see
+// app/lib/emailBrand.ts, which also makes them safe to put in HTML); every value here is
+// already HTML-escaped. An empty location or Instagram link leaves that line out.
+export interface EmailBrand {
+  name: string
+  location: string
+  email: string
+  instagramUrl: string
+  instagramHandle: string
+}
+
+// Used when an email is built without a brand. Mirrors the website's own defaults
+// (DEFAULT_SITE_CONFIG in app/lib/siteConfig.ts, which a test ties this to); it is written out
+// here because siteConfig reads the database and this file must stay free of that.
+export const DEFAULT_EMAIL_BRAND: EmailBrand = {
+  name: 'Tynnell Hollins Photography',
+  location: 'Based in New Mexico | Travel Worldwide',
+  email: CONTACT_EMAIL,
+  instagramUrl: 'https://instagram.com/tynnellhollinsphotography',
+  instagramHandle: '@tynnellhollinsphotography',
+}
 const BRAND_ACCENT = '#9B9A9A'
 const BRAND_DARK = '#1a1a1a'
 const BODY_BG = '#faf9f7'
@@ -20,7 +40,11 @@ const BORDER = '#e8e5e1'
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-function emailWrapper(content: string): string {
+function emailWrapper(content: string, brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
+  const instagram = brand.instagramUrl
+    ? `<a href="${brand.instagramUrl}" style="font-family:'Courier New',monospace;font-size:10px;color:${BRAND_ACCENT};text-decoration:none;letter-spacing:1px;">${brand.instagramHandle}</a>
+              &nbsp;&nbsp;|&nbsp;&nbsp;`
+    : ''
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -34,11 +58,11 @@ function emailWrapper(content: string): string {
         <tr>
           <td style="padding:40px 48px 32px;border-bottom:1px solid ${BORDER};text-align:center;">
             <p style="margin:0;font-family:Georgia,serif;font-size:22px;font-weight:400;letter-spacing:1px;color:${BRAND_DARK};">
-              Tynnell Hollins Photography
+              ${brand.name}
             </p>
-            <p style="margin:6px 0 0;font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${BRAND_ACCENT};">
-              Albuquerque, New Mexico
-            </p>
+            ${brand.location ? `<p style="margin:6px 0 0;font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${BRAND_ACCENT};">
+              ${brand.location}
+            </p>` : ''}
           </td>
         </tr>
 
@@ -56,11 +80,10 @@ function emailWrapper(content: string): string {
               Questions? Reply to this email or reach us at
             </p>
             <p style="margin:0 0 12px;">
-              <a href="mailto:${CONTACT_EMAIL}" style="font-family:'Courier New',monospace;font-size:11px;color:${BRAND_DARK};text-decoration:none;letter-spacing:0.5px;">${CONTACT_EMAIL}</a>
+              <a href="mailto:${brand.email}" style="font-family:'Courier New',monospace;font-size:11px;color:${BRAND_DARK};text-decoration:none;letter-spacing:0.5px;">${brand.email}</a>
             </p>
             <p style="margin:0;">
-              <a href="${INSTAGRAM_URL}" style="font-family:'Courier New',monospace;font-size:10px;color:${BRAND_ACCENT};text-decoration:none;letter-spacing:1px;">@tynnellhollinsphotography</a>
-              &nbsp;&nbsp;|&nbsp;&nbsp;
+              ${instagram}
               <a href="${SITE_URL}" style="font-family:'Courier New',monospace;font-size:10px;color:${BRAND_ACCENT};text-decoration:none;letter-spacing:1px;">tynnellhollinsphotography.com</a>
             </p>
           </td>
@@ -116,12 +139,12 @@ function ctaButton(href: string, label: string): string {
     </table>`
 }
 
-function signature(): string {
+function signature(brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
   return `
     <p style="margin:28px 0 0;font-family:Georgia,serif;font-size:15px;line-height:1.8;color:#444;">
       Talk soon,<br />
       <strong style="color:${BRAND_DARK};">Tynnell Hollins</strong><br />
-      <span style="font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;color:${BRAND_ACCENT};">Tynnell Hollins Photography</span>
+      <span style="font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;color:${BRAND_ACCENT};">${brand.name}</span>
     </p>`
 }
 
@@ -177,7 +200,7 @@ export interface ClientAcknowledgmentEmailFields {
   oooMessage?: string
 }
 
-export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields): string {
+export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields, brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
   const responseNote = f.oooMessage
     ? body(f.oooMessage)
     : body("I'll be in touch within 48 hours to confirm availability and talk through all the details.")
@@ -185,12 +208,12 @@ export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields
   return emailWrapper(`
     ${eyebrow('Inquiry received')}
     ${heading('Thank you for reaching out.')}
-    ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about a <strong>${f.sessionType}</strong> session${f.date ? ` on <strong>${f.date}</strong>` : ''}.`)}
+    ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about a ${f.sessionType ? `<strong>${f.sessionType}</strong> ` : ''}session${f.date ? ` on <strong>${f.date}</strong>` : ''}.`)}
     ${responseNote}
-    ${body("In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:" + BRAND_DARK + ";'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:" + BRAND_DARK + ";'>review my services</a>.")}
+    ${body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${BRAND_DARK};'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:${BRAND_DARK};'>review my services</a>.`)}
     ${divider()}
-    ${signature()}
-  `.replace(/\$\{SITE_URL\}/g, SITE_URL))
+    ${signature(brand)}
+  `, brand)
 }
 
 // ---------------------------------------------------------------------------
@@ -207,7 +230,7 @@ export interface AdminInviteEmailFields {
 export function adminInviteEmailHtml(f: AdminInviteEmailFields): string {
   return internalWrapper(`
     <h2 style="margin:0 0 16px;font-size:20px;">You've been invited to the studio dashboard</h2>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Hi ${f.name}, an admin account has been created for you on the Tynnell Hollins Photography dashboard.</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Hi ${f.name}, a studio account has been created for you on the Tynnell Hollins Photography dashboard.</p>
     ${table([
       tableRow('Login URL', `<a href="${f.loginUrl}" style="color:#333;">${f.loginUrl}</a>`),
       tableRow('Email', f.email),
@@ -262,9 +285,9 @@ export function oooReturnNotificationEmailHtml(f: OooReturnNotificationFields): 
     <h2 style="margin:0 0 16px;font-size:20px;">You're back: availability is open again.</h2>
     <p>Your OOO period <strong>${f.internalLabel}</strong> has ended and your return buffer has expired.</p>
     <p>As of <strong>${f.returnDate}</strong>, the site is accepting new session inquiries and bookings again.</p>
-    <p>Check your admin for any inquiries that came in while you were away. Reply to anyone who's waiting and lock in new sessions.</p>
+    <p>Check the studio for any inquiries that came in while you were away. Reply to anyone who's waiting and lock in new sessions.</p>
     <p style="margin-top:20px;">
-      <a href="${SITE_URL}/admin" style="color:#333;">Open the admin &rarr;</a>
+      <a href="${SITE_URL}/studio" style="color:#333;">Open the studio &rarr;</a>
     </p>
   `)
 }
@@ -308,7 +331,7 @@ export interface ClientReceiptEmailFields {
   oooMessage?: string
 }
 
-export function clientReceiptEmailHtml(f: ClientReceiptEmailFields): string {
+export function clientReceiptEmailHtml(f: ClientReceiptEmailFields, brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
   const dateNote = f.sessionDate
     ? body(`Your requested date is <strong>${f.sessionDate}</strong>.`)
     : ''
@@ -324,8 +347,8 @@ export function clientReceiptEmailHtml(f: ClientReceiptEmailFields): string {
     ${dateNote}
     ${followUpNote}
     ${divider()}
-    ${signature()}
-  `)
+    ${signature(brand)}
+  `, brand)
 }
 
 // ---------------------------------------------------------------------------
@@ -346,15 +369,15 @@ export interface TemplatedCtaEmailFields {
   ctaLabel: string
 }
 
-export function templatedCtaEmailHtml(f: TemplatedCtaEmailFields): string {
+export function templatedCtaEmailHtml(f: TemplatedCtaEmailFields, brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
   return emailWrapper(`
     ${eyebrow(f.eyebrowText)}
     ${heading(f.headingHtml)}
     ${body(f.bodyHtml)}
-    ${ctaButton(f.ctaHref, f.ctaLabel)}
+    ${ctaButton(escapeHtml(f.ctaHref), escapeHtml(f.ctaLabel))}
     ${divider()}
-    ${signature()}
-  `)
+    ${signature(brand)}
+  `, brand)
 }
 
 // ---------------------------------------------------------------------------
@@ -369,7 +392,7 @@ export interface FreebieEmailFields {
   url: string
 }
 
-export function freebieEmailHtml(f: FreebieEmailFields): string {
+export function freebieEmailHtml(f: FreebieEmailFields, brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
   const greeting = f.firstName ? `Hi ${f.firstName}, thank you` : 'Thank you'
   return emailWrapper(`
     ${eyebrow('Your free guide')}
@@ -379,8 +402,8 @@ export function freebieEmailHtml(f: FreebieEmailFields): string {
     ${body("Every so often I&rsquo;ll send a note with new work and tips, and every one of those has a one-click unsubscribe link.")}
     ${body("Didn&rsquo;t sign up for this? Just reply to this email and I&rsquo;ll take your address off the list.")}
     ${divider()}
-    ${signature()}
-  `)
+    ${signature(brand)}
+  `, brand)
 }
 
 // ---------------------------------------------------------------------------

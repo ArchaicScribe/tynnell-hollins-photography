@@ -2,10 +2,13 @@ import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, anyFieldTooLong, CONTACT_MAX_LENGTHS, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
-import { contactRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, oneLine, anyFieldTooLong, CONTACT_MAX_LENGTHS, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
+import { contactRatelimit, contactAckRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { createHash } from 'crypto'
+import { ackName, ackSessionType } from '@/app/lib/ackWords'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { CONTACT_EMAIL, EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
 import { getActiveOoo, getBlockedDateResult } from '@/app/lib/availability'
 import { verifyTurnstile } from '@/app/lib/turnstile'
@@ -106,8 +109,9 @@ export async function POST(request: Request) {
     if (Array.isArray(availability?.blockedRanges)) {
       blockedRanges = availability.blockedRanges
     }
-  } catch {
-    // Non-fatal: proceed with defaults if globals are unavailable
+  } catch (err) {
+    // Non-fatal: proceed with defaults, which means time off is not being checked.
+    console.error('[contact] could not read availability, using defaults:', err)
   }
 
   // Validate lead time and booking window against admin-driven settings
@@ -154,12 +158,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })
     }
 
+    const brand = await getEmailBrand()
+    const confirmName = ackName(String(name))
+    const addressKey = createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex')
+    const mayConfirm = (await safeLimit(contactAckRatelimit, addressKey)).success
     const [inquiryResult, ackResult] = await Promise.all([
       resend.emails.send({
         from: EMAIL_FROM,
         to: contactTo,
         replyTo: email,
-        subject: kind ? `New ${kind === 'wedding' ? 'Wedding' : 'Portrait'} Inquiry - ${safeName}` : `New Inquiry: ${safeSessionType} - ${safeName}`,
+        // Subjects are plain text: they take the words as typed, not the escaped ones.
+        subject: kind ? `New ${kind === 'wedding' ? 'Wedding' : 'Portrait'} Inquiry - ${oneLine(name)}` : `New Inquiry: ${oneLine(sessionType)} - ${oneLine(name)}`,
         html: inquiryEmailHtml({
           name: safeName,
           email: safeEmail,
@@ -173,18 +182,20 @@ export async function POST(request: Request) {
           message: safeMessage,
         }),
       }),
-      resend.emails.send({
-        from: EMAIL_FROM,
-        to: email,
-        replyTo: contactTo,
-        subject: `Got your inquiry, ${safeName}!`,
-        html: clientAcknowledgmentEmailHtml({
-          name: safeName,
-          sessionType: safeSessionType,
-          date: safeDate,
-          oooMessage: activeOoo?.message,
-        }),
-      }),
+      mayConfirm
+        ? resend.emails.send({
+          from: EMAIL_FROM,
+          to: email,
+          replyTo: contactTo,
+          subject: confirmName ? `Got your inquiry, ${oneLine(confirmName)}!` : 'Got your inquiry!',
+          html: clientAcknowledgmentEmailHtml({
+            name: escapeHtml(confirmName || 'there'),
+            sessionType: escapeHtml(ackSessionType(String(sessionType))),
+            date: safeDate,
+            oooMessage: activeOoo?.message ? escapeHtml(activeOoo.message) : undefined,
+          }, brand),
+        })
+        : Promise.resolve({ error: null }),
     ])
 
     if (inquiryResult.error) {

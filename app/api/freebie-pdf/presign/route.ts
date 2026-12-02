@@ -66,7 +66,8 @@ export async function POST(request: Request) {
       ContentType: 'application/pdf',
       ContentLength: size,
     })
-    const uploadUrl = await getSignedUrl(r2Client(), command, { expiresIn: 600 })
+    // Without signableHeaders the type is left out of the signature (only size and host).
+    const uploadUrl = await getSignedUrl(r2Client(), command, { expiresIn: 600, signableHeaders: new Set(['content-type']) })
     return NextResponse.json({ uploadUrl, url: `${r2PublicBase()}/${key}` })
   } catch (err) {
     console.error('[freebie-pdf/presign] failed to generate presigned URL:', err)

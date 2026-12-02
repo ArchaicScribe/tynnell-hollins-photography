@@ -10,6 +10,8 @@ import type { Photo } from '@/payload-types'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import { blogBlocksConfig } from '@/app/blog-editor/blog-blocks.config'
 import styles from './page.module.css'
+import { usableAlt } from '@/app/lib/photoAlt'
+import { publicPostsWhere } from '@/app/lib/publicPosts'
 
 // Post content rarely changes once published - revalidate every 2 minutes for fresh edits
 export const revalidate = 120
@@ -20,7 +22,7 @@ export async function generateStaticParams() {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'posts',
-    where: { status: { equals: 'published' } },
+    where: publicPostsWhere(),
     depth: 0,
     limit: 1000,
   })
@@ -32,12 +34,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'posts',
-    where: { slug: { equals: slug } },
+    where: publicPostsWhere({ slug: { equals: slug } }),
     depth: 1,
     limit: 1,
   })
   const post = docs[0]
-  if (!post) return { title: 'Post' }
+  // A draft answers "not found", but Next still sends these details with that answer.
+  if (!post) return { title: 'Post', robots: { index: false } }
 
   const cover = typeof post.coverImage === 'object' && post.coverImage !== null
     ? post.coverImage as Photo
@@ -63,18 +66,13 @@ export default async function BlogPostPage({ params }: Props) {
   const [{ docs }, { docs: relatedDocs }] = await Promise.all([
     payload.find({
       collection: 'posts',
-      where: { and: [{ slug: { equals: slug } }, { status: { equals: 'published' } }] },
+      where: publicPostsWhere({ slug: { equals: slug } }),
       depth: 1,
       limit: 1,
     }),
     payload.find({
       collection: 'posts',
-      where: {
-        and: [
-          { status: { equals: 'published' } },
-          { slug: { not_equals: slug } },
-        ],
-      },
+      where: publicPostsWhere({ slug: { not_equals: slug } }),
       sort: '-publishedAt',
       depth: 1,
       limit: 3,
@@ -136,7 +134,7 @@ export default async function BlogPostPage({ params }: Props) {
           <div className={styles.coverImage}>
             <Image
               src={coverUrl}
-              alt={cover?.alt ?? post.title}
+              alt={usableAlt(cover?.alt) ?? post.title}
               fill
               priority
               sizes="100vw"
@@ -208,7 +206,7 @@ export default async function BlogPostPage({ params }: Props) {
                         <div className={styles.relatedImage}>
                           <Image
                             src={rpCoverUrl}
-                            alt={rpCover?.alt ?? rp.title}
+                            alt={usableAlt(rpCover?.alt) ?? rp.title}
                             fill
                             sizes="(max-width: 768px) 100vw, 33vw"
                             quality={90}

@@ -4,6 +4,8 @@ import { redirect, notFound } from 'next/navigation'
 import payloadConfig from '@payload-config'
 import type { Data } from '@measured/puck'
 import { EditorLoader } from './EditorLoader'
+import { getSiteDesign } from '@/app/lib/siteDesign'
+import { editorThemeCss } from '../editorTheme'
 
 // Visual editor for a single builder page (TYN-216). Auth-gated.
 export const dynamic = 'force-dynamic'
@@ -24,6 +26,9 @@ export default async function EditPage({ params }: { params: Promise<{ slug: str
   // what the editor reopens, not the older live version.
   const data = ((page.draftContent ?? page.content) as Data | null | undefined) ?? EMPTY
 
+  // The page's canvas wears the live site's colours and fonts, so editing looks like the result.
+  const themeCss = editorThemeCss(await getSiteDesign())
+
   return (
     <EditorLoader
       slug={slug}
@@ -32,6 +37,7 @@ export default async function EditPage({ params }: { params: Promise<{ slug: str
       hasDraft={page.draftContent != null}
       initialData={data}
       promotedRoute={typeof page.promotedRoute === 'string' ? page.promotedRoute : null}
+      themeCss={themeCss}
     />
   )
 }

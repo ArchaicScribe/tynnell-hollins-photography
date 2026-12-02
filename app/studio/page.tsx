@@ -25,14 +25,15 @@ export default async function StudioPage() {
       slug: typeof g.slug === 'string' ? g.slug : null,
       status: g.status ?? 'published',
       photoCount: Array.isArray(g.photos) ? g.photos.length : undefined,
-      coverPhoto: cover ? { url: cover.url ?? undefined, filename: cover.filename ?? undefined } : null,
+      // The small copy: full-size photos made this screen slow to appear.
+      coverPhoto: cover ? { url: cover.sizes?.thumbnail?.url ?? cover.url ?? undefined, filename: cover.filename ?? undefined } : null,
     }
   })
 
   const photos = (photosRes.docs as Photo[]).map(p => ({
     id: p.id,
     filename: p.filename ?? '',
-    url: p.url ?? undefined,
+    url: p.sizes?.thumbnail?.url ?? p.url ?? undefined,
     width: p.width ?? undefined,
     height: p.height ?? undefined,
     updatedAt: p.updatedAt,

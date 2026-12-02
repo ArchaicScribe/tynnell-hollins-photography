@@ -101,7 +101,7 @@ export default function Navbar({
         <Link href="/" className={styles.brand} aria-label={`${siteTitle}, home`}>
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt={siteTitle} className={styles.brandLogo} />
+            <img src={logoUrl} alt={siteTitle} className={`${styles.brandLogo} no-photo-treatment`} />
           ) : (
             <>
               {/* Two lines, not three. The old stacked

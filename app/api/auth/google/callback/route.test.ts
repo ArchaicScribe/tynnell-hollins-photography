@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { jwtVerify } from 'jose'
+import { JWTAuthentication } from 'payload'
 
 const findMock = vi.fn()
 const updateOneMock = vi.fn()
 
 vi.mock('@payload-config', () => ({ default: {} }))
-vi.mock('payload', () => ({
+vi.mock('payload', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('payload')>()),
   getPayload: async () => ({ find: findMock, db: { updateOne: updateOneMock }, secret: 'a'.repeat(32) }),
 }))
 
@@ -77,6 +79,31 @@ describe('GET /api/auth/google/callback', () => {
     expect(sessions.map((s) => s.id)).toContain(claims.sid)
   })
 
+  // A good signature is not enough: Payload also refuses tokens that lack its own header
+  // marker, so the token is put through Payload's real sign-in check.
+  it('issues a token the CMS itself accepts as signed in', async () => {
+    google({ email: 'someone.new@gmail.com' })
+    findMock.mockResolvedValue({ docs: [{ id: 7, email: 'someone.new@gmail.com', role: 'editor' }] })
+
+    const res = await GET(callback())
+    const token = res.cookies.get('payload-token')!.value
+    const sessions = updateOneMock.mock.calls[0][0].data.sessions
+
+    const cms = {
+      secret: 'a'.repeat(32),
+      config: { auth: { jwtOrder: ['JWT'] }, csrf: [], cookiePrefix: 'payload', admin: {} },
+      collections: { users: { config: { slug: 'users', auth: { useSessions: true } } } },
+      findByID: async () => ({ id: 7, email: 'someone.new@gmail.com', sessions }),
+    }
+    const { user } = await JWTAuthentication({
+      headers: new Headers({ Authorization: `JWT ${token}`, DisableAutologin: 'true' }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      payload: cms as any,
+    })
+
+    expect(user?.id).toBe(7)
+  })
+
   it('keeps the user\'s other live sessions and drops expired ones', async () => {
     google({ email: 'someone.new@gmail.com' })
     const live = { id: 'live', createdAt: new Date(), expiresAt: new Date(Date.now() + 60_000) }
@@ -98,6 +125,26 @@ describe('GET /api/auth/google/callback', () => {
 
     expect(ssoError(res)).toBe('token_exchange_failed')
     expect(findMock).not.toHaveBeenCalled()
+  })
+
+  it('logs only the error word from Google when the exchange fails, never the whole reply', async () => {
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'invalid_grant', access_token: 'very-secret' }) })
+
+    await GET(callback())
+
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls)
+    expect(logged).toContain('invalid_grant')
+    expect(logged).not.toContain('very-secret')
+  })
+
+  it('records a Google sign-in', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    google()
+    findMock.mockResolvedValue({ docs: [{ id: 7, email: 'someone.new@gmail.com' }] })
+
+    await GET(callback())
+
+    expect(warn).toHaveBeenCalledWith('[security] {"event":"signed-in","userId":7,"ip":"unknown","via":"google"}')
   })
 
   it('turns away a token Google will not vouch for', async () => {

@@ -295,6 +295,8 @@ function getFileExt(filename: string): string {
 //   2. PUT the file directly to R2 from the browser (no Vercel in the path)
 //   3. Call /api/photos/ingest so the server downloads, runs sharp, and
 //      creates the Payload record (no large request body - key only)
+class LoadProblem extends Error {}
+
 async function uploadFile(file: File, category: string | null): Promise<void> {
   // Pre-flight: reject unsupported formats before any network traffic.
   // HEIC (iPhone default) and HEIF require native libheif which Vercel does not provide.
@@ -435,8 +437,13 @@ export function PhotoGridView() {
     }
   }, [togglingIds])
 
+  // Numbers each request, so a slow answer for an earlier filter is ignored.
+  const latestRequest = useRef(0)
+
   const fetchPhotos = useCallback(() => {
+    const request = ++latestRequest.current
     setLoading(true)
+    setLoadError('')
     const params = new URLSearchParams({
       limit: String(LIMIT),
       page: String(page),
@@ -455,14 +462,29 @@ export function PhotoGridView() {
     }
 
     fetch(`/api/photos?${params.toString()}`, { credentials: 'include' })
-      .then(r => r.json())
+      .then(async r => {
+        // A refusal is not an empty library, so it must not be read as one.
+        if (!r.ok) {
+          throw new LoadProblem(
+            r.status === 401 || r.status === 403
+              ? 'You have been signed out. Sign in again, then reload this page.'
+              : "Couldn't load photos. Please try again.",
+          )
+        }
+        return r.json()
+      })
       .then(data => {
+        if (request !== latestRequest.current) return
         setPhotos(data.docs ?? [])
         setTotal(data.totalDocs ?? 0)
         setTotalPages(data.totalPages ?? 1)
         setLoading(false)
       })
-      .catch(() => { setLoading(false); setLoadError("Couldn't load photos. Check your connection and try again.") })
+      .catch((err) => {
+        if (request !== latestRequest.current) return
+        setLoading(false)
+        setLoadError(err instanceof LoadProblem ? err.message : "Couldn't load photos. Check your connection and try again.")
+      })
   }, [debouncedSearch, category, featuredOnly, page])
 
   // Keep a ref so upload callback can trigger a refresh without stale closure
@@ -594,7 +616,7 @@ export function PhotoGridView() {
           onChange={e => setSearch(e.target.value)}
           style={css.search}
         />
-        {!loading && (
+        {!loading && !loadError && (
           <span style={css.count}>
             {total} photo{total !== 1 ? 's' : ''}
           </span>
@@ -727,7 +749,7 @@ export function PhotoGridView() {
             <div key={i} style={css.skeleton} />
           ))}
         </div>
-      ) : photos.length === 0 ? (
+      ) : loadError ? null : photos.length === 0 ? (
         <div style={css.empty}>
           {debouncedSearch || category
             ? 'No photos match your filters.'

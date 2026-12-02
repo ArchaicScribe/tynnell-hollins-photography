@@ -4,12 +4,12 @@ import { requireBuilderUser } from '@/app/lib/builderAuth'
 import { isValidEmail, anyFieldTooLong, SHARE_MAX_LENGTHS } from '@/app/lib/validation'
 import { interpolateHtml, interpolateText } from '@/app/lib/templateInterpolation'
 import { templatedCtaEmailHtml } from '@/app/lib/emails'
-import { EMAIL_FROM } from '@/app/lib/constants'
+import { getEmailBrand } from '@/app/lib/emailBrand'
+import { EMAIL_FROM, SITE_URL } from '@/app/lib/constants'
 
 export const dynamic = 'force-dynamic'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
-const SITE_URL = 'https://tynnellhollinsphotography.com'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -63,6 +63,14 @@ export async function POST(request: Request, { params }: Props) {
     return NextResponse.json({ error: 'Gallery not found' }, { status: 404 })
   }
 
+  // A draft has no public page, so the link in the email would not open.
+  if (gallery.status === 'draft') {
+    return NextResponse.json(
+      { error: 'This gallery is still a draft, so the link would not open. Publish and save it, then send the email.' },
+      { status: 409 },
+    )
+  }
+
   let templates
   try {
     templates = await payload.findGlobal({ slug: 'email-templates' })
@@ -92,7 +100,7 @@ export async function POST(request: Request, { params }: Props) {
     bodyHtml,
     ctaHref: galleryLink,
     ctaLabel: templates.shareButtonLabel || 'View Your Gallery',
-  })
+  }, await getEmailBrand())
 
   // Send first, persist second - the gallery should never claim "shared with
   // X" in the database if no email actually went out.

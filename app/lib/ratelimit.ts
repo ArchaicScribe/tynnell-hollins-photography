@@ -1,5 +1,6 @@
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
+import { clientIp, logSecurity } from './securityLog'
 
 const redis = Redis.fromEnv()
 
@@ -41,6 +42,14 @@ export const freebieRecipientRatelimit = new Ratelimit({
   prefix: 'rl:freebie-to',
 })
 
+// 3 confirmations per address per day (keyed on a hash). The contact form mails whatever
+// address was typed, so one inbox cannot be filled from a pool of IPs.
+export const contactAckRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.fixedWindow(3, '24 h'),
+  prefix: 'rl:contact-ack',
+})
+
 // 10 per IP per hour - starting (or picking back up) a client favorites
 // list (TYN-13). Each new email creates a row Tynnell sees in her editor.
 export const favoritesStartRatelimit = new Ratelimit({
@@ -72,8 +81,33 @@ export const favoritesListSendRatelimit = new Ratelimit({
  * even if the header is missing.
  */
 export function getClientIp(request: Request): string {
-  const forwarded = (request.headers as Headers).get('x-forwarded-for')
-  return forwarded?.split(',')[0].trim() ?? 'unknown'
+  return clientIp(request.headers as Headers)
+}
+
+// The key is the visitor's connection address, a hash, or a record number.
+async function count(limiter: Ratelimit, identifier: string): Promise<{ success: boolean }> {
+  const result = await limiter.limit(identifier)
+  if (!result.success) {
+    logSecurity('rate-limited', { limit: (limiter as unknown as { prefix?: string }).prefix, key: identifier })
+  }
+  return result
+}
+
+/**
+ * Like safeLimit, but refuses when Redis cannot be reached. For limits that exist to slow down
+ * guessing (an album password): with no counter, the answer is "try again shortly", never "guess
+ * as often as you like".
+ */
+export async function strictLimit(
+  limiter: Ratelimit,
+  identifier: string,
+): Promise<{ success: boolean; unavailable?: boolean }> {
+  try {
+    return await count(limiter, identifier)
+  } catch (e) {
+    console.error('[ratelimit] Redis unreachable, refusing:', e)
+    return { success: false, unavailable: true }
+  }
 }
 
 /**
@@ -86,7 +120,7 @@ export async function safeLimit(
   identifier: string,
 ): Promise<{ success: boolean }> {
   try {
-    return await limiter.limit(identifier)
+    return await count(limiter, identifier)
   } catch (e) {
     console.error('[ratelimit] Redis unreachable, failing open:', e)
     return { success: true }

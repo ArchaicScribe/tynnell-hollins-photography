@@ -1,16 +1,17 @@
 import { NextResponse } from 'next/server'
+import { isCronRequest } from '@/app/lib/cronAuth'
 import { Resend } from 'resend'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { EMAIL_FROM } from '@/app/lib/constants'
+import { EMAIL_FROM, SITE_URL } from '@/app/lib/constants'
 import { templatedCtaEmailHtml } from '@/app/lib/emails'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { interpolateHtml, interpolateText } from '@/app/lib/templateInterpolation'
 import { daysUntilExpiry } from '@/app/lib/galleryExpiry'
 
 export const dynamic = 'force-dynamic'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
-const SITE_URL = 'https://tynnellhollinsphotography.com'
 
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET
@@ -19,8 +20,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Server misconfiguration' }, { status: 500 })
   }
 
-  const authHeader = request.headers.get('authorization')
-  if (authHeader !== `Bearer ${cronSecret}`) {
+  if (!isCronRequest(request, cronSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -43,6 +43,7 @@ export async function GET(request: Request) {
       limit: 500,
     })
 
+    const brand = await getEmailBrand()
     let sent = 0
 
     for (const gallery of galleries) {
@@ -74,7 +75,7 @@ export async function GET(request: Request) {
         bodyHtml,
         ctaHref: `${SITE_URL}/portfolio/${gallery.slug}`,
         ctaLabel: templates.reminderButtonLabel || 'View Your Gallery',
-      })
+      }, brand)
 
       const result = await resend.emails.send({
         from: EMAIL_FROM,

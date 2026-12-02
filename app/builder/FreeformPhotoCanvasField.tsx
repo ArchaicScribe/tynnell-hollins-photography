@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { isUnsupportedImage, uploadPhotoToLibrary, type IngestedPhoto } from '@/app/lib/uploadPhoto'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 
 // TYN-341: Tynnell wants a photo to land exactly where she drops it, not
 // snapped into a preset grid cell. Editing happens here, in the Fields
@@ -71,7 +72,9 @@ export function FreeformPhotoCanvasField({ value, onChange }: { value?: Freeform
 
   const settingsPhoto = photos.find((p) => p.id === settingsId) ?? null
 
-  const startDrag = (e: React.MouseEvent, photo: FreeformPhoto, mode: 'move' | 'resize') => {
+  const startDrag = (e: React.PointerEvent, photo: FreeformPhoto, mode: 'move' | 'resize') => {
+    // A mouse drags with its main button only; a finger or pen has button 0 as well.
+    if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
     const canvas = canvasRef.current
@@ -79,9 +82,12 @@ export function FreeformPhotoCanvasField({ value, onChange }: { value?: Freeform
     const rect = canvas.getBoundingClientRect()
     const startX = e.clientX
     const startY = e.clientY
+    // Follow the one finger (or pen) that started the drag, not a second one.
+    const pointerId = e.pointerId
     const orig = { x: photo.x, y: photo.y, width: photo.width, height: photo.height }
 
-    const onMove = (ev: MouseEvent) => {
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
       const dxPct = ((ev.clientX - startX) / rect.width) * 100
       const dyPct = ((ev.clientY - startY) / rect.height) * 100
       if (mode === 'move') {
@@ -96,12 +102,15 @@ export function FreeformPhotoCanvasField({ value, onChange }: { value?: Freeform
         })
       }
     }
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove)
-      document.removeEventListener('mouseup', onUp)
+    const onUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onUp)
     }
-    document.addEventListener('mousemove', onMove)
-    document.addEventListener('mouseup', onUp)
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
   }
 
   return (
@@ -118,7 +127,7 @@ export function FreeformPhotoCanvasField({ value, onChange }: { value?: Freeform
         {photos.map((p) => (
           <div
             key={p.id}
-            onMouseDown={(e) => startDrag(e, p, 'move')}
+            onPointerDown={(e) => startDrag(e, p, 'move')}
             style={{
               position: 'absolute',
               left: `${p.x}%`,
@@ -126,6 +135,8 @@ export function FreeformPhotoCanvasField({ value, onChange }: { value?: Freeform
               width: `${p.width}%`,
               height: `${p.height}%`,
               cursor: 'move',
+              touchAction: 'none',
+              userSelect: 'none',
               border: '1px solid rgba(214,209,206,0.6)',
             }}
           >
@@ -145,7 +156,7 @@ export function FreeformPhotoCanvasField({ value, onChange }: { value?: Freeform
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setSettingsId(p.id) }}
-              onMouseDown={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
               aria-label="Photo settings"
               title="Change Image, Alt Text, Focal Point, Opacity, Overlay, Link"
               style={{ position: 'absolute', top: -8, left: -8, width: 20, height: 20, borderRadius: '50%', background: '#1a1a1a', color: '#e6e1de', border: '1px solid rgba(155,154,154,0.4)', fontSize: '0.7rem', lineHeight: '18px', cursor: 'pointer', padding: 0 }}
@@ -155,16 +166,16 @@ export function FreeformPhotoCanvasField({ value, onChange }: { value?: Freeform
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); remove(p.id) }}
-              onMouseDown={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
               aria-label="Remove photo"
               style={{ position: 'absolute', top: -8, right: -8, width: 20, height: 20, borderRadius: '50%', background: '#1a1a1a', color: '#e6e1de', border: '1px solid rgba(155,154,154,0.4)', fontSize: '0.7rem', lineHeight: '18px', cursor: 'pointer', padding: 0 }}
             >
               &times;
             </button>
             <div
-              onMouseDown={(e) => startDrag(e, p, 'resize')}
+              onPointerDown={(e) => startDrag(e, p, 'resize')}
               title="Drag to resize"
-              style={{ position: 'absolute', bottom: -6, right: -6, width: 14, height: 14, borderRadius: '50%', background: '#d6d1ce', border: '2px solid #1a1a1a', cursor: 'nwse-resize' }}
+              style={{ position: 'absolute', bottom: -6, right: -6, width: 14, height: 14, borderRadius: '50%', background: '#d6d1ce', border: '2px solid #1a1a1a', cursor: 'nwse-resize', touchAction: 'none' }}
             />
           </div>
         ))}
@@ -308,17 +319,27 @@ function PhotoPickerModal({ onPick, onClose }: { onPick: (url: string) => void; 
   const [cat, setCat] = useState('all')
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // False once the picker is shut: an upload that finishes afterwards must not change
+  // whatever is being edited by then.
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => { open.current = false }
+  }, [])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', handler)
-    fetch('/api/photos?limit=500&depth=0', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data: { docs?: PhotoDoc[] }) => { setPhotos(data.docs ?? []); setLoading(false) })
-      .catch(() => setLoading(false))
     return () => document.removeEventListener('keydown', handler)
   }, [onClose])
+
+  useEffect(() => {
+    loadJson<{ docs?: PhotoDoc[] }>('/api/photos?limit=500&depth=0')
+      .then((data) => { setPhotos(data.docs ?? []); setLoading(false) })
+      .catch((err) => { setLoadError(loadMessage(err)); setLoading(false) })
+  }, [])
 
   const handleUpload = async (file: File) => {
     setUploadError('')
@@ -330,7 +351,7 @@ function PhotoPickerModal({ onPick, onClose }: { onPick: (url: string) => void; 
     setUploading(true)
     try {
       const doc = await uploadPhotoToLibrary(file)
-      onPick(valueOf(doc))
+      if (open.current) onPick(valueOf(doc))
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : 'Upload failed.')
     } finally {
@@ -393,6 +414,8 @@ function PhotoPickerModal({ onPick, onClose }: { onPick: (url: string) => void; 
         <div style={{ flex: 1, overflowY: 'auto', padding: '0.85rem 1.2rem' }}>
           {loading ? (
             <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>Loading photos...</p>
+          ) : loadError ? (
+            <p role="alert" style={{ textAlign: 'center', color: '#f87171', padding: '2.5rem' }}>{loadError}</p>
           ) : filtered.length === 0 ? (
             <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>No photos here yet. Use Upload Photo to add one.</p>
           ) : (

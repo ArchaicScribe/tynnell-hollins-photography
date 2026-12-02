@@ -3,6 +3,9 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { PortfolioTab } from './PortfolioTab'
 import { ImagePickerField } from './ImagePickerField'
 import { DesignSections, useDesignPreviewSync } from './DesignPanelShared'
+import { useDesignDraft } from './useDesignDraft'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
+import { DEFAULT_THEME } from '@/app/lib/siteTheme'
 import { getTemplateContent } from './templates'
 import type { SiteTheme } from '@/app/lib/siteTheme'
 import { saveRequest, publishAllPages } from './saveRequest'
@@ -365,12 +368,11 @@ function SubPageRow({ child, isActive, onSelect, editSlug }: {
 // Custom Puck page row (NOT IN MENU section)
 // ---------------------------------------------------------------------------
 
-function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote, onRefresh }: {
+function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote }: {
   page: SitePage
   onDelete: (id: string | number) => void
   onToggleNav: (id: string | number, current: boolean) => void
   onTogglePromote: (id: string | number, route: string | null) => void
-  onRefresh: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -409,16 +411,17 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote, onRefresh }
           /{page.promotedRoute}
         </span>
       )}
-      {hovered && (
-        <button
-          type="button"
-          onClick={e => { e.stopPropagation(); setMenuOpen(o => !o) }}
-          style={{ background: 'none', border: 'none', color: '#4a4a4a', cursor: 'pointer', padding: '0.1rem 0.2rem', borderRadius: 4, display: 'flex', alignItems: 'center', flexShrink: 0 }}
-          aria-label={`Options for ${page.title ?? 'page'}`}
-        >
-          <IconDots />
-        </button>
-      )}
+      {/* Always there for the keyboard; shown on hover or focus. */}
+      <button
+        type="button"
+        onClick={e => { e.stopPropagation(); setMenuOpen(o => !o) }}
+        onFocus={() => setHovered(true)}
+        style={{ background: 'none', border: 'none', color: '#4a4a4a', cursor: 'pointer', padding: '0.1rem 0.2rem', borderRadius: 4, display: 'flex', alignItems: 'center', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0 }}
+        aria-label={`Options for ${page.title ?? 'page'}`}
+        aria-expanded={menuOpen}
+      >
+        <IconDots />
+      </button>
       {menuOpen && (
         <div
           ref={menuRef}
@@ -431,7 +434,7 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote, onRefresh }
         >
           {[
             { label: 'Edit in builder', action: () => { window.location.href = `/builder/${page.slug ?? ''}` } },
-            { label: page.showInNav ? 'Remove from menu' : 'Add to menu', action: () => { void onToggleNav(page.id, Boolean(page.showInNav)); onRefresh(); setMenuOpen(false); setHovered(false) } },
+            { label: page.showInNav ? 'Remove from menu' : 'Add to menu', action: () => { onToggleNav(page.id, Boolean(page.showInNav)); setMenuOpen(false); setHovered(false) } },
             ...PROMOTABLE_ROUTES.map(({ route }) => {
               const isThisRoute = page.promotedRoute === route
               return {
@@ -620,7 +623,7 @@ function ProductSwitcher({ onClose, anchorRef }: { onClose: () => void; anchorRe
 type Tab = 'pages' | 'design' | 'blog' | 'settings'
 type Product = 'portfolio' | 'website'
 
-export function SiteEditorClient({ initialPages, initialProduct = 'website', initialTheme }: { initialPages: SitePage[]; initialProduct?: Product; initialTheme: SiteTheme }) {
+export function SiteEditorClient({ initialPages, initialProduct = 'website', initialTheme }: { initialPages: SitePage[]; initialProduct?: Product; initialTheme: SiteTheme | null }) {
   const [pages, setPages] = useState<SitePage[]>(initialPages)
   const [activeTab, setActiveTab] = useState<Tab>('pages')
   const [product, setProduct] = useState<Product>(initialProduct)
@@ -632,31 +635,17 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
   // Design tab (TYN-314/TYN-315): embedded here so it matches Pixieset's
   // unified editor - controls on the left, the SAME live preview pane on the
   // right updates in real time, no separate page navigation.
-  const [theme, setTheme] = useState<SiteTheme>(initialTheme)
+  const design = useDesignDraft(initialTheme ?? DEFAULT_THEME)
+  const { theme, saving: designSaving, published: designSaved } = design
   const [designOpen, setDesignOpen] = useState<string | null>('logo')
-  const [designSaving, setDesignSaving] = useState(false)
-  const [designSaved, setDesignSaved] = useState(false)
   const isDesignTab = activeTab === 'design'
-  const { iframeRef: designIframeRef, openPreviewTab: openDesignPreviewTab } = useDesignPreviewSync(theme, isDesignTab)
-
-  const setThemeField = <K extends keyof SiteTheme>(key: K, value: SiteTheme[K]) => {
-    setDesignSaved(false)
-    setTheme((t) => ({ ...t, [key]: value }))
-  }
+  const { iframeRef: designIframeRef, openPreviewTab: openDesignPreviewTab } = useDesignPreviewSync(theme, isDesignTab && initialTheme !== null)
 
   const publishDesign = async () => {
-    setDesignSaving(true)
-    try {
-      const problem = await saveRequest('/api/design/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(theme),
-      })
-      if (problem) alert(problem)
-      else setDesignSaved(true)
-    } finally {
-      setDesignSaving(false)
-    }
+    const result = await design.publish()
+    if ('problem' in result) alert(result.problem)
+    // The logo and favicon are not part of the live preview, so it is loaded again.
+    else if ('logoUrl' in result.sent || 'faviconUrl' in result.sent) designIframeRef.current?.contentWindow?.location.reload()
   }
 
   const switchProduct = (p: Product) => {
@@ -683,11 +672,13 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
     return pages.find(p => p.promotedRoute === target.route)?.slug ?? undefined
   }, [pages])
 
+  // Numbers each request, so a slow answer to an earlier change does not replace a newer list.
+  const latestReload = useRef(0)
   const reload = useCallback(() => {
-    fetch('/api/pages?sort=displayOrder&limit=100&depth=0', { credentials: 'include' })
-      .then(r => r.json())
-      .then((d: { docs?: SitePage[] }) => setPages(d.docs ?? []))
-      .catch(() => {})
+    const request = ++latestReload.current
+    loadJson<{ docs?: SitePage[] }>('/api/pages?sort=displayOrder&limit=100&depth=0')
+      .then((d) => { if (request === latestReload.current) setPages(d.docs ?? []) })
+      .catch((err) => { if (request === latestReload.current) alert(loadMessage(err)) })
   }, [])
 
   const handleSelect = (key: string, href: string) => {
@@ -901,7 +892,7 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
                 {customPages.length > 0 && (
                   <>
                     {customPages.map(p => (
-                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onToggleNav={toggleNav} onTogglePromote={togglePromote} onRefresh={reload} />
+                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onToggleNav={toggleNav} onTogglePromote={togglePromote} />
                     ))}
                   </>
                 )}
@@ -912,8 +903,8 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
           {/* Design tab (TYN-314/TYN-315) - embedded, matching Pixieset's
               unified layout: controls here, live preview in the shared pane
               to the right, no separate page navigation. */}
-          {isDesignTab && (
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 1rem' }}>
+          {/* Hidden, not removed, on the other tabs: a running Apply to all photos keeps its place. */}
+          <div hidden={!isDesignTab} style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 1rem' }}>
               <p style={{ margin: '0 0 0.75rem', fontFamily: ui, fontSize: '0.9rem', fontWeight: 600, color: '#e0dcd8' }}>Design</p>
 
               <p style={{ margin: '0 0 0.5rem', fontFamily: mono, fontSize: '0.58rem', letterSpacing: '0.12em', color: '#4a4a4a', textTransform: 'uppercase' }}>Template</p>
@@ -926,9 +917,12 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
               </div>
 
               <p style={{ margin: '1rem 0 0.25rem', fontFamily: mono, fontSize: '0.58rem', letterSpacing: '0.12em', color: '#4a4a4a', textTransform: 'uppercase' }}>Template Options</p>
-              <DesignSections theme={theme} set={setThemeField} open={designOpen} setOpen={setDesignOpen} ImagePickerField={ImagePickerField} />
-            </div>
-          )}
+              {initialTheme ? (
+                <DesignSections theme={theme} set={design.set} open={designOpen} setOpen={setDesignOpen} ImagePickerField={ImagePickerField} unsavedChanges={design.dirty} />
+              ) : (
+                <p role="alert" style={{ color: '#f87171', fontFamily: ui, fontSize: '0.8rem' }}>Could not load your design settings. Reload this page to try again.</p>
+              )}
+          </div>
 
           {/* Blog tab */}
           {activeTab === 'blog' && (

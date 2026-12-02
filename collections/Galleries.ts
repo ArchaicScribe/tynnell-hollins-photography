@@ -1,6 +1,8 @@
 import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
+import { isBcryptHash } from '@/app/lib/bcryptHash'
+import { validateSlug } from '@/app/lib/slug'
 
 function toSlug(str: string): string {
   return str
@@ -11,11 +13,11 @@ function toSlug(str: string): string {
 }
 
 // Hash the gallery password before saving so it is never stored as plaintext.
-// Bcrypt hashes start with '$2' - skip re-hashing if already hashed (e.g. on
-// a save where the password field was not changed).
+// A value that is already a hash is left alone (e.g. on a save where the
+// password field was not changed).
 const hashGalleryPassword: CollectionBeforeChangeHook = async ({ data, originalDoc }) => {
   const incoming = data.password as string | undefined
-  if (incoming && incoming !== originalDoc?.password && !incoming.startsWith('$2')) {
+  if (incoming && incoming !== originalDoc?.password && !isBcryptHash(incoming)) {
     data.password = await bcrypt.hash(incoming, 12)
   }
   return data
@@ -135,6 +137,7 @@ export const Galleries: CollectionConfig = {
       label: 'URL Slug',
       required: true,
       unique: true,
+      validate: validateSlug,
       admin: {
         description:
           'Auto-generated from the title - you do not need to set this. If you want a custom web address, you can edit it here. Use lowercase letters and hyphens only.',

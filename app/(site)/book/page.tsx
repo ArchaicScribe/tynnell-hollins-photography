@@ -6,7 +6,7 @@ import config from '@payload-config'
 import BookClient, { type BookingPackage } from './BookClient'
 import styles from './page.module.css'
 import { getActiveOoo } from '@/app/lib/availability'
-import { MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
+import { MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS, computeBookingDateBounds } from '@/app/lib/validation'
 
 // OOO banner is time-sensitive - shorter revalidate so it appears within 1 minute of being set
 export const revalidate = 60
@@ -50,16 +50,7 @@ export default async function BookPage() {
     ? bookingSettings.maxBookingMonths
     : MAX_BOOKING_MONTHS
 
-  const minDate = (() => {
-    const d = new Date()
-    d.setTime(d.getTime() + minLeadHours * 60 * 60 * 1000)
-    return d.toISOString().split('T')[0]
-  })()
-  const maxDate = (() => {
-    const d = new Date()
-    d.setMonth(d.getMonth() + maxMonths)
-    return d.toISOString().split('T')[0]
-  })()
+  const { minDate, maxDate } = computeBookingDateBounds({ minLeadTimeHours: minLeadHours, maxBookingMonths: maxMonths })
 
   return (
     <main className={styles.page}>

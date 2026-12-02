@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getPayload } from 'payload'
+import { getPayload, jwtSign } from 'payload'
 import config from '@payload-config'
-import { SignJWT } from 'jose'
 import { SESSION_SECONDS } from '@/app/lib/session'
+import { clientIp, logSecurity } from '@/app/lib/securityLog'
 
 export const runtime = 'nodejs'
 
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     const tokenData = await tokenRes.json() as { id_token?: string; error?: string }
 
     if (!tokenRes.ok || !tokenData.id_token) {
-      console.error('[google-sso] token exchange failed:', tokenData)
+      console.error('[google-sso] token exchange failed:', tokenRes.status, tokenData.error)
       return fail('token_exchange_failed')
     }
 
@@ -105,22 +105,14 @@ export async function GET(request: NextRequest) {
       returning: false,
     })
 
+    // Signed by Payload's own helper: its sign-in check also requires a header marker
+    // (authVersion) that a hand-built token does not carry.
     // payload.secret = sha256(PAYLOAD_SECRET).hex.slice(0,32): NOT the raw env var.
-    // Using process.env.PAYLOAD_SECRET directly would produce a mismatched signature.
-    const secretKey = new TextEncoder().encode(payload.secret)
-    const issuedAt = Math.floor(Date.now() / 1000)
-    const exp = issuedAt + SESSION_SECONDS
-
-    const token = await new SignJWT({
-      id: user.id,
-      collection: 'users',
-      email: user.email,
-      sid,
+    const { token } = await jwtSign({
+      fieldsToSign: { id: user.id, collection: 'users', email: user.email, sid },
+      secret: payload.secret,
+      tokenExpiration: SESSION_SECONDS,
     })
-      .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
-      .setIssuedAt(issuedAt)
-      .setExpirationTime(exp)
-      .sign(secretKey)
 
     const response = NextResponse.redirect(new URL('/admin', origin))
 
@@ -133,6 +125,7 @@ export async function GET(request: NextRequest) {
     })
 
     response.cookies.delete('google_oauth_state')
+    logSecurity('signed-in', { userId: user.id, ip: clientIp(request.headers), via: 'google' })
 
     return response
   } catch (err) {

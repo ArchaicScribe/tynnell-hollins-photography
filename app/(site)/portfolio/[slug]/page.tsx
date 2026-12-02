@@ -14,6 +14,7 @@ import { GalleryExpiredNotice } from './GalleryExpiredNotice'
 import { isGalleryExpired } from '@/app/lib/galleryExpiry'
 import { DownloadAllButtonLoader as DownloadAllButton } from './DownloadButtonLoader'
 import styles from './page.module.css'
+import { usableAlt } from '@/app/lib/photoAlt'
 
 // Investigated for ISR (TYN-291) and kept force-dynamic: whether this page
 // reads the gauth_ cookie depends on gallery.isPasswordProtected, a DB value
@@ -49,7 +50,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     limit: 1,
   })
   const gallery = docs[0]
-  if (!gallery) return { title: 'Gallery' }
+  // A draft answers "not found", but Next still sends these details with that answer.
+  if (!gallery || gallery.status === 'draft') return { title: 'Gallery', robots: { index: false } }
 
   // Don't reveal the gallery name or cover image in metadata before auth,
   // or for an expired gallery whose content is no longer accessible. Expiry
@@ -112,11 +114,11 @@ export default async function GalleryPage({ params, searchParams }: Props) {
     return <GalleryExpiredNotice />
   }
 
-  // Password gate: check cookie if gallery is protected
-  if (gallery.isPasswordProtected && gallery.password) {
+  // Password gate. Protection switched on with no password set stays locked, not open.
+  if (gallery.isPasswordProtected) {
     const cookieStore = await cookies()
     const token = cookieStore.get(`gauth_${slug}`)?.value
-    const authed = token ? validateGalleryToken(slug, gallery.password, token) : false
+    const authed = token && gallery.password ? validateGalleryToken(slug, gallery.password, token) : false
     if (!authed) {
       return <GalleryPasswordGate slug={slug} />
     }
@@ -141,7 +143,7 @@ export default async function GalleryPage({ params, searchParams }: Props) {
     id: p.id,
     thumbUrl: p.sizes?.card?.url ?? p.url ?? null,
     fullUrl: p.sizes?.hero?.url ?? p.url ?? null,
-    alt: p.alt ?? null,
+    alt: usableAlt(p.alt),
     caption: p.caption || null,
   }))
 
@@ -182,7 +184,7 @@ export default async function GalleryPage({ params, searchParams }: Props) {
         <div className={styles.hero} data-nav-hero="">
           <ProtectedImage
             src={coverUrl}
-            alt={hero?.alt ?? gallery.title}
+            alt={usableAlt(hero?.alt) ?? gallery.title}
             fill
             priority
             className={styles.heroImage}

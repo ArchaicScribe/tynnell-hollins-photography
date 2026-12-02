@@ -95,10 +95,10 @@ describe('Site Settings, a refused save', () => {
     expect(await screen.findByText('The Instagram link must start with https://')).toBeTruthy()
   })
 
-  it('still shows the generic message when the server gives no reason', async () => {
-    fetchMock.mockImplementation(async (url: string) =>
-      url === '/api/site-settings/save' ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, json: async () => ({}) },
-    )
+  // When every part fails there is nothing saved to point out (a part failing alone is covered
+  // in saveReport.test.tsx).
+  it('still shows the generic message when nothing saved and the server gives no reason', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
     renderSettings()
 
     fireEvent.click(screen.getByRole('button', { name: /save/i }))

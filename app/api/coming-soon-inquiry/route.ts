@@ -1,8 +1,9 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
-import { isValidEmail, isValidPhone, escapeHtml } from '@/app/lib/validation'
+import { isValidEmail, isValidPhone, escapeHtml, oneLine } from '@/app/lib/validation'
 import { comingSoonRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
 import { isAllowedOrigin } from '@/app/lib/cors'
+import { verifyTurnstile } from '@/app/lib/turnstile'
 import { comingSoonInquiryEmailHtml } from '@/app/lib/emails'
 import { EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
 
@@ -15,18 +16,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
-  if (!success) {
-    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
-  }
-
   let body: Record<string, unknown>
   try {
     body = await request.json()
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
-  const { name, email, phone, eventDate, message } = body
+  const { name, email, phone, eventDate, message, website, turnstileToken } = body
+
+  // Honeypot, same as /api/contact: a real visitor never sees `website`. A bot that fills every
+  // field gets a fake success so it learns nothing, and no email goes out.
+  if (typeof website === 'string' && website.trim().length > 0) {
+    console.log('[coming-soon-inquiry] honeypot triggered, silently dropping submission')
+    return NextResponse.json({ success: true })
+  }
+
+  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
+  }
 
   if (!name || !email || !message) {
     return NextResponse.json({ error: 'Please fill in all required fields.' }, { status: 400 })
@@ -57,6 +65,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 })
   }
 
+  // Cloudflare Turnstile (TYN-357): lets everything through until its keys are set.
+  if (!(await verifyTurnstile(turnstileToken, getClientIp(request)))) {
+    return NextResponse.json({ error: 'Verification failed. Please try again.' }, { status: 400 })
+  }
+
   const safeName      = escapeHtml(name)
   const safeEmail     = escapeHtml(email)
   const safePhone     = phone ? escapeHtml(phone) : undefined
@@ -74,7 +87,7 @@ export async function POST(request: Request) {
       from: EMAIL_FROM,
       to: contactTo,
       replyTo: email,
-      subject: `Pre-Launch Inquiry from ${safeName}`,
+      subject: `Pre-Launch Inquiry from ${oneLine(name)}`,
       html: comingSoonInquiryEmailHtml({ name: safeName, email: safeEmail, phone: safePhone, eventDate: safeEventDate, message: safeMessage }),
     })
 
@@ -83,7 +96,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })
     }
 
-    console.log('[coming-soon-inquiry] inquiry sent from:', safeEmail)
+    console.log('[coming-soon-inquiry] inquiry sent')
     return NextResponse.json({ success: true })
   } catch (e) {
     console.error('[coming-soon-inquiry] unexpected error:', e)

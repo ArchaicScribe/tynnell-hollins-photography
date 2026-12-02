@@ -1,6 +1,7 @@
 'use client'
 
 import { useGetPuck } from '@measured/puck'
+import { reorderKeepingSelection } from './reorderKeepingSelection'
 
 // TYN-355: componentOverlay for freeform child elements (TextElement/
 // ImageElement/ButtonElement/ShapeElement), routed here by BuilderOverlay.tsx.
@@ -26,13 +27,14 @@ function clamp(n: number, min: number, max: number) {
 }
 
 export function FreeformElementToolbar({
-  children,
   componentId,
   componentType,
   hover,
   isSelected,
 }: {
-  children: React.ReactNode
+  // Puck passes its own outline as `children`. It is sized to the stretched wrapper, so it would
+  // frame the whole canvas; the outline is drawn in the element's own box below instead.
+  children?: React.ReactNode
   componentId: string
   componentType: string
   hover: boolean
@@ -51,7 +53,9 @@ export function FreeformElementToolbar({
     return canvas ? canvas.getBoundingClientRect() : null
   }
 
-  const startDrag = (e: React.MouseEvent, mode: 'move' | 'resize') => {
+  const startDrag = (e: React.PointerEvent, mode: 'move' | 'resize') => {
+    // A mouse drags with its main button only; a finger or pen has button 0 as well.
+    if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
     const { dispatch, getItemById, getSelectorForId } = getPuck()
@@ -63,8 +67,11 @@ export function FreeformElementToolbar({
     const orig = { x: props.x ?? 0, y: props.y ?? 0, width: props.width ?? 20, height: props.height ?? 20 }
     const startX = e.clientX
     const startY = e.clientY
+    // Follow the one finger (or pen) that started the drag, not a second one.
+    const pointerId = e.pointerId
 
-    const onMove = (ev: MouseEvent) => {
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
       const dxPct = ((ev.clientX - startX) / rect.width) * 100
       const dyPct = ((ev.clientY - startY) / rect.height) * 100
       const patch =
@@ -78,12 +85,15 @@ export function FreeformElementToolbar({
         data: { type: item.type, props: { ...item.props, ...patch } },
       })
     }
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove)
-      document.removeEventListener('mouseup', onUp)
+    const onUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onUp)
     }
-    document.addEventListener('mousemove', onMove)
-    document.addEventListener('mouseup', onUp)
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
   }
 
   const select = () => {
@@ -107,26 +117,44 @@ export function FreeformElementToolbar({
     dispatch({ type: 'remove', index: selector.index, zone: selector.zone })
   }
 
-  const reorder = (direction: -1 | 1) => {
-    const { dispatch, getSelectorForId } = getPuck()
-    const selector = getSelectorForId(componentId)
-    if (!selector) return
-    const destinationIndex = selector.index + direction
-    if (destinationIndex < 0) return
-    dispatch({ type: 'reorder', sourceIndex: selector.index, destinationIndex, destinationZone: selector.zone })
-  }
+  const reorder = (direction: -1 | 1) => reorderKeepingSelection(getPuck, componentId, direction)
+
+  // Puck sizes this overlay to the element's wrapper, which FREEFORM_CSS stretches over the whole
+  // canvas. The element's own place on the canvas is its x/y/width/height (percent), so the
+  // drag area and handles go in a box of that size, turned the same way as the element.
+  const box = getPuck().getItemById(componentId)?.props as { x?: number; y?: number; width?: number; height?: number; rotate?: number } | undefined
+  const boxStyle: React.CSSProperties = box
+    ? {
+        position: 'absolute',
+        left: `${box.x ?? 0}%`,
+        top: `${box.y ?? 0}%`,
+        width: `${box.width ?? 20}%`,
+        height: `${box.height ?? 20}%`,
+        transform: box.rotate ? `rotate(${box.rotate}deg)` : undefined,
+        pointerEvents: 'none',
+      }
+    : { position: 'absolute', inset: 0, pointerEvents: 'none' }
 
   return (
     <>
-      {children}
       {visible && (
-        <>
+        <div data-freeform-box style={boxStyle}>
+          <div
+            data-freeform-outline
+            style={{
+              position: 'absolute',
+              inset: 0,
+              boxSizing: 'border-box',
+              border: `${isSelected ? 2 : 1}px ${isSelected ? 'solid' : 'dashed'} var(--puck-color-azure-04, #4a9eff)`,
+              pointerEvents: 'none',
+            }}
+          />
           {/* Full-rect drag hit area - grabbing the element anywhere moves it,
               matching Pixieset's direct-manipulation feel. Sits behind the
               toolbar pill and resize handle in DOM order so those stay clickable. */}
           <div
-            onMouseDown={(e) => startDrag(e, 'move')}
-            style={{ position: 'absolute', inset: 0, cursor: 'move', pointerEvents: 'auto' }}
+            onPointerDown={(e) => startDrag(e, 'move')}
+            style={{ position: 'absolute', inset: 0, cursor: 'move', pointerEvents: 'auto', touchAction: 'none', userSelect: 'none' }}
           />
           <div
             style={{
@@ -165,7 +193,7 @@ export function FreeformElementToolbar({
             </div>
           </div>
           <div
-            onMouseDown={(e) => startDrag(e, 'resize')}
+            onPointerDown={(e) => startDrag(e, 'resize')}
             title="Drag to resize"
             style={{
               position: 'absolute',
@@ -177,11 +205,12 @@ export function FreeformElementToolbar({
               background: '#d6d1ce',
               border: '2px solid #1a1a1a',
               cursor: 'nwse-resize',
+              touchAction: 'none',
               pointerEvents: 'auto',
               zIndex: 20,
             }}
           />
-        </>
+        </div>
       )}
     </>
   )

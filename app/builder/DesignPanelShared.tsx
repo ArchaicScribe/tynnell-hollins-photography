@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef } from 'react'
-import { themeToCssVarMap, type SiteTheme } from '@/app/lib/siteTheme'
+import { previewVarMap, type SiteTheme } from '@/app/lib/siteTheme'
 import { ApplyPhotoTreatment } from './ApplyPhotoTreatment'
 
 // Shared pieces between the standalone /design editor (DesignClient.tsx) and
@@ -121,7 +121,8 @@ export const NAV_FIELDS: {
   { key: 'colorNavText', label: 'Navbar text color', resetLabel: 'Use button text color' },
 ]
 
-export function AccordionRow({ label, isOpen, onToggle, children }: { label: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode }) {
+// `keepMounted` holds a section's work (a running Apply to all photos) while it is shut.
+export function AccordionRow({ label, isOpen, onToggle, children, keepMounted }: { label: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode; keepMounted?: boolean }) {
   return (
     <div style={{ borderBottom: '1px solid #1a1a1a' }}>
       <button
@@ -133,7 +134,7 @@ export function AccordionRow({ label, isOpen, onToggle, children }: { label: str
         {label}
         <span style={{ color: '#6b6a6a', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}>&#9660;</span>
       </button>
-      {isOpen && <div style={{ padding: '2px 4px 16px' }}>{children}</div>}
+      {(isOpen || keepMounted) && <div hidden={!isOpen} style={{ padding: '2px 4px 16px' }}>{children}</div>}
     </div>
   )
 }
@@ -218,48 +219,48 @@ export function DesignSections({
   set: <K extends keyof SiteTheme>(key: K, value: SiteTheme[K]) => void
   open: string | null
   setOpen: (s: string | null) => void
-  ImagePickerField: React.ComponentType<{ value?: string; onChange: (v: string) => void }>
+  ImagePickerField: React.ComponentType<{ value?: string; onChange: (v: string) => void; keepOriginal?: boolean }>
 }) {
   return (
     <>
       <AccordionRow label="Logo & Branding" isOpen={open === 'logo'} onToggle={() => setOpen(open === 'logo' ? null : 'logo')}>
         <FieldLabel>Logo image</FieldLabel>
-        <ImagePickerField value={theme.logoUrl} onChange={(v) => set('logoUrl', v)} />
+        <ImagePickerField keepOriginal value={theme.logoUrl} onChange={(v) => set('logoUrl', v)} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>Leave empty to show the text wordmark instead of an image.</p>
         <FieldLabel style={{ marginTop: 16 }}>Favicon</FieldLabel>
-        <ImagePickerField value={theme.faviconUrl} onChange={(v) => set('faviconUrl', v)} />
+        <ImagePickerField keepOriginal value={theme.faviconUrl} onChange={(v) => set('faviconUrl', v)} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>Shown in the browser tab. Leave empty to use the site&apos;s default favicon.</p>
       </AccordionRow>
 
       <AccordionRow label="Watermark" isOpen={open === 'watermark'} onToggle={() => setOpen(open === 'watermark' ? null : 'watermark')}>
         <FieldLabel>Watermark image</FieldLabel>
-        <ImagePickerField value={theme.watermarkUrl} onChange={(v) => set('watermarkUrl', v)} />
+        <ImagePickerField keepOriginal value={theme.watermarkUrl} onChange={(v) => set('watermarkUrl', v)} />
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#e6e1de', fontSize: 13, cursor: 'pointer', marginTop: 12 }}>
           <input type="checkbox" checked={theme.watermarkEnabled} onChange={(e) => set('watermarkEnabled', e.target.checked)} />
           Apply watermark to gallery previews
         </label>
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
-          Applies to new uploads only, on gallery/portfolio preview images. Photos a client downloads through &quot;Allow Photo
-          Downloads&quot; are never watermarked.
+          Added to the gallery and portfolio preview images of new uploads, and of existing photos when you press Apply to
+          all photos (under Texture). Photos a client downloads through &quot;Allow Photo Downloads&quot; are never watermarked.
         </p>
       </AccordionRow>
 
       <AccordionRow label="Fonts" isOpen={open === 'fonts'} onToggle={() => setOpen(open === 'fonts' ? null : 'fonts')}>
         <FieldLabel>Heading font</FieldLabel>
-        <Select value={theme.headingFont} onChange={(v) => set('headingFont', v as SiteTheme['headingFont'])} options={FONT_OPTIONS} />
+        <Select ariaLabel="Heading font" value={theme.headingFont} onChange={(v) => set('headingFont', v as SiteTheme['headingFont'])} options={FONT_OPTIONS} />
         <FieldLabel style={{ marginTop: 12 }}>Body font</FieldLabel>
-        <Select value={theme.bodyFont} onChange={(v) => set('bodyFont', v as SiteTheme['bodyFont'])} options={FONT_OPTIONS} />
+        <Select ariaLabel="Body font" value={theme.bodyFont} onChange={(v) => set('bodyFont', v as SiteTheme['bodyFont'])} options={FONT_OPTIONS} />
         <FieldLabel style={{ marginTop: 12 }}>Accent font (italic serif)</FieldLabel>
-        <Select value={theme.accentFont} onChange={(v) => set('accentFont', v as SiteTheme['accentFont'])} options={FONT_OPTIONS} />
+        <Select ariaLabel="Accent font" value={theme.accentFont} onChange={(v) => set('accentFont', v as SiteTheme['accentFont'])} options={FONT_OPTIONS} />
         <FieldLabel style={{ marginTop: 12 }}>Script font</FieldLabel>
-        <Select value={theme.scriptFont} onChange={(v) => set('scriptFont', v as SiteTheme['scriptFont'])} options={SCRIPT_FONT_OPTIONS} />
+        <Select ariaLabel="Script font" value={theme.scriptFont} onChange={(v) => set('scriptFont', v as SiteTheme['scriptFont'])} options={SCRIPT_FONT_OPTIONS} />
       </AccordionRow>
 
       <AccordionRow label="Colors" isOpen={open === 'colors'} onToggle={() => setOpen(open === 'colors' ? null : 'colors')}>
         {COLOR_FIELDS.map((f, i) => (
           <div key={f.key} style={{ marginTop: i === 0 ? 0 : 12 }}>
             <FieldLabel>{f.label}</FieldLabel>
-            <ColorInput value={theme[f.key]} onChange={(v) => set(f.key, v)} />
+            <ColorInput ariaLabel={f.label} value={theme[f.key]} onChange={(v) => set(f.key, v)} />
           </div>
         ))}
       </AccordionRow>
@@ -298,11 +299,11 @@ export function DesignSections({
         {TAPE_FIELDS.map((f, i) => (
           <div key={f.key} style={{ marginTop: i === 0 ? 0 : 12 }}>
             <FieldLabel>{f.label}</FieldLabel>
-            <ColorInput value={theme[f.key]} onChange={(v) => set(f.key, v)} />
+            <ColorInput ariaLabel={f.label} value={theme[f.key]} onChange={(v) => set(f.key, v)} />
           </div>
         ))}
         <FieldLabel style={{ marginTop: 12 }}>Photo frame shadow</FieldLabel>
-        <Select value={theme.tapeShadow} onChange={(v) => set('tapeShadow', v as SiteTheme['tapeShadow'])} options={TAPE_SHADOW_OPTIONS} />
+        <Select ariaLabel="Photo frame shadow" value={theme.tapeShadow} onChange={(v) => set('tapeShadow', v as SiteTheme['tapeShadow'])} options={TAPE_SHADOW_OPTIONS} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
           The taped photo frame is opt-in wherever it appears: per gallery in the gallery settings, and per block in the page
           builder. Nothing uses it unless you turn it on there.
@@ -332,15 +333,15 @@ export function DesignSections({
 
       <AccordionRow label="Spacing" isOpen={open === 'spacing'} onToggle={() => setOpen(open === 'spacing' ? null : 'spacing')}>
         <FieldLabel>Overall spacing</FieldLabel>
-        <Select value={theme.spacingScale} onChange={(v) => set('spacingScale', v as SiteTheme['spacingScale'])} options={SPACING_OPTIONS} />
+        <Select ariaLabel="Overall spacing" value={theme.spacingScale} onChange={(v) => set('spacingScale', v as SiteTheme['spacingScale'])} options={SPACING_OPTIONS} />
       </AccordionRow>
 
       <AccordionRow label="Buttons" isOpen={open === 'buttons'} onToggle={() => setOpen(open === 'buttons' ? null : 'buttons')}>
         <FieldLabel>Button shape</FieldLabel>
-        <Select value={theme.buttonStyle} onChange={(v) => set('buttonStyle', v as SiteTheme['buttonStyle'])} options={BUTTON_OPTIONS} />
+        <Select ariaLabel="Button shape" value={theme.buttonStyle} onChange={(v) => set('buttonStyle', v as SiteTheme['buttonStyle'])} options={BUTTON_OPTIONS} />
       </AccordionRow>
 
-      <AccordionRow label="Texture" isOpen={open === 'texture'} onToggle={() => setOpen(open === 'texture' ? null : 'texture')}>
+      <AccordionRow label="Texture" keepMounted isOpen={open === 'texture'} onToggle={() => setOpen(open === 'texture' ? null : 'texture')}>
         <FieldLabel>Paper grain</FieldLabel>
         {theme.performanceMode && (
           <p style={{ color: '#c9a45c', fontSize: 11, marginBottom: 8 }}>
@@ -372,10 +373,10 @@ export function DesignSections({
 
       <AccordionRow label="Photo Sharpening" isOpen={open === 'sharpening'} onToggle={() => setOpen(open === 'sharpening' ? null : 'sharpening')}>
         <FieldLabel>Sharpening level</FieldLabel>
-        <Select value={theme.sharpeningLevel} onChange={(v) => set('sharpeningLevel', v as SiteTheme['sharpeningLevel'])} options={SHARPENING_OPTIONS} />
+        <Select ariaLabel="Sharpening level" value={theme.sharpeningLevel} onChange={(v) => set('sharpeningLevel', v as SiteTheme['sharpeningLevel'])} options={SHARPENING_OPTIONS} />
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
-          Applies to new uploads only, on the web-display copies shown in your galleries and portfolio. The full-resolution
-          original a client downloads is never altered.
+          Applied to the web-display copies of new uploads, and of existing photos when you press Apply to all photos
+          (under Texture). The full-resolution original a client downloads is never altered.
         </p>
       </AccordionRow>
     </>
@@ -395,7 +396,7 @@ export function useDesignPreviewSync(theme: SiteTheme, active: boolean) {
   const postToTarget = useCallback((win: Window | null | undefined) => {
     if (!win) return
     win.postMessage(
-      { type: 'THP_DESIGN_PREVIEW', vars: themeToCssVarMap(themeRef.current), animationsEnabled: themeRef.current.animationsEnabled },
+      { type: 'THP_DESIGN_PREVIEW', vars: previewVarMap(themeRef.current), animationsEnabled: themeRef.current.animationsEnabled },
       window.location.origin,
     )
   }, [])

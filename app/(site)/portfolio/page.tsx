@@ -3,9 +3,10 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { getPayload } from 'payload'
-import { Render, resolveAllData } from '@measured/puck/rsc'
+import { Render } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
+import { resolveBlockData } from '@/app/builder/resolveBlockData'
 import type { Photo } from '@/payload-types'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
@@ -81,7 +82,7 @@ export default async function PortfolioPage() {
     return (
       <>
         <JsonLd data={PROMOTED_PORTFOLIO_SCHEMA} />
-        <Render config={puckConfig} data={await resolveAllData(data, puckConfig)} />
+        <Render config={puckConfig} data={await resolveBlockData(data)} />
       </>
     )
   }

@@ -80,8 +80,9 @@ export async function POST(request: Request) {
     if (typeof bookingSettings?.minLeadTimeHours === 'number') minLeadTimeHours = bookingSettings.minLeadTimeHours
     if (typeof bookingSettings?.maxBookingMonths === 'number') maxBookingMonths = bookingSettings.maxBookingMonths
     if (Array.isArray(availability?.blockedRanges)) blockedRanges = availability.blockedRanges
-  } catch {
-    // Non-fatal: proceed with defaults
+  } catch (err) {
+    // Non-fatal: proceed with defaults, which means time off is not being checked.
+    console.error('[checkout] could not read availability, using defaults:', err)
   }
 
   if (!isValidSessionDate(sessionDate, { minLeadTimeHours, maxBookingMonths })) {

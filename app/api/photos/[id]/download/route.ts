@@ -55,11 +55,11 @@ export async function GET(req: NextRequest, { params }: Props) {
   if (gallery.status === 'draft') return new NextResponse('Not found', { status: 404 })
   if (isGalleryExpired(gallery.expiresAt)) return new NextResponse('Gallery has expired', { status: 403 })
 
-  // Password-protected gallery: check cookie.
-  if (gallery.isPasswordProtected && gallery.password) {
+  // Password-protected gallery: check cookie. With no password set it stays locked.
+  if (gallery.isPasswordProtected) {
     const cookieStore = await cookies()
     const token = cookieStore.get(`gauth_${slug}`)?.value
-    if (!token || !verifyToken(slug, gallery.password, token)) {
+    if (!gallery.password || !token || !verifyToken(slug, gallery.password, token)) {
       return new NextResponse('Unauthorized', { status: 401 })
     }
   }

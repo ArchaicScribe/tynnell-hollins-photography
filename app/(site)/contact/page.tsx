@@ -1,14 +1,16 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
 import { getPayload } from 'payload'
-import { Render, resolveAllData } from '@measured/puck/rsc'
+import { Render } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
+import { resolveBlockData } from '@/app/builder/resolveBlockData'
 import ContactForm from './ContactForm'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import styles from './page.module.css'
 import { getSiteConfig, instagramHandle } from '@/app/lib/siteConfig'
 import { getActiveOoo, type BlockedRange } from '@/app/lib/availability'
+import { studioToday } from '@/app/lib/studioTime'
 import { computeBookingDateBounds } from '@/app/lib/validation'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
@@ -52,8 +54,7 @@ function findActiveOrUpcoming(ranges: BlockedRange[]): string | null {
   if (active) return active.message
 
   // Also surface an upcoming range starting within 7 days
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
+  const now = studioToday()
   const sevenDaysOut = new Date(now)
   sevenDaysOut.setDate(sevenDaysOut.getDate() + 7)
 
@@ -126,7 +127,7 @@ export default async function ContactPage() {
             <p className={styles.oooMessage}>{oooMessage}</p>
           </div>
         )}
-        <Render config={puckConfig} data={await resolveAllData(data, puckConfig)} />
+        <Render config={puckConfig} data={await resolveBlockData(data)} />
       </>
     )
   }

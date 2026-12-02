@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 import Link from 'next/link'
 
 type CoverPhoto = {
@@ -47,6 +48,10 @@ export function GalleryGridView() {
   const [overIdx, setOverIdx] = useState<number | null>(null)
   const [reordering, setReordering] = useState(false)
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Numbers each request, so a slow answer for an earlier filter is ignored.
+  const latestRequest = useRef(0)
+  // Raised to read the stored list again.
+  const [reloads, setReloads] = useState(0)
 
   useEffect(() => {
     if (searchTimeout.current) clearTimeout(searchTimeout.current)
@@ -55,22 +60,28 @@ export function GalleryGridView() {
   }, [search])
 
   useEffect(() => {
+    const request = ++latestRequest.current
     setLoading(true)
+    setLoadError('')
     const params = new URLSearchParams({ limit: String(LIMIT), page: String(page), depth: '1', sort: 'displayOrder' })
     if (debouncedSearch) params.append('where[title][contains]', debouncedSearch)
     if (category) params.append('where[category][equals]', category)
     if (statusFilter) params.append('where[status][equals]', statusFilter)
 
-    fetch(`/api/galleries?${params}`, { credentials: 'include' })
-      .then(r => r.json())
+    loadJson<{ docs?: GalleryDoc[]; totalDocs?: number; totalPages?: number }>(`/api/galleries?${params}`)
       .then(data => {
+        if (request !== latestRequest.current) return
         setGalleries(data.docs ?? [])
         setTotal(data.totalDocs ?? 0)
         setTotalPages(data.totalPages ?? 1)
         setLoading(false)
       })
-      .catch(() => { setLoading(false); setLoadError("Couldn't load collections. Check your connection and try again.") })
-  }, [debouncedSearch, category, statusFilter, page])
+      .catch((err) => {
+        if (request !== latestRequest.current) return
+        setLoading(false)
+        setLoadError(loadMessage(err))
+      })
+  }, [debouncedSearch, category, statusFilter, page, reloads])
 
   const toggleFeatured = useCallback(async (e: React.MouseEvent, gallery: GalleryDoc) => {
     e.preventDefault(); e.stopPropagation()
@@ -97,12 +108,15 @@ export function GalleryGridView() {
     newOrder.splice(toIdx, 0, moved)
     setGalleries(newOrder); setDragIdx(null); setOverIdx(null); setReordering(true)
     try {
-      await Promise.all(newOrder.map((g, i) =>
+      const answers = await Promise.all(newOrder.map((g, i) =>
         fetch(`/api/galleries/${g.id}`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayOrder: i + 1 }) })
       ))
+      if (answers.some((answer) => !answer.ok)) throw new Error('refused')
     } catch {
       setToggleError("Couldn't save the new order - please try again.")
-      setTimeout(() => setToggleError(''), 3500)
+      setTimeout(() => setToggleError(''), 10000)
+      // Show the order that is actually stored.
+      setReloads((n) => n + 1)
     } finally { setReordering(false) }
   }, [dragIdx, galleries])
 
@@ -137,7 +151,7 @@ export function GalleryGridView() {
           onChange={e => setSearch(e.target.value)}
           style={{ flex: '1 1 180px', minWidth: '120px', padding: '0.45rem 0.75rem', background: 'var(--theme-elevation-100,#131313)', border: '1px solid var(--theme-elevation-300,#2a2a2a)', borderRadius: '4px', color: 'var(--theme-text,#e6e1de)', fontSize: '0.85rem', outline: 'none' }}
         />
-        {!loading && (
+        {!loading && !loadError && (
           <span style={{ fontSize: '0.8rem', color: 'var(--theme-text-dim,#9b9a9a)', whiteSpace: 'nowrap' }}>
             {total} {total === 1 ? 'collection' : 'collections'}
           </span>
@@ -206,7 +220,7 @@ export function GalleryGridView() {
             <div key={i} style={{ borderRadius: '8px', paddingBottom: '70%', background: 'var(--theme-elevation-200,#1a1a1a)', animation: 'pulse 1.5s infinite' }} />
           ))}
         </div>
-      ) : galleries.length === 0 ? (
+      ) : loadError ? null : galleries.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '4rem 2rem', color: 'var(--theme-text-dim,#9b9a9a)', fontSize: '0.9rem' }}>
           {filtersActive ? 'No collections match your filters.' : 'No collections yet. Create your first one above.'}
         </div>

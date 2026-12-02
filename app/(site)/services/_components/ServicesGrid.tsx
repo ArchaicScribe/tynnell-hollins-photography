@@ -31,7 +31,7 @@ export default function ServicesGrid({ services }: { services: ServiceItem[] }) 
 
   return (
     <section className={styles.cards} aria-label="Service packages">
-      {services.map((service, i) => (
+      {services.map((service) => (
         <article key={service.id} className={styles.card}>
           <div className={styles.cardBody}>
             {service.eyebrow && (

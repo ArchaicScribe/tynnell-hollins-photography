@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
+import { studioToday } from './studioTime'
 import { getBlockedDateResult, getActiveOoo, parseLocalDate, type BlockedRange } from './availability'
 
 /** Local calendar day `days` from today as "YYYY-MM-DD", the shape a booking form submits. */
 function dayOffset(days: number): string {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
+  const d = studioToday()
   d.setDate(d.getDate() + days)
   const mm = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
@@ -166,5 +166,29 @@ describe('regression: Payload ISO timestamps (blocked dates never fired)', () =>
       { startDate: isoDateOffset(0), endDate: isoDateOffset(0), applyReturnBuffer: false },
     ]
     expect(getActiveOoo(active)).not.toBeNull()
+  })
+})
+
+describe('a cleared away message', () => {
+  const day = (offset: number) => {
+    const d = studioToday()
+    d.setDate(d.getDate() + offset)
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+  }
+  const range = { startDate: day(-2), endDate: day(2), customerMessage: '' }
+
+  // A message field that was typed in and then emptied is saved as empty text.
+  it('falls back to the standard message', async () => {
+    const { getActiveOoo, getBlockedDateResult } = await import('./availability')
+
+    expect(getActiveOoo([range])?.message).toContain('will be back accepting inquiries on')
+    expect(getBlockedDateResult(day(1), [range])?.message).toContain('not currently available')
+  })
+
+  it('fills in the return date every time it is mentioned', async () => {
+    const { getActiveOoo } = await import('./availability')
+    const message = getActiveOoo([{ ...range, customerMessage: 'Back {returnDate}. Write after {returnDate}.' }])?.message
+
+    expect(message).not.toContain('{returnDate}')
   })
 })

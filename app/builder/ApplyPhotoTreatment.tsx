@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // "Apply to all photos" (/design > Texture). The photo colour treatment is baked
 // into each photo's web renditions when the photo is processed (see
@@ -26,6 +26,14 @@ export function ApplyPhotoTreatment({ blocked = false }: { blocked?: boolean }) 
   const [state, setState] = useState<State>({ phase: 'idle' })
   const running = useRef(false)
   const busy = state.phase === 'listing' || state.phase === 'working'
+
+  // Leaving the page stops the run part way.
+  useEffect(() => {
+    if (!busy) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [busy])
 
   async function run() {
     // A ref, not the disabled button: two clicks can land before React re-renders.

@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tynnell Hollins Photography
 
-## Getting Started
+The website and studio tools for Tynnell Hollins Photography (tynnellhollinsphotography.com): a public portfolio and booking site, plus a custom studio for managing photos, galleries, pages, the blog and availability.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Next.js 16 (App Router, TypeScript), Payload 3 embedded in the same app, Puck for the visual page builder, Neon Postgres, Cloudflare R2 for photos, Resend for email, Stripe for deposits, Upstash Redis for rate limits, Cloudflare Turnstile for bot checks, hosted on Vercel.
+
+## Running it
+
+```powershell
+npm ci
+.\dev.ps1          # or: npm run dev:secure (secrets come from 1Password)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The dev server runs on http://localhost:3000. Without 1Password, `npm run dev` works if `.env.local` holds placeholder values for the secrets (see the "Local dev secrets" note in CLAUDE.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+npm test           # unit and component tests (vitest)
+npm run lint       # eslint
+npx tsc --noEmit   # type check
+```
 
-Fonts are self-hosted via [`next/font/local`](https://nextjs.org/docs/app/api-reference/components/font) from `app/fonts/google`, declared in `app/fonts/fonts.ts`. Do not reintroduce `next/font/google`: it fetches every face from `fonts.gstatic.com` at build time, which has failed deploys on this project. See CLAUDE.md for the rationale.
+## Branches and deploys
 
-## Learn More
+`main` is production. Work happens on `feature/NNNNNNN-short-slug` branches, goes through a pull request, and is synced down to `dev`, `qa` and `staging` after it merges. Vercel builds each push; database changes run from `scripts/migrate-db.mjs` as part of the production build.
 
-To learn more about Next.js, take a look at the following resources:
+## Where things are documented
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`CLAUDE.md` is the working guide for this project: the rules that must not be broken, the architecture, the key files, the theme and design chain, the API routes, and the known traps. Read it before changing anything. `docs/` holds design notes and plans.

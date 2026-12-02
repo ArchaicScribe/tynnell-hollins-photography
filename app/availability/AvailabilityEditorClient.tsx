@@ -1,6 +1,7 @@
 'use client'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { extractSavedRanges } from './savedRanges'
+import { computeReturnDate, parseLocalDate } from '@/app/lib/availability'
 
 const ui = "var(--font-heading, Archivo, sans-serif)"
 
@@ -69,23 +70,23 @@ function fmtDateShort(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
+// The return date and status follow the server's rules (app/lib/availability.ts). Stored
+// dates are calendar days at midnight UTC, so they are read as days, not as moments.
 function effectiveEnd(range: Range): Date {
-  const end = new Date(range.endDate)
-  const bufferDays = range.applyReturnBuffer ? (range.returnBufferDays ?? 2) : 0
-  end.setDate(end.getDate() + bufferDays)
-  end.setHours(23, 59, 59, 999)
-  return end
+  return computeReturnDate(range)
+}
+
+// A date worked out here is a local one, unlike the stored ones fmtDate reads.
+function fmtReturn(date: Date): string {
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 function getRangeStatus(range: Range): RangeStatus {
   if (!range.startDate || !range.endDate) return 'upcoming'
   const now = new Date()
   now.setHours(0, 0, 0, 0)
-  const start = new Date(range.startDate)
-  start.setHours(0, 0, 0, 0)
-  const end = effectiveEnd(range)
-  if (now > end) return 'past'
-  if (now >= start) return 'active'
+  if (now > effectiveEnd(range)) return 'past'
+  if (now >= parseLocalDate(range.startDate)) return 'active'
   return 'upcoming'
 }
 
@@ -552,7 +553,7 @@ function StatusBanner({ ranges }: { ranges: Range[] }) {
 
   if (activeRange) {
     const end = effectiveEnd(activeRange)
-    const returnStr = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    const returnStr = fmtReturn(end)
     return (
       <div style={{
         padding: '0.75rem 1rem', background: 'rgba(251,146,60,0.1)',
@@ -622,7 +623,7 @@ function RangeCard({
         : `${fmtDateShort(range.startDate)} - ${fmtDate(range.endDate)}`)
     : 'No dates set'
 
-  const returnStr = fmtDate(end.toISOString())
+  const returnStr = fmtReturn(end)
 
   return (
     <div style={{
@@ -735,6 +736,17 @@ export function AvailabilityEditorClient({ initialRanges }: { initialRanges: Ran
     return (a.startDate || '').localeCompare(b.startDate || '')
   })
 
+  // Leaving the page (the side menu loads a new one) would drop unsaved periods.
+  useEffect(() => {
+    if (!hasChanges) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [hasChanges])
+
   function openAdd() {
     setEditingIndex(null)
     setModalOpen(true)
@@ -751,9 +763,17 @@ export function AvailabilityEditorClient({ initialRanges }: { initialRanges: Ran
   }
 
   function handleModalSave(form: FormData) {
+    const before = editingIndex !== null ? ranges[editingIndex] : undefined
+    // A period moved to other dates is a new absence: its return reminder is due again.
+    const moved = before !== undefined && (
+      isoToInput(before.startDate) !== form.startDate ||
+      isoToInput(before.endDate) !== form.endDate ||
+      before.applyReturnBuffer !== form.applyReturnBuffer ||
+      before.returnBufferDays !== form.returnBufferDays
+    )
     const newRange: Range = {
-      id: editingIndex !== null ? ranges[editingIndex]?.id : undefined,
-      notificationSent: editingIndex !== null ? ranges[editingIndex]?.notificationSent : undefined,
+      id: before?.id,
+      notificationSent: moved ? false : before?.notificationSent,
       internalLabel: form.internalLabel,
       startDate: inputToIso(form.startDate),
       endDate: inputToIso(form.endDate),

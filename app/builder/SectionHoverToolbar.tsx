@@ -1,6 +1,7 @@
 'use client'
 
 import { createUsePuck, useGetPuck } from '@measured/puck'
+import { reorderKeepingSelection } from './reorderKeepingSelection'
 
 // Scoped hook (per Puck's own guidance - the bare `usePuck()` hook subscribes
 // to the ENTIRE app state and re-renders on every store tick, including every
@@ -26,10 +27,9 @@ const usePuck = createUsePuck()
 // only override that reliably identifies which block it's for
 // (componentId/componentType - `actionBar` only gets a display label), so
 // every action here is rebuilt on it using public usePuck() API:
-// `getSelectorForId` for selection, and `setData` array edits (scoped to
-// top-level content - this codebase has no nested slot/dropzone fields today)
-// for duplicate/delete/reorder - deliberately avoiding Puck's private,
-// unexported root-zone-id string.
+// `getSelectorForId` for selection, and Puck's own duplicate/remove/reorder
+// actions with the zone that selector gives. Those record an Undo step and give a
+// copied section's elements new ids, which editing the content list by hand does not.
 //
 // "Change Layout" only appears for blocks that actually have a layout picker
 // (Hero/SplitImageText/PhotoGallery per TYN-329) and, like "Open Editor" and
@@ -70,39 +70,20 @@ export function SectionHoverToolbar({
   }
 
   const duplicate = () => {
-    if (index === -1) return
-    const clone = structuredClone(content[index]) as (typeof content)[number]
-    clone.props.id = `${componentType}-${crypto.randomUUID()}`
-    getPuck().dispatch({
-      type: 'setData',
-      data: (prev) => {
-        const next = [...prev.content]
-        next.splice(index + 1, 0, clone)
-        return { ...prev, content: next }
-      },
-    })
+    const { dispatch, getSelectorForId } = getPuck()
+    const selector = getSelectorForId(componentId)
+    if (!selector) return
+    dispatch({ type: 'duplicate', sourceIndex: selector.index, sourceZone: selector.zone as string })
   }
 
   const remove = () => {
-    if (index === -1) return
-    getPuck().dispatch({
-      type: 'setData',
-      data: (prev) => ({ ...prev, content: prev.content.filter((item) => item.props.id !== componentId) }),
-    })
+    const { dispatch, getSelectorForId } = getPuck()
+    const selector = getSelectorForId(componentId)
+    if (!selector) return
+    dispatch({ type: 'remove', index: selector.index, zone: selector.zone as string })
   }
 
-  const move = (direction: -1 | 1) => {
-    const target = index + direction
-    if (index === -1 || target < 0 || target >= content.length) return
-    getPuck().dispatch({
-      type: 'setData',
-      data: (prev) => {
-        const next = [...prev.content]
-        ;[next[index], next[target]] = [next[target], next[index]]
-        return { ...prev, content: next }
-      },
-    })
-  }
+  const move = (direction: -1 | 1) => reorderKeepingSelection(getPuck, componentId, direction)
 
   return (
     <>

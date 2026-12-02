@@ -1,6 +1,16 @@
-import type { Access, CollectionConfig } from 'payload'
+import { APIError, type Access, type CollectionBeforeOperationHook, type CollectionConfig } from 'payload'
 import { isAdmin } from '@/app/lib/access'
+import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 import { SESSION_SECONDS } from '@/app/lib/session'
+
+// Payload's own minimum is 3 characters. A beforeOperation hook is the one place that sees a
+// new password on create, update and reset alike.
+const requireLongPassword: CollectionBeforeOperationHook = ({ args }) => {
+  const password = (args as { data?: { password?: unknown } }).data?.password
+  if (typeof password === 'string' && password.length > 0 && password.length < MIN_PASSWORD_LENGTH) {
+    throw new APIError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`, 400, undefined, true)
+  }
+}
 
 // Admins manage everyone; editors can only see/update their own account (e.g.
 // changing their own password via the admin's Account page).
@@ -13,12 +23,22 @@ const isAdminOrSelf: Access = ({ req, id }) => {
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  auth: { tokenExpiration: SESSION_SECONDS },
+  auth: {
+    tokenExpiration: SESSION_SECONDS,
+    // Payload's default sends the sign-in cookie over plain http too.
+    cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
+    // Anyone can ask for a reset email to any address, so one address gets one every five
+    // minutes at most (the default is every 15 seconds).
+    forgotPassword: { minRequestInterval: 5 * 60 * 1000 },
+  },
   access: {
     read: isAdminOrSelf,
     update: isAdminOrSelf,
     create: isAdmin,
     delete: isAdmin,
+    // Payload's default lets any signed-in person unlock any account, which would let an
+    // editor remove the lockout that guards an admin's password.
+    unlock: isAdmin,
   },
   admin: {
     useAsTitle: 'email',
@@ -72,10 +92,26 @@ export const Users: CollectionConfig = {
       type: 'checkbox',
       label: 'Must Change Password on Next Login',
       defaultValue: false,
+      // Kept in the sign-in token so proxy.ts can hold the person at the password prompt
+      // without a database read on every request.
+      saveToJWT: true,
       admin: {
         position: 'sidebar',
-        description: 'When checked, the user is prompted to set a new password before accessing the admin.',
+        description: 'When checked, the user is prompted to set a new password before using the studio.',
       },
     },
   ],
+  hooks: {
+    beforeOperation: [requireLongPassword],
+    beforeChange: [
+      // The flag clears when the owner picks a new password, never because their own request
+      // said so. An admin can still clear it on someone else's account.
+      ({ data, originalDoc, operation, req }) => {
+        if (operation !== 'update' || !originalDoc?.mustChangePassword || !req.user) return data
+        if (req.user.id !== originalDoc.id) return data
+        const chosePassword = typeof data.password === 'string' && data.password.length > 0
+        return { ...data, mustChangePassword: !chosePassword }
+      },
+    ],
+  },
 }

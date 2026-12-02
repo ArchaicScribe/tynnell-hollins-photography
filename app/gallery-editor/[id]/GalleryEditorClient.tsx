@@ -87,6 +87,8 @@ export function GalleryEditorClient({
   // Empty string = no new password typed yet. When initialPasswordSet is true we show
   // a placeholder so the hash is never sent to the client.
   const [galleryPassword, setGalleryPassword] = useState('')
+  // Whether the server holds a password now: unticking protection and saving removes it.
+  const [hasStoredPassword, setHasStoredPassword] = useState(initialPasswordSet)
   const [coverId, setCoverId] = useState<number | null>(initialCoverId)
   const [coverThumb, setCoverThumb] = useState<string | null>(initialCoverThumb)
   const [heroUrl, setHeroUrl] = useState<string | null>(initialHeroUrl)
@@ -121,7 +123,15 @@ export function GalleryEditorClient({
   const saveMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const markChanged = () => setHasChanges(true)
+  // Counts changes, so a save can tell whether anything moved while it was in flight.
+  const revision = useRef(0)
+  const refusedRevision = useRef(-1)
+  const hasLeft = useRef(false)
+
+  const markChanged = () => {
+    revision.current += 1
+    setHasChanges(true)
+  }
 
   const deleteGallery = async () => {
     setDeleting(true)
@@ -193,7 +203,6 @@ export function GalleryEditorClient({
       })
       if (res.ok) {
         setShareSuccess(true)
-        setHasChanges(false)
       } else {
         const data = await res.json().catch(() => ({}))
         setShareError(data.error || 'Could not send email. Please try again.')
@@ -327,6 +336,11 @@ export function GalleryEditorClient({
     setSaving(true)
     setError('')
     const targetStatus = newStatus ?? status
+    const sent = revision.current
+    const refused = () => {
+      refusedRevision.current = sent
+      if (hasLeft.current) window.alert(`The last changes to "${title}" could not be saved. Open that gallery and check it.`)
+    }
     try {
       const res = await fetch(`/api/galleries/${galleryId}`, {
         method: 'PATCH',
@@ -361,7 +375,10 @@ export function GalleryEditorClient({
         }),
       })
       if (res.ok) {
-        setHasChanges(false)
+        if (!isPasswordProtected) setHasStoredPassword(false)
+        else if (galleryPassword.trim()) setHasStoredPassword(true)
+        // Anything changed since this was sent stays unsaved, and autosave picks it up.
+        if (revision.current === sent) setHasChanges(false)
         if (newStatus) setStatus(newStatus)
         if (saveMsgTimer.current) clearTimeout(saveMsgTimer.current)
         setSaveMsg(newStatus === 'published' ? 'Published!' : 'Saved')
@@ -376,12 +393,25 @@ export function GalleryEditorClient({
         }
       } else {
         setError('Save failed. Please try again.')
+        refused()
       }
     } catch {
       setError('Save failed. Check your connection.')
+      refused()
     }
     setSaving(false)
   }
+
+  // Leaving for another screen inside the autosave pause must not drop the change.
+  const latest = useRef({ save, hasChanges })
+  useEffect(() => {
+    latest.current = { save, hasChanges }
+  })
+  useEffect(() => () => {
+    if (!latest.current.hasChanges) return
+    hasLeft.current = true
+    void latest.current.save()
+  }, [])
 
   useEffect(() => () => {
     if (saveMsgTimer.current) clearTimeout(saveMsgTimer.current)
@@ -392,11 +422,13 @@ export function GalleryEditorClient({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!hasChanges || saving || uploading) return
+    // A refused save is not repeated on a timer; the next change tries again.
+    if (refusedRevision.current === revision.current) return
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
     autoSaveTimer.current = setTimeout(() => { void save() }, 2500)
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasChanges, title, slug, category, status, featured, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
+  }, [hasChanges, saving, uploading, title, slug, category, status, featured, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
 
   // Warn before closing/navigating away with unsaved changes
   useEffect(() => {
@@ -426,8 +458,8 @@ export function GalleryEditorClient({
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saving, selectMode, title, slug, category, status, featured, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, coverId, photos, eventDate])
+  // Rebound on every render on purpose: a list of fields here fell behind and saved old values.
+  })
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#141414', overflow: 'hidden' }}>
@@ -910,11 +942,15 @@ export function GalleryEditorClient({
                         type="text"
                         value={galleryPassword}
                         onChange={e => setField(setGalleryPassword)(e.target.value)}
-                        placeholder={initialPasswordSet ? 'Leave blank to keep existing password' : 'Set a password...'}
+                        placeholder={hasStoredPassword ? 'Leave blank to keep existing password' : 'Set a password...'}
                         style={{ background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '0.5rem 0.65rem', color: '#e6e1de', fontSize: '0.875rem', outline: 'none', fontFamily: ui }}
                         aria-label="Gallery password"
                       />
-                      <span style={{ fontSize: '0.67rem', color: '#3a3a3a', fontFamily: ui }}>Share this with your clients</span>
+                      {!hasStoredPassword && !galleryPassword.trim() ? (
+                        <span style={{ fontSize: '0.72rem', color: '#f0a3a3', fontFamily: ui }}>No password yet, so nobody can open this gallery. Type one.</span>
+                      ) : (
+                        <span style={{ fontSize: '0.67rem', color: '#3a3a3a', fontFamily: ui }}>Share this with your clients</span>
+                      )}
                     </label>
                   )}
                 </div>

@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest'
-import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from './emails'
+import { inquiryEmailHtml, clientAcknowledgmentEmailHtml, templatedCtaEmailHtml } from './emails'
+
+describe('templatedCtaEmailHtml button', () => {
+  // The link is built from a gallery's web address, which a signed-in editor can change.
+  it('keeps the link and label inside the button', () => {
+    const html = templatedCtaEmailHtml({
+      eyebrowText: 'e', headingHtml: 'h', bodyHtml: 'b',
+      ctaHref: 'https://x.test/portfolio/a"></a><a href="https://evil.example">Sign in',
+      ctaLabel: '<img src=x>',
+    })
+
+    expect(html).not.toContain('<a href="https://evil.example"')
+    expect(html).not.toContain('<img src=x>')
+  })
+})
 
 describe('inquiryEmailHtml', () => {
   const fields = {
@@ -66,5 +80,32 @@ describe('inquiry emails without phone, preference or date', () => {
     expect(html).toContain('Wedding</strong> session')
     expect(html).not.toContain(' on <strong>')
     expect(html).not.toContain('undefined')
+  })
+})
+
+describe('the invite and return emails', () => {
+  it('invite says a studio account, since an invited person may be an editor', async () => {
+    const { adminInviteEmailHtml } = await import('./emails')
+    const html = adminInviteEmailHtml({ name: 'Rowan', email: 'r@x.test', tempPassword: 'abc', loginUrl: 'https://x.test/admin/login' })
+
+    expect(html).toContain('a studio account')
+    expect(html).not.toContain('admin account')
+  })
+
+  it('return notice links to the studio, not the raw admin', async () => {
+    const { oooReturnNotificationEmailHtml } = await import('./emails')
+    const html = oooReturnNotificationEmailHtml({ internalLabel: 'Trip', returnDate: 'May 5' })
+
+    expect(html).toContain('https://tynnellhollinsphotography.com/studio')
+    expect(html).not.toContain('/admin')
+  })
+
+  it('acknowledgment links to the portfolio and services pages', async () => {
+    const { clientAcknowledgmentEmailHtml } = await import('./emails')
+    const html = clientAcknowledgmentEmailHtml({ name: 'Jane', sessionType: 'Wedding' })
+
+    expect(html).toContain("href='https://tynnellhollinsphotography.com/portfolio'")
+    expect(html).toContain("href='https://tynnellhollinsphotography.com/services'")
+    expect(html).not.toContain('${SITE_URL}')
   })
 })

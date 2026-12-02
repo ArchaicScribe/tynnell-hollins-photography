@@ -87,6 +87,8 @@ export default async function GalleryEditorPage({ params, searchParams }: Props)
 
   return (
     <GalleryEditorClient
+      // Opening another gallery starts a fresh editor, and the old one saves what is pending.
+      key={gallery.id}
       galleryId={gallery.id}
       initialTitle={gallery.title}
       initialSlug={typeof gallery.slug === 'string' ? gallery.slug : null}

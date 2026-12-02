@@ -26,6 +26,8 @@ import { Projects } from './collections/Projects'
 import { FavoriteLists } from './collections/FavoriteLists'
 import { sendPayloadEmail } from './app/lib/payloadEmail'
 import { CONTACT_EMAIL } from './app/lib/constants'
+import { trustedOrigins } from './app/lib/siteOrigins'
+import { logRefusedRequest, withSecurityLog } from './app/lib/securityLog'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -94,10 +96,13 @@ export default buildConfig({
     },
   },
   sharp,
-  collections: [Users, Photos, Galleries, Testimonials, Services, Posts, Pages, Projects, FavoriteLists],
+  // Sign-ins, account changes and deletions leave a "[security]" line in the logs.
+  collections: [Users, Photos, Galleries, Testimonials, Services, Posts, Pages, Projects, FavoriteLists].map(withSecurityLog),
+  hooks: { afterError: [logRefusedRequest] },
   globals: [HeroSlides, AboutPage, SiteConfig, SiteDesign, BookingSettings, Availability, GalleryPresets, EmailTemplates],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
+  csrf: trustedOrigins(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },

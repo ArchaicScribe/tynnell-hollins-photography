@@ -35,7 +35,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Page not found' }, { status: 404 })
   }
 
-  const targetPath = page.isHomepage ? '/' : page.promotedRoute ? `/${page.promotedRoute}` : `/${page.slug}`
+  // Leading slashes are dropped: "//other.site" would send the redirect off this site.
+  const targetPath = page.isHomepage ? '/' : page.promotedRoute ? `/${page.promotedRoute}` : `/${String(page.slug).replace(/^[/\\]+/, '')}`
 
   const dm = await draftMode()
   dm.enable()

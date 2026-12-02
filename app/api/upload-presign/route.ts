@@ -7,16 +7,17 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 export const dynamic = 'force-dynamic'
 
-// MIME types accepted for presigned upload.
+// MIME types accepted for presigned upload, with the extension each is stored under. The
+// extension comes from the type, never from the file name, which could say anything.
 // HEIC/HEIF are excluded: sharp on Vercel does not support them without
 // native libheif, so the ingest step would crash with a 500. Tynnell
 // should export/convert iPhone photos to JPEG before uploading.
-const ALLOWED_TYPES = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  'image/gif',
+const ALLOWED_TYPES = new Map([
+  ['image/jpeg', 'jpg'],
+  ['image/jpg', 'jpg'],
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+  ['image/gif', 'gif'],
 ])
 
 // Extensions that map to unsupported formats, for a clear rejection message
@@ -66,7 +67,8 @@ export async function POST(request: Request) {
     )
   }
 
-  if (!contentType || !ALLOWED_TYPES.has(contentType)) {
+  const storedExt = ALLOWED_TYPES.get(contentType)
+  if (!storedExt) {
     return NextResponse.json(
       { error: `File type "${contentType}" is not supported. Please upload JPEG, PNG, WebP, or GIF files.` },
       { status: 415 }
@@ -74,7 +76,7 @@ export async function POST(request: Request) {
   }
 
   // Use a temp/ prefix with a UUID so the key is unguessable and easy to clean up
-  const key = `temp/${crypto.randomUUID()}-${Date.now()}.${ext || 'jpg'}`
+  const key = `temp/${crypto.randomUUID()}-${Date.now()}.${storedExt}`
 
   if (!process.env.R2_ACCOUNT_ID) {
     console.error('[upload-presign] R2_ACCOUNT_ID is not set')
@@ -89,7 +91,9 @@ export async function POST(request: Request) {
       ContentType: contentType,
     })
     // 10-minute window: enough for a slow connection uploading a large RAW/JPEG
-    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 600 })
+    // The type must be named in signableHeaders: otherwise only the host is signed and the
+    // browser may send any Content-Type, including a web page.
+    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 600, signableHeaders: new Set(['content-type']) })
     return NextResponse.json({ uploadUrl, key })
   } catch (err) {
     console.error('[upload-presign] failed to generate presigned URL:', err)

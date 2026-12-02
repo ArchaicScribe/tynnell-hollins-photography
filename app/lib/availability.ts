@@ -3,6 +3,8 @@
  * Used by the contact API route, Stripe webhook, and contact page.
  */
 
+import { studioToday } from './studioTime'
+
 export interface BlockedRange {
   internalLabel?: string | null
   startDate?: string | null
@@ -52,8 +54,7 @@ function formatDate(date: Date): string {
  * any blocked range, or null if Tynnell is currently available.
  */
 export function getActiveOoo(ranges: BlockedRange[]): ActiveOoo | null {
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
+  const now = studioToday()
 
   for (const range of ranges) {
     if (!range.startDate || !range.endDate) continue
@@ -63,10 +64,11 @@ export function getActiveOoo(ranges: BlockedRange[]): ActiveOoo | null {
 
     if (now >= start && now <= returnDate) {
       const returnDateStr = formatDate(returnDate)
+      // `||`: a message that was typed and then cleared is saved as empty text.
       const message = (
-        range.customerMessage ??
+        range.customerMessage ||
         `I am currently away and will be back accepting inquiries on ${returnDateStr}.`
-      ).replace('{returnDate}', returnDateStr)
+      ).replaceAll('{returnDate}', returnDateStr)
 
       return { returnDate, message }
     }
@@ -93,7 +95,7 @@ export function getBlockedDateResult(
 
   const submitted = parseLocalDate(dateStr)
 
-  const now = new Date()
+  const now = studioToday()
 
   for (const range of ranges) {
     if (!range.startDate || !range.endDate) continue
@@ -106,9 +108,9 @@ export function getBlockedDateResult(
     if (submitted >= start && submitted <= returnDate) {
       const returnDateStr = formatDate(returnDate)
       const message = (
-        range.customerMessage ??
+        range.customerMessage ||
         'That date is not currently available. Please select a different date or reach out directly.'
-      ).replace('{returnDate}', returnDateStr)
+      ).replaceAll('{returnDate}', returnDateStr)
 
       return { blocked: true, message }
     }

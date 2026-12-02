@@ -5,7 +5,9 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
-import { getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { getClientIp, strictLimit } from '@/app/lib/ratelimit'
+import { isBcryptHash } from '@/app/lib/bcryptHash'
+import { logSecurity } from '@/app/lib/securityLog'
 
 // 10 attempts per IP per 15 minutes to slow brute-force attacks
 const galleryAuthRatelimit = new Ratelimit({
@@ -21,7 +23,11 @@ function makeToken(slug: string, passwordHash: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const { success } = await safeLimit(galleryAuthRatelimit, getClientIp(req))
+  // Fails closed: with the counter down, a password could be guessed without limit.
+  const { success, unavailable } = await strictLimit(galleryAuthRatelimit, getClientIp(req))
+  if (unavailable) {
+    return NextResponse.json({ error: 'Something went wrong. Please try again in a moment.' }, { status: 503 })
+  }
   if (!success) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 })
   }
@@ -62,8 +68,7 @@ export async function POST(req: NextRequest) {
   // The plaintext branch uses timingSafeEqual rather than === so a legacy
   // password can't be guessed character-by-character via response timing.
   const storedPassword: string = gallery.password
-  const isHashed = storedPassword.startsWith('$2')
-  const valid = isHashed
+  const valid = isBcryptHash(storedPassword)
     ? await bcrypt.compare(password, storedPassword)
     : (() => {
         const a = Buffer.from(password)
@@ -72,6 +77,7 @@ export async function POST(req: NextRequest) {
       })()
 
   if (!valid) {
+    logSecurity('album-password-refused', { slug: String(slug), ip: getClientIp(req) })
     return NextResponse.json({ error: 'Incorrect password' }, { status: 401 })
   }
 

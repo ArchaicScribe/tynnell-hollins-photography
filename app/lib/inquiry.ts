@@ -5,6 +5,9 @@ export type InquiryKind = 'wedding' | 'portrait'
 
 export const PORTRAIT_SESSIONS = ['Couple', 'Maternity', 'Newborn', 'Family'] as const
 
+// The choices on the long contact form.
+export const SESSION_TYPES = ['Wedding', 'Engagement', 'Portrait', 'Family', 'Maternity', 'Event', 'Other'] as const
+
 export function parseInquiryKind(v: unknown): InquiryKind | null | 'invalid' {
   if (v === undefined || v === null || v === '') return null
   if (v === 'wedding' || v === 'portrait') return v

@@ -2,15 +2,17 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { getPayload } from 'payload'
-import { Render, resolveAllData } from '@measured/puck/rsc'
+import { Render } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
-import type { Photo } from '@/payload-types'
+import { resolveBlockData } from '@/app/builder/resolveBlockData'
+import { publicCover } from '@/app/lib/publicCover'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import BlogClient from './BlogClient'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import styles from './page.module.css'
 import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
+import { publicPostsWhere } from '@/app/lib/publicPosts'
 
 export const revalidate = 3600
 
@@ -46,7 +48,7 @@ export default async function BlogPage() {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'posts',
-    where: { status: { equals: 'published' } },
+    where: publicPostsWhere(),
     sort: '-publishedAt',
     depth: 1,
     limit: 200,
@@ -59,7 +61,7 @@ export default async function BlogPage() {
     publishedAt: p.publishedAt ?? null,
     category: p.category ?? null,
     excerpt: p.excerpt ?? null,
-    coverImage: (typeof p.coverImage === 'object' && p.coverImage !== null ? p.coverImage as Photo : null),
+    coverImage: publicCover(p.coverImage),
   }))
 
   // Hero: most recent post's cover photo
@@ -91,7 +93,7 @@ export default async function BlogPage() {
     return (
       <>
         {blogSchema && <JsonLd data={blogSchema} />}
-        <Render config={puckConfig} data={await resolveAllData(data, puckConfig)} />
+        <Render config={puckConfig} data={await resolveBlockData(data)} />
       </>
     )
   }

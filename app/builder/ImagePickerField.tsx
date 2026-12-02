@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 import { isUnsupportedImage, uploadPhotoToLibrary, type IngestedPhoto } from '@/app/lib/uploadPhoto'
 
 // Puck custom-field UI: pick an image from the photo library, OR upload a new
@@ -15,16 +16,23 @@ const CAT_LABELS: Record<string, string> = {
 }
 
 const thumbOf = (p: PhotoDoc) => p.sizes?.thumbnail?.url ?? p.url ?? ''
-const valueOf = (p: PhotoDoc) => p.sizes?.card?.url ?? p.url ?? ''
 
-export function ImagePickerField({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+// `keepOriginal` is for logos and the watermark: the web copy is a JPEG cut to 4 by 3 from the
+// middle, which crops them and fills see-through parts with black.
+export function ImagePickerField({ value, onChange, keepOriginal }: { value?: string; onChange: (v: string) => void; keepOriginal?: boolean }) {
+  const valueOf = (p: PhotoDoc) => (keepOriginal ? p.url : p.sizes?.card?.url ?? p.url) ?? ''
   const [open, setOpen] = useState(false)
   const [photos, setPhotos] = useState<PhotoDoc[]>([])
   const [loading, setLoading] = useState(false)
   const [cat, setCat] = useState('all')
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // Counts the times the picker has been shut or taken off the screen. An upload that
+  // finishes afterwards must not change whatever is being edited by then.
+  const closings = useRef(0)
+  useEffect(() => () => { closings.current++ }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -37,14 +45,17 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
     setOpen(true)
     setCat('all')
     setUploadError('')
+    setLoadError('')
     setLoading(true)
-    fetch('/api/photos?limit=500&depth=0', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data: { docs?: PhotoDoc[] }) => {
+    loadJson<{ docs?: PhotoDoc[] }>('/api/photos?limit=500&depth=0')
+      .then((data) => {
         setPhotos(data.docs ?? [])
         setLoading(false)
       })
-      .catch(() => setLoading(false))
+      .catch((err) => {
+        setLoadError(loadMessage(err))
+        setLoading(false)
+      })
   }, [])
 
   const handleUpload = async (file: File) => {
@@ -55,9 +66,11 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
       return
     }
     setUploading(true)
+    const startedAt = closings.current
     try {
       const doc = await uploadPhotoToLibrary(file)
       setPhotos((prev) => [doc, ...prev])
+      if (closings.current !== startedAt) return
       onChange(valueOf(doc))
       setOpen(false)
     } catch (e) {
@@ -157,6 +170,8 @@ export function ImagePickerField({ value, onChange }: { value?: string; onChange
             <div style={{ flex: 1, overflowY: 'auto', padding: '0.85rem 1.2rem' }}>
               {loading ? (
                 <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>Loading photos...</p>
+              ) : loadError && photos.length === 0 ? (
+                <p role="alert" style={{ textAlign: 'center', color: '#f87171', padding: '2.5rem' }}>{loadError}</p>
               ) : filtered.length === 0 ? (
                 <p style={{ textAlign: 'center', color: '#9b9a9a', padding: '2.5rem' }}>No photos here yet. Use Upload Photo to add one.</p>
               ) : (

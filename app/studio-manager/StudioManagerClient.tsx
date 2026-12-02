@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import type { MonthRevenue } from './page'
+import type { MonthRevenue, Revenue } from './revenue'
 
 const ui = 'var(--font-heading, Archivo), sans-serif'
 
@@ -36,9 +36,6 @@ function TemplatesIcon() {
 }
 function SettingsIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-}
-function BellIcon() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
 }
 function ChevronDownIcon() {
   return <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
@@ -95,7 +92,8 @@ function RevenueChart({ data }: { data: MonthRevenue[] }) {
   const yMax = tickStep * yTicks
 
   const pts = data.map((d, i) => ({
-    x: PAD.left + (i / (data.length - 1)) * plotW,
+    // One month on its own sits in the middle.
+    x: PAD.left + (data.length > 1 ? i / (data.length - 1) : 0.5) * plotW,
     y: PAD.top + plotH - (d.amount / yMax) * plotH,
     label: d.label,
     amount: d.amount,
@@ -159,22 +157,36 @@ function RevenueChart({ data }: { data: MonthRevenue[] }) {
 // Sidebar
 // ---------------------------------------------------------------------------
 
-const NAV_ITEMS = [
+// `soon` marks what is not built yet: shown, so the layout is complete, but not a link.
+// Booking Settings is open to admins only, and so is the money.
+type MenuItem = { label: string; icon: React.ReactNode; href: string; active?: boolean; soon?: boolean; adminOnly?: boolean }
+const allowed = <T extends { adminOnly?: boolean }>(items: T[], isAdmin: boolean) => items.filter((item) => isAdmin || !item.adminOnly)
+
+const NAV_ITEMS: MenuItem[] = [
   { label: 'Home', icon: <HomeIcon />, href: '/studio-manager', active: true },
   { label: 'Projects', icon: <ProjectsIcon />, href: '/studio-manager/projects' },
-  { label: 'Contacts', icon: <ContactsIcon />, href: '/studio-manager/contacts' },
-  { label: 'Inbox', icon: <InboxIcon />, href: '/studio-manager/inbox' },
+  { label: 'Contacts', icon: <ContactsIcon />, href: '/studio-manager/contacts', soon: true },
+  { label: 'Inbox', icon: <InboxIcon />, href: '/studio-manager/inbox', soon: true },
 ]
 
-const TOOL_ITEMS = [
-  { label: 'Payments', icon: <PaymentsIcon />, href: '/studio-manager/payments' },
-  { label: 'Bookings', icon: <BookingsIcon />, href: '/admin/globals/booking-settings' },
-  { label: 'Documents', icon: <DocumentsIcon />, href: '/studio-manager/documents' },
-  { label: 'Templates', icon: <TemplatesIcon />, href: '/studio-manager/templates' },
-  { label: 'Settings', icon: <SettingsIcon />, href: '/admin/globals/booking-settings' },
+const TOOL_ITEMS: MenuItem[] = [
+  { label: 'Payments', icon: <PaymentsIcon />, href: '/studio-manager', adminOnly: true },
+  { label: 'Bookings', icon: <BookingsIcon />, href: '/admin/globals/booking-settings', adminOnly: true },
+  { label: 'Documents', icon: <DocumentsIcon />, href: '/studio-manager/documents', soon: true },
+  { label: 'Templates', icon: <TemplatesIcon />, href: '/studio-manager/templates', soon: true },
+  { label: 'Settings', icon: <SettingsIcon />, href: '/admin/globals/booking-settings', adminOnly: true },
 ]
 
-function NavItem({ label, icon, href, active }: { label: string; icon: React.ReactNode; href: string; active?: boolean }) {
+function NavItem({ label, icon, href, active, soon }: MenuItem) {
+  if (soon) {
+    return (
+      <span aria-disabled="true" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 12px', color: '#4a4a4a', fontSize: 14, fontFamily: ui }}>
+        {icon}
+        {label}
+        <span style={{ marginLeft: 'auto', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Soon</span>
+      </span>
+    )
+  }
   return (
     <Link href={href} style={{
       display: 'flex', alignItems: 'center', gap: 12,
@@ -193,7 +205,7 @@ function NavItem({ label, icon, href, active }: { label: string; icon: React.Rea
   )
 }
 
-function Sidebar({ userName }: { userName: string }) {
+function Sidebar({ userName, isAdmin }: { userName: string; isAdmin: boolean }) {
   const initials = userName.includes('@')
     ? userName[0].toUpperCase()
     : userName.split(' ').map((p: string) => p[0]).join('').toUpperCase().slice(0, 2)
@@ -262,13 +274,10 @@ function Sidebar({ userName }: { userName: string }) {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#666', padding: 4, borderRadius: 6 }}>
-            <BellIcon />
-          </button>
           <div style={{
             width: 28, height: 28, borderRadius: '50%', background: '#2dd4bf',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 11, fontWeight: 700, color: '#111', fontFamily: ui, flexShrink: 0, cursor: 'pointer',
+            fontSize: 11, fontWeight: 700, color: '#111', fontFamily: ui, flexShrink: 0,
           }}>
             {initials}
           </div>
@@ -285,7 +294,7 @@ function Sidebar({ userName }: { userName: string }) {
           Tools
         </div>
 
-        {TOOL_ITEMS.map(item => (
+        {allowed(TOOL_ITEMS, isAdmin).map(item => (
           <NavItem key={item.label} {...item} />
         ))}
       </nav>
@@ -297,17 +306,26 @@ function Sidebar({ userName }: { userName: string }) {
 // Create section
 // ---------------------------------------------------------------------------
 
-const CREATE_ITEMS = [
+type CreateItem = { label: string; illustration: React.ReactNode; href: string; soon?: boolean; adminOnly?: boolean }
+const CREATE_ITEMS: CreateItem[] = [
   { label: 'Project', illustration: <DocIllustration lines={3} />, href: '/studio-manager/projects/new' },
-  { label: 'Invoice', illustration: <DocIllustration lines={4} hasCircle />, href: '/studio-manager/invoices/new' },
-  { label: 'Contract', illustration: <DocIllustration lines={3} hasPen />, href: '/studio-manager/contracts/new' },
-  { label: 'Questionnaire', illustration: <DocIllustration lines={5} />, href: '/studio-manager/questionnaires/new' },
-  { label: 'Quote', illustration: <DocIllustration lines={3} hasClip />, href: '/studio-manager/quotes/new' },
-  { label: 'Session', illustration: <DocIllustration lines={2} hasTable />, href: '/admin/globals/booking-settings' },
+  { label: 'Invoice', illustration: <DocIllustration lines={4} hasCircle />, href: '/studio-manager/invoices/new', soon: true },
+  { label: 'Contract', illustration: <DocIllustration lines={3} hasPen />, href: '/studio-manager/contracts/new', soon: true },
+  { label: 'Questionnaire', illustration: <DocIllustration lines={5} />, href: '/studio-manager/questionnaires/new', soon: true },
+  { label: 'Quote', illustration: <DocIllustration lines={3} hasClip />, href: '/studio-manager/quotes/new', soon: true },
+  { label: 'Session', illustration: <DocIllustration lines={2} hasTable />, href: '/admin/globals/booking-settings', adminOnly: true },
 ]
 
-function CreateCard({ label, illustration, href }: { label: string; illustration: React.ReactNode; href: string }) {
+function CreateCard({ label, illustration, href, soon }: CreateItem) {
   const [hovered, setHovered] = useState(false)
+  if (soon) {
+    return (
+      <div aria-disabled="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', padding: '24px 16px 16px', background: '#121212', border: '1px solid #1a1a1a', borderRadius: 10, minHeight: 140, gap: 12 }}>
+        <span style={{ opacity: 0.35 }}>{illustration}</span>
+        <span style={{ color: '#4a4a4a', fontSize: 13, fontFamily: ui }}>{label} (soon)</span>
+      </div>
+    )
+  }
   return (
     <Link
       href={href}
@@ -337,27 +355,31 @@ function CreateCard({ label, illustration, href }: { label: string; illustration
 // ---------------------------------------------------------------------------
 
 type Props = {
-  greeting: string
-  today: string
-  monthlyRevenue: MonthRevenue[]
-  totalRevenue: number
+  name: string
   userName: string
+  /** Null for people who may not see the money. */
+  revenue: Revenue | null
 }
 
-export function StudioManagerClient({ greeting, today, monthlyRevenue, userName }: Props) {
-  const [revenueWindow, setRevenueWindow] = useState<'12mo' | '6mo' | '30d'>('12mo')
+const partOfDay = (hour: number) => (hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening')
 
-  const filteredRevenue = revenueWindow === '12mo'
-    ? monthlyRevenue
-    : revenueWindow === '6mo'
-      ? monthlyRevenue.slice(-6)
-      : monthlyRevenue.slice(-1)
+export function StudioManagerClient({ name, userName, revenue }: Props) {
+  const [revenueWindow, setRevenueWindow] = useState<'12mo' | '6mo' | 'month'>('12mo')
+  const isAdmin = revenue !== null
 
+  // Read in the browser: the server's clock is in another time zone.
+  const [now, setNow] = useState<Date | null>(null)
+  useEffect(() => setNow(new Date()), [])
+  const greeting = now ? `Good ${partOfDay(now.getHours())}, ${name}` : `Welcome, ${name}`
+  const today = now?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) ?? ''
+
+  const months: MonthRevenue[] = revenue?.months ?? []
+  const filteredRevenue = revenueWindow === '12mo' ? months : months.slice(revenueWindow === '6mo' ? -6 : -1)
   const filteredTotal = filteredRevenue.reduce((s, m) => s + m.amount, 0)
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#111' }}>
-      <Sidebar userName={userName} />
+      <Sidebar userName={userName} isAdmin={isAdmin} />
 
       <main style={{ flex: 1, padding: '2.5rem 2.5rem', overflowY: 'auto' }}>
         {/* Greeting */}
@@ -373,20 +395,20 @@ export function StudioManagerClient({ greeting, today, monthlyRevenue, userName 
           </h2>
           <div style={{ height: '1px', background: '#1a1a1a', marginBottom: '1.25rem' }}/>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '0.75rem' }}>
-            {CREATE_ITEMS.map(item => (
+            {allowed(CREATE_ITEMS, isAdmin).map(item => (
               <CreateCard key={item.label} {...item} />
             ))}
           </div>
         </section>
 
         {/* Payments */}
-        <section>
+        {revenue && <section>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <h2 style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#444', textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: ui }}>
               Payments
             </h2>
             <div style={{ display: 'flex', gap: 6 }}>
-              {(['12mo', '6mo', '30d'] as const).map(w => (
+              {(['12mo', '6mo', 'month'] as const).map(w => (
                 <button
                   key={w}
                   onClick={() => setRevenueWindow(w)}
@@ -398,13 +420,18 @@ export function StudioManagerClient({ greeting, today, monthlyRevenue, userName 
                     fontSize: 11, fontFamily: ui, cursor: 'pointer',
                   }}
                 >
-                  {w === '12mo' ? 'Last 12 months' : w === '6mo' ? 'Last 6 months' : 'Last 30 days'}
+                  {w === '12mo' ? 'Last 12 months' : w === '6mo' ? 'Last 6 months' : 'This month'}
                 </button>
               ))}
             </div>
           </div>
           <div style={{ height: '1px', background: '#1a1a1a', marginBottom: '1.5rem' }}/>
 
+          {revenue.problem ? (
+            <p role="alert" style={{ margin: 0, background: '#141414', border: '1px solid #1e1e1e', borderRadius: 10, padding: '1.5rem 1.75rem', color: '#f87171', fontSize: 13, fontFamily: ui }}>
+              {revenue.problem}
+            </p>
+          ) : (
           <div style={{ background: '#141414', border: '1px solid #1e1e1e', borderRadius: 10, padding: '1.5rem 1.75rem' }}>
             <div style={{ marginBottom: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
@@ -418,7 +445,8 @@ export function StudioManagerClient({ greeting, today, monthlyRevenue, userName 
 
             <RevenueChart data={filteredRevenue} />
           </div>
-        </section>
+          )}
+        </section>}
       </main>
     </div>
   )

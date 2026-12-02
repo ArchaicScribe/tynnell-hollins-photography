@@ -95,6 +95,8 @@ export const Photos: CollectionConfig = {
     // TYN-11: the formats the upload route accepts. Anything else (TIFF, say)
     // gets no display copy and would be published at full resolution.
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+    // Payload will otherwise fetch any web address given instead of a file.
+    pasteURL: false,
   },
   admin: {
     group: 'My Portfolio',

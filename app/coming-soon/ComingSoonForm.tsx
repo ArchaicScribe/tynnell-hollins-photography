@@ -1,19 +1,35 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import Turnstile from '@/app/components/Turnstile/Turnstile'
 import styles from './page.module.css'
+
+// Same bot checks as the contact form (TYN-357). Unset, the widget does not render and the
+// server skips verification too.
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 type FormState = 'idle' | 'submitting' | 'success' | 'error'
 
 export default function ComingSoonForm() {
   const [state, setState] = useState<FormState>('idle')
   const [errorMsg, setErrorMsg] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  // A Turnstile token works once, so after any attempt the widget is remounted (new key) and the
+  // spent token dropped.
+  const [widgetKey, setWidgetKey] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setState('error')
+      setErrorMsg('Please complete the verification above.')
+      return
+    }
     setState('submitting')
     setErrorMsg('')
+    setTurnstileToken('')
+    setWidgetKey((k) => k + 1)
 
     const fd = new FormData(e.currentTarget)
     const body = {
@@ -22,6 +38,8 @@ export default function ComingSoonForm() {
       phone: fd.get('phone') as string,
       eventDate: fd.get('eventDate') as string,
       message: fd.get('message') as string,
+      website: fd.get('website') as string,
+      turnstileToken,
     }
 
     try {
@@ -127,6 +145,18 @@ export default function ComingSoonForm() {
           disabled={state === 'submitting'}
         />
       </div>
+
+      {/* Honeypot: invisible and unreachable for people, filled in by bots. */}
+      <div className={styles.honeypot} aria-hidden="true">
+        <label htmlFor="cs-website">Website</label>
+        <input id="cs-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
+
+      {TURNSTILE_SITE_KEY && (
+        <div className={styles.field}>
+          <Turnstile key={widgetKey} siteKey={TURNSTILE_SITE_KEY} onVerify={setTurnstileToken} />
+        </div>
+      )}
 
       {state === 'error' && (
         <p className={styles.errorMsg} role="alert">{errorMsg}</p>
