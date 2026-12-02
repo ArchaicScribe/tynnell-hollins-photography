@@ -68,3 +68,30 @@ describe('inquiry emails without phone, preference or date', () => {
     expect(html).not.toContain('undefined')
   })
 })
+
+describe('the invite and return emails', () => {
+  it('invite says a studio account, since an invited person may be an editor', async () => {
+    const { adminInviteEmailHtml } = await import('./emails')
+    const html = adminInviteEmailHtml({ name: 'Rowan', email: 'r@x.test', tempPassword: 'abc', loginUrl: 'https://x.test/admin/login' })
+
+    expect(html).toContain('a studio account')
+    expect(html).not.toContain('admin account')
+  })
+
+  it('return notice links to the studio, not the raw admin', async () => {
+    const { oooReturnNotificationEmailHtml } = await import('./emails')
+    const html = oooReturnNotificationEmailHtml({ internalLabel: 'Trip', returnDate: 'May 5' })
+
+    expect(html).toContain('https://tynnellhollinsphotography.com/studio')
+    expect(html).not.toContain('/admin')
+  })
+
+  it('acknowledgment links to the portfolio and services pages', async () => {
+    const { clientAcknowledgmentEmailHtml } = await import('./emails')
+    const html = clientAcknowledgmentEmailHtml({ name: 'Jane', sessionType: 'Wedding' })
+
+    expect(html).toContain("href='https://tynnellhollinsphotography.com/portfolio'")
+    expect(html).toContain("href='https://tynnellhollinsphotography.com/services'")
+    expect(html).not.toContain('${SITE_URL}')
+  })
+})

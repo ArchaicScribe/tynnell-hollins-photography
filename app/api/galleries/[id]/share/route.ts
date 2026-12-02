@@ -5,12 +5,11 @@ import { isValidEmail, anyFieldTooLong, SHARE_MAX_LENGTHS } from '@/app/lib/vali
 import { interpolateHtml, interpolateText } from '@/app/lib/templateInterpolation'
 import { templatedCtaEmailHtml } from '@/app/lib/emails'
 import { getEmailBrand } from '@/app/lib/emailBrand'
-import { EMAIL_FROM } from '@/app/lib/constants'
+import { EMAIL_FROM, SITE_URL } from '@/app/lib/constants'
 
 export const dynamic = 'force-dynamic'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
-const SITE_URL = 'https://tynnellhollinsphotography.com'
 
 type Props = { params: Promise<{ id: string }> }
 

@@ -6,9 +6,7 @@
  * Fonts: Georgia/serif for headings (email-safe), system sans for body.
  */
 
-import { CONTACT_EMAIL } from './constants'
-
-const SITE_URL = 'https://tynnellhollinsphotography.com'
+import { CONTACT_EMAIL, SITE_URL } from './constants'
 
 // What the emails clients receive say about the business. They come from Site Settings (see
 // app/lib/emailBrand.ts, which also makes them safe to put in HTML); every value here is
@@ -211,10 +209,10 @@ export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields
     ${heading('Thank you for reaching out.')}
     ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about a <strong>${f.sessionType}</strong> session${f.date ? ` on <strong>${f.date}</strong>` : ''}.`)}
     ${responseNote}
-    ${body("In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:" + BRAND_DARK + ";'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:" + BRAND_DARK + ";'>review my services</a>.")}
+    ${body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${BRAND_DARK};'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:${BRAND_DARK};'>review my services</a>.`)}
     ${divider()}
     ${signature(brand)}
-  `.replace(/\$\{SITE_URL\}/g, SITE_URL), brand)
+  `, brand)
 }
 
 // ---------------------------------------------------------------------------
@@ -231,7 +229,7 @@ export interface AdminInviteEmailFields {
 export function adminInviteEmailHtml(f: AdminInviteEmailFields): string {
   return internalWrapper(`
     <h2 style="margin:0 0 16px;font-size:20px;">You've been invited to the studio dashboard</h2>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Hi ${f.name}, an admin account has been created for you on the Tynnell Hollins Photography dashboard.</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#444;">Hi ${f.name}, a studio account has been created for you on the Tynnell Hollins Photography dashboard.</p>
     ${table([
       tableRow('Login URL', `<a href="${f.loginUrl}" style="color:#333;">${f.loginUrl}</a>`),
       tableRow('Email', f.email),
@@ -286,9 +284,9 @@ export function oooReturnNotificationEmailHtml(f: OooReturnNotificationFields): 
     <h2 style="margin:0 0 16px;font-size:20px;">You're back: availability is open again.</h2>
     <p>Your OOO period <strong>${f.internalLabel}</strong> has ended and your return buffer has expired.</p>
     <p>As of <strong>${f.returnDate}</strong>, the site is accepting new session inquiries and bookings again.</p>
-    <p>Check your admin for any inquiries that came in while you were away. Reply to anyone who's waiting and lock in new sessions.</p>
+    <p>Check the studio for any inquiries that came in while you were away. Reply to anyone who's waiting and lock in new sessions.</p>
     <p style="margin-top:20px;">
-      <a href="${SITE_URL}/admin" style="color:#333;">Open the admin &rarr;</a>
+      <a href="${SITE_URL}/studio" style="color:#333;">Open the studio &rarr;</a>
     </p>
   `)
 }
