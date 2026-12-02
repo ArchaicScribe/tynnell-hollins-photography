@@ -36,6 +36,14 @@ export async function POST(request: Request) {
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: 'No valid fields provided' }, { status: 400 })
   }
+  // A whole number of days. Anything else would reach the database as a failed save with no
+  // reason, or (blank turned into 0) quietly change when clients are reminded.
+  if ('reminderDaysBefore' in data) {
+    const days = data.reminderDaysBefore
+    if (typeof days !== 'number' || !Number.isInteger(days) || days < 0 || days > 365) {
+      return NextResponse.json({ error: 'Send the reminder a whole number of days before, between 0 and 365.' }, { status: 400 })
+    }
+  }
 
   try {
     await payload.updateGlobal({ slug: 'email-templates', data })

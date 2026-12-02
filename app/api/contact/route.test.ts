@@ -431,3 +431,20 @@ describe('POST /api/contact - subject lines', () => {
     expect(sendMock.mock.calls[0][0].subject).toBe('New Inquiry: Wedding - Sam Extra')
   })
 })
+
+describe('POST /api/contact - business details in the client email', () => {
+  it('uses the name and contact email saved in Site Settings', async () => {
+    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
+      if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
+      if (slug === 'availability') return Promise.resolve({ blockedRanges: [] })
+      if (slug === 'site-config') return Promise.resolve({ title: 'Rowan Lee Photography', email: 'hi@rowanlee.test', instagramUrl: 'https://instagram.com/rowanlee', footerLocation: 'Santa Fe' })
+      return Promise.resolve(null)
+    })
+
+    await POST(makeRequest(validBody()))
+
+    const toClient = sendMock.mock.calls.map((call) => call[0]).find((message) => message.to === 'jane@example.com')
+    expect(toClient.html).toContain('Rowan Lee Photography')
+    expect(toClient.html).toContain('mailto:hi@rowanlee.test')
+  })
+})

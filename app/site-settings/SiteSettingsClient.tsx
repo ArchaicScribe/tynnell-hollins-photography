@@ -448,6 +448,8 @@ export function SiteSettingsClient({
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  // The server's own reason for a refused save, kept apart so it reads as its own sentence.
+  const [errorReason, setErrorReason] = useState('')
   // The guide link as last loaded or saved. The link is sent only when it
   // differs from this, together with this value, so the server can tell a
   // real change from an old tab that never saw a newer guide. The server
@@ -470,8 +472,17 @@ export function SiteSettingsClient({
   }
 
   const save = async () => {
-    setSaving(true)
     setError('')
+    setErrorReason('')
+    // A blank or odd value must not quietly become 0 days (reminders only on the day a gallery
+    // expires), so it is refused here and nothing is sent. The server checks the same rule.
+    const reminderDays = templates.reminderDaysBefore.trim() === '' ? NaN : Number(templates.reminderDaysBefore)
+    if (!Number.isInteger(reminderDays) || reminderDays < 0 || reminderDays > 365) {
+      setSaved(false)
+      setError('Enter a whole number of days between 0 and 365 for the expiry reminder.')
+      return
+    }
+    setSaving(true)
     const { freebieUrl, ...rest } = data
     const link = freebieUrl.trim()
     const linkChanged = link !== freebieUrlBase
@@ -491,23 +502,39 @@ export function SiteSettingsClient({
         fetch('/api/email-templates/save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...templates,
-            reminderDaysBefore: Number(templates.reminderDaysBefore) || 0,
-          }),
+          body: JSON.stringify({ ...templates, reminderDaysBefore: reminderDays }),
         }),
       ])
       // The server ignores an unsafe link and keeps the saved one, so only a
       // link it actually stored becomes the new starting point.
       if (siteRes.ok && linkChanged && (link === '' || isSafeLink(link))) setFreebieUrlBase(link)
-      if (siteRes.ok && presetsRes.ok && templatesRes.ok) {
+      const parts = [
+        { res: siteRes, name: 'your site settings' },
+        { res: presetsRes, name: 'your gallery presets' },
+        { res: templatesRes, name: 'your email templates' },
+      ]
+      const failed = parts.filter((p) => !p.res.ok)
+      if (failed.length === 0) {
         setSaved(true)
       } else {
-        // A 400 from the site-settings route carries the reason (for example a social
-        // link that is not https), which is more useful than a generic failure.
-        let reason = ''
-        if (siteRes.status === 400) reason = ((await siteRes.json().catch(() => ({}))) as { error?: string }).error ?? ''
-        setError(reason || 'Failed to save. Please try again.')
+        // Each part saves on its own, so say which failed (and that the rest went through)
+        // instead of one generic failure. A 400 carries the reason, for example a social link
+        // that is not https.
+        const reasons: string[] = []
+        for (const { res } of failed) {
+          if (res.status !== 400) continue
+          const reason = ((await res.json().catch(() => ({}))) as { error?: string }).error
+          if (reason) reasons.push(reason)
+        }
+        if (failed.length === parts.length) {
+          setError(reasons.length ? '' : 'Failed to save. Please try again.')
+          setErrorReason(reasons[0] ?? '')
+        } else {
+          const names = failed.map((p) => p.name)
+          const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
+          setError(`${list.charAt(0).toUpperCase()}${list.slice(1)} could not be saved. Everything else was saved.`)
+          setErrorReason(reasons.join(' '))
+        }
       }
     } catch {
       setError('Failed to save. Please try again.')
@@ -792,9 +819,11 @@ export function SiteSettingsClient({
           />
         </Section>
 
-        {error && (
+        {(error || errorReason) && (
           <p role="alert" style={{ color: '#f0a3a3', fontSize: '0.82rem', marginBottom: '1rem' }}>
             {error}
+            {error && errorReason ? ' ' : ''}
+            {errorReason && <span>{errorReason}</span>}
           </p>
         )}
 

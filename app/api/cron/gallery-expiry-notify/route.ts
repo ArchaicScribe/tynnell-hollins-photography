@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { EMAIL_FROM } from '@/app/lib/constants'
 import { templatedCtaEmailHtml } from '@/app/lib/emails'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { interpolateHtml, interpolateText } from '@/app/lib/templateInterpolation'
 import { daysUntilExpiry } from '@/app/lib/galleryExpiry'
 
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
       limit: 500,
     })
 
+    const brand = await getEmailBrand()
     let sent = 0
 
     for (const gallery of galleries) {
@@ -74,7 +76,7 @@ export async function GET(request: Request) {
         bodyHtml,
         ctaHref: `${SITE_URL}/portfolio/${gallery.slug}`,
         ctaLabel: templates.reminderButtonLabel || 'View Your Gallery',
-      })
+      }, brand)
 
       const result = await resend.emails.send({
         from: EMAIL_FROM,

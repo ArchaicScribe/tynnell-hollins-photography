@@ -239,3 +239,18 @@ describe('POST /api/webhooks/stripe - what the emails say', () => {
     }
   })
 })
+
+describe('POST /api/webhooks/stripe - business details in the client receipt', () => {
+  it('uses the name and contact email saved in Site Settings', async () => {
+    findGlobalMock.mockImplementation(({ slug }: { slug: string }) =>
+      Promise.resolve(slug === 'site-config' ? { title: 'Rowan Lee Photography', email: 'hi@rowanlee.test' } : { blockedRanges: [] }),
+    )
+    constructEventMock.mockReturnValue(paidSessionEvent())
+
+    await POST(makeRequest('{}'))
+
+    const receipt = sendMock.mock.calls.map((call) => call[0]).find((message) => message.to === 'jane@example.com')
+    expect(receipt.html).toContain('Rowan Lee Photography')
+    expect(receipt.html).toContain('mailto:hi@rowanlee.test')
+  })
+})

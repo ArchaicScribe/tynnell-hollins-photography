@@ -20,8 +20,11 @@ export default async function AvailabilityPage() {
     internalLabel: r.internalLabel,
     startDate: r.startDate,
     endDate: r.endDate,
-    applyReturnBuffer: r.applyReturnBuffer ?? false,
-    returnBufferDays: r.returnBufferDays ?? 0,
+    // The same defaults as the site (app/lib/availability.ts) and the collection: a range with no
+    // buffer values is buffered by 2 days. Showing it as unbuffered would let the next Save turn
+    // that buffer off without anyone choosing to.
+    applyReturnBuffer: r.applyReturnBuffer ?? true,
+    returnBufferDays: r.returnBufferDays ?? 2,
     customerMessage: r.customerMessage,
     notificationSent: r.notificationSent ?? undefined,
   }))
