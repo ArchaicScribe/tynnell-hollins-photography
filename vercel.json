@@ -1,5 +1,12 @@
 {
   "buildCommand": "node scripts/migrate-db.mjs && npm run build",
+  "git": {
+    "deploymentEnabled": {
+      "dev": false,
+      "qa": false,
+      "staging": false
+    }
+  },
   "rewrites": [
     {
       "source": "/robots.txt",
