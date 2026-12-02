@@ -35,6 +35,18 @@ describe('choosing a personal password', () => {
     expect(calls[1][1].method).toBe('POST')
   })
 
+  it('asks for twelve characters, the same as the server, before sending anything', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<ForcePasswordChange><p>page</p></ForcePasswordChange>)
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'elevenchars' } })
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'elevenchars' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Set password' }).closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('at least 12 characters')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('does not open the studio when the new password was not saved', async () => {
     const { fetchMock, assign } = setUp([{ ok: false }])
 

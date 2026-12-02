@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getPayload } from 'payload'
+import { getPayload, jwtSign } from 'payload'
 import config from '@payload-config'
-import { SignJWT } from 'jose'
 import { SESSION_SECONDS } from '@/app/lib/session'
 
 export const runtime = 'nodejs'
@@ -105,22 +104,14 @@ export async function GET(request: NextRequest) {
       returning: false,
     })
 
+    // Signed by Payload's own helper: its sign-in check also requires a header marker
+    // (authVersion) that a hand-built token does not carry.
     // payload.secret = sha256(PAYLOAD_SECRET).hex.slice(0,32): NOT the raw env var.
-    // Using process.env.PAYLOAD_SECRET directly would produce a mismatched signature.
-    const secretKey = new TextEncoder().encode(payload.secret)
-    const issuedAt = Math.floor(Date.now() / 1000)
-    const exp = issuedAt + SESSION_SECONDS
-
-    const token = await new SignJWT({
-      id: user.id,
-      collection: 'users',
-      email: user.email,
-      sid,
+    const { token } = await jwtSign({
+      fieldsToSign: { id: user.id, collection: 'users', email: user.email, sid },
+      secret: payload.secret,
+      tokenExpiration: SESSION_SECONDS,
     })
-      .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
-      .setIssuedAt(issuedAt)
-      .setExpirationTime(exp)
-      .sign(secretKey)
 
     const response = NextResponse.redirect(new URL('/admin', origin))
 

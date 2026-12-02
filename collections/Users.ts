@@ -1,6 +1,16 @@
-import type { Access, CollectionConfig } from 'payload'
+import { APIError, type Access, type CollectionBeforeOperationHook, type CollectionConfig } from 'payload'
 import { isAdmin } from '@/app/lib/access'
+import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 import { SESSION_SECONDS } from '@/app/lib/session'
+
+// Payload's own minimum is 3 characters. A beforeOperation hook is the one place that sees a
+// new password on create, update and reset alike.
+const requireLongPassword: CollectionBeforeOperationHook = ({ args }) => {
+  const password = (args as { data?: { password?: unknown } }).data?.password
+  if (typeof password === 'string' && password.length > 0 && password.length < MIN_PASSWORD_LENGTH) {
+    throw new APIError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`, 400, undefined, true)
+  }
+}
 
 // Admins manage everyone; editors can only see/update their own account (e.g.
 // changing their own password via the admin's Account page).
@@ -26,6 +36,9 @@ export const Users: CollectionConfig = {
     update: isAdminOrSelf,
     create: isAdmin,
     delete: isAdmin,
+    // Payload's default lets any signed-in person unlock any account, which would let an
+    // editor remove the lockout that guards an admin's password.
+    unlock: isAdmin,
   },
   admin: {
     useAsTitle: 'email',
@@ -89,6 +102,7 @@ export const Users: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeOperation: [requireLongPassword],
     beforeChange: [
       // The flag clears when the owner picks a new password, never because their own request
       // said so. An admin can still clear it on someone else's account.
