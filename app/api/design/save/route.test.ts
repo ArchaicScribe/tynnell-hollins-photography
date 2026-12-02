@@ -12,6 +12,7 @@ vi.mock('@/app/lib/builderAuth', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 const { POST } = await import('./route')
+const { r2PublicBase } = await import('@/app/lib/r2')
 
 function makeRequest(body: unknown): Request {
   return new Request('https://tynnellhollinsphotography.com/api/design/save', {
@@ -28,11 +29,25 @@ beforeEach(() => {
 })
 
 describe('POST /api/design/save', () => {
+  it('refuses a watermark that is not one of our own files', async () => {
+    const res = await POST(makeRequest({ watermarkUrl: 'https://elsewhere.test/mark.png' }))
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/photo library/)
+    expect(updateGlobalMock).not.toHaveBeenCalled()
+  })
+
+  it('lets the watermark be removed', async () => {
+    expect((await POST(makeRequest({ watermarkUrl: '' }))).status).toBe(200)
+  })
+
   it('saves every SiteDesign field the /design editor sends', async () => {
     // The allowlist is the last link of the theme chain. A field missing
     // from it is accepted by the editor, then silently dropped on save.
     // Colours are checked, so those get a real one.
     const body = Object.fromEntries(SITE_DESIGN_FIELDS.map((f) => [f.name, /color/i.test(f.name) ? '#6F6950' : `value-${f.name}`]))
+    // The watermark address is checked too: it has to be one of our own files.
+    body.watermarkUrl = `${r2PublicBase()}/mark.png`
 
     const res = await POST(makeRequest(body))
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireBuilderUser } from '@/app/lib/builderAuth'
 import { slugify } from '@/app/lib/slug'
 import type { Post } from '@/payload-types'
+import { isPageData } from '@/app/builder/isPageData'
 
 // Persist edits from the in-context blog editor (/blog-editor/[slug]).
 // `publish: true` also sets status to 'published'; otherwise only the
@@ -41,6 +42,9 @@ export async function POST(request: Request) {
   }
   if (Object.keys(patch).length === 0 && !publish) {
     return NextResponse.json({ error: 'Nothing to save' }, { status: 400 })
+  }
+  if ('body' in patch && patch.body !== null && !isPageData(patch.body)) {
+    return NextResponse.json({ error: 'This post content is damaged, so it was not saved.' }, { status: 400 })
   }
   if ('slug' in patch) {
     const slug = slugify(String(patch.slug ?? ''))
