@@ -2,6 +2,7 @@ import { APIError, type Access, type CollectionBeforeOperationHook, type Collect
 import { isAdmin } from '@/app/lib/access'
 import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 import { SESSION_SECONDS } from '@/app/lib/session'
+import { limitSignInTries } from '@/app/lib/signInLimit'
 
 // Payload's own minimum is 3 characters. A beforeOperation hook is the one place that sees a
 // new password on create, update and reset alike. It also runs at sign-in, where the password
@@ -106,7 +107,7 @@ export const Users: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeOperation: [requireLongPassword],
+    beforeOperation: [limitSignInTries, requireLongPassword],
     beforeChange: [
       // The flag clears when the owner picks a new password, never because their own request
       // said so. An admin can still clear it on someone else's account.
