@@ -15,6 +15,10 @@ export default defineConfig({
     // upgrade). node_modules and .next are excluded by default; these are not.
     exclude: ['**/node_modules/**', '**/.next/**', '**/.claude/**'],
     setupFiles: ['./vitest.setup.ts'],
+    // Each test file starts in its own worker, and a test that renders a real editor can take
+    // several seconds when the whole suite is running at once. The 5 second default made one such
+    // test fail now and then (GalleryEditorFavorites) and pass on the rerun.
+    testTimeout: 20_000,
   },
   resolve: {
     alias: {
