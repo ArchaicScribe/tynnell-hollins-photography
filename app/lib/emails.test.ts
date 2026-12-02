@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest'
-import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from './emails'
+import { inquiryEmailHtml, clientAcknowledgmentEmailHtml, templatedCtaEmailHtml } from './emails'
+
+describe('templatedCtaEmailHtml button', () => {
+  // The link is built from a gallery's web address, which a signed-in editor can change.
+  it('keeps the link and label inside the button', () => {
+    const html = templatedCtaEmailHtml({
+      eyebrowText: 'e', headingHtml: 'h', bodyHtml: 'b',
+      ctaHref: 'https://x.test/portfolio/a"></a><a href="https://evil.example">Sign in',
+      ctaLabel: '<img src=x>',
+    })
+
+    expect(html).not.toContain('<a href="https://evil.example"')
+    expect(html).not.toContain('<img src=x>')
+  })
+})
 
 describe('inquiryEmailHtml', () => {
   const fields = {

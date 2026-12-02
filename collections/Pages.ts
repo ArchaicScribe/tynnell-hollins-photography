@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 import { revalidatePath } from 'next/cache'
+import { validateSlug } from '@/app/lib/slug'
 
 // Builder pages (TYN-216). Each row is one page composed in the visual builder.
 // `content` holds the Puck document JSON. Managed via /builder, hidden from admin nav.
@@ -82,7 +83,7 @@ export const Pages: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true },
-    { name: 'slug', type: 'text', required: true, unique: true },
+    { name: 'slug', type: 'text', required: true, unique: true, validate: validateSlug },
     { name: 'content', type: 'json' },
     // Unpublished edits. "Save draft" and "Preview" write here; Publish copies
     // it into `content` (what the public site renders) and clears it. Null

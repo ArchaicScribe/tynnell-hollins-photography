@@ -78,7 +78,7 @@ export async function POST(request: Request) {
       const availability = await payload.findGlobal({ slug: 'availability' })
       if (Array.isArray(availability?.blockedRanges)) {
         const ooo = getActiveOoo(availability.blockedRanges)
-        oooMessage = ooo?.message
+        oooMessage = ooo?.message ? escapeHtml(ooo.message) : undefined
       }
     } catch {
       // Non-fatal: send standard receipt if globals are unavailable

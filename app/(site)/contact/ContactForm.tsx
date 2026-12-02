@@ -4,6 +4,7 @@ import styles from './ContactForm.module.css'
 import { CONTACT_EMAIL } from '@/app/lib/constants'
 import dynamic from 'next/dynamic'
 import Turnstile from '@/app/components/Turnstile/Turnstile'
+import { SESSION_TYPES } from '@/app/lib/inquiry'
 
 // TYN-357: public site key is safe to expose client-side (that's how Turnstile
 // works - verification happens server-side against the secret key in
@@ -44,16 +45,6 @@ interface FormFields {
   // own special-cased plumbing.
   website: string
 }
-
-const SESSION_TYPES = [
-  'Wedding',
-  'Engagement',
-  'Portrait',
-  'Family',
-  'Maternity',
-  'Event',
-  'Other',
-]
 
 const HOW_HEARD = [
   'Instagram',

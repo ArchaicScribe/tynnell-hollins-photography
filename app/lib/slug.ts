@@ -10,3 +10,11 @@ export function slugifyServiceTitle(title: string): string {
 export function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
+
+// Server rule for a stored web address. It ends up in links, redirects, emails and the sitemap,
+// so nothing that could change what those mean. Hyphens at either end are allowed because the
+// gallery editor saves while the address is still being typed.
+export function validateSlug(value: unknown): true | string {
+  if (typeof value === 'string' && /^[a-z0-9-]{1,200}$/.test(value)) return true
+  return 'Use lowercase letters, numbers and hyphens only.'
+}

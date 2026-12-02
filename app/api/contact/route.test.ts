@@ -19,6 +19,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 
 vi.mock('@/app/lib/ratelimit', () => ({
   contactRatelimit: {},
+  contactAckRatelimit: { name: 'ack' },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
   safeLimit: (...args: unknown[]) => safeLimitMock(...args),
 }))
@@ -132,8 +133,74 @@ describe('POST /api/contact - happy paths', () => {
     expect(inquiry).not.toContain('<img src=x')
     expect(inquiry).not.toContain('<b>Taos</b>')
     expect(inquiry).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    // Not a name, so the confirmation does not repeat it at all.
     expect(ack).not.toContain('<img src=x')
-    expect(ack).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(ack).not.toContain('onerror')
+  })
+
+  it('escapes the away message before it goes into the confirmation', async () => {
+    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => Promise.resolve(
+      slug === 'availability'
+        ? { blockedRanges: [{ startDate: payloadDate(-2), endDate: payloadDate(2), applyReturnBuffer: false, customerMessage: 'Back soon <3 <a href="https://x.example">here</a>' }] }
+        : { minLeadTimeHours: 48, maxBookingMonths: 24 },
+    ))
+
+    await POST(makeRequest(validBody()))
+
+    const ack = sendMock.mock.calls.find(call => call[0].subject.startsWith('Got your inquiry'))![0].html
+    expect(ack).toContain('Back soon &lt;3')
+    expect(ack).not.toContain('<a href="https://x.example"')
+  })
+})
+
+// The confirmation goes to whatever address was typed, so it must not carry a stranger's words
+// to someone else's inbox.
+describe('POST /api/contact - what the confirmation repeats', () => {
+  const confirmation = () => sendMock.mock.calls.map(c => c[0]).find(m => m.subject.startsWith('Got your inquiry'))
+
+  it('greets a real name and names a session type from the form', async () => {
+    await POST(makeRequest(validBody({ name: "Mary J. O'Neil-Peña & Sam", sessionType: 'Engagement' })))
+
+    expect(confirmation().subject).toBe("Got your inquiry, Mary J. O'Neil-Peña & Sam!")
+    expect(confirmation().html).toContain('Hi Mary J. O&#039;Neil-Peña &amp; Sam,')
+    expect(confirmation().html).toContain('<strong>Engagement</strong> session')
+  })
+
+  it.each([
+    'Account locked, see evil.example',
+    'Go to https://evil.example/x',
+    'Call 555 123 4567 now',
+    'me@evil.example',
+  ])('leaves out a name that is really a message: %s', async (name) => {
+    await POST(makeRequest(validBody({ name })))
+
+    expect(confirmation().subject).toBe('Got your inquiry!')
+    expect(confirmation().html).toContain('Hi there,')
+    expect(JSON.stringify(confirmation())).not.toMatch(/evil.example|555 123/)
+  })
+
+  it('leaves out a session type the form does not offer', async () => {
+    await POST(makeRequest(validBody({ sessionType: 'FREE MONEY at evil.example' })))
+
+    expect(confirmation().html).not.toContain('evil.example')
+    expect(confirmation().html).toContain('about a session')
+  })
+
+  it('stops confirming to one address after its daily share, but still delivers the inquiry', async () => {
+    safeLimitMock.mockImplementation(async (limiter: { name?: string }) => ({ success: limiter.name !== 'ack' }))
+
+    const res = await POST(makeRequest(validBody()))
+
+    expect(res.status).toBe(200)
+    expect(sendMock).toHaveBeenCalledTimes(1)
+    expect(sendMock.mock.calls[0][0].subject).toContain('New Inquiry')
+  })
+
+  it('keys that limit on a hash, never the address itself', async () => {
+    await POST(makeRequest(validBody({ email: 'Client@Example.com' })))
+
+    const key = safeLimitMock.mock.calls.find(([limiter]) => limiter.name === 'ack')![1]
+    expect(key).toMatch(/^[0-9a-f]{64}$/)
   })
 })
 

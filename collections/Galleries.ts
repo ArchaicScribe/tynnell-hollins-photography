@@ -2,6 +2,7 @@ import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, Collection
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
 import { isBcryptHash } from '@/app/lib/bcryptHash'
+import { validateSlug } from '@/app/lib/slug'
 
 function toSlug(str: string): string {
   return str
@@ -136,6 +137,7 @@ export const Galleries: CollectionConfig = {
       label: 'URL Slug',
       required: true,
       unique: true,
+      validate: validateSlug,
       admin: {
         description:
           'Auto-generated from the title - you do not need to set this. If you want a custom web address, you can edit it here. Use lowercase letters and hyphens only.',

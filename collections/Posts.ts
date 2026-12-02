@@ -1,5 +1,6 @@
 import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { revalidatePath } from 'next/cache'
+import { validateSlug } from '@/app/lib/slug'
 
 function toSlug(str: string): string {
   return str
@@ -69,6 +70,7 @@ export const Posts: CollectionConfig = {
       label: 'URL Slug',
       required: true,
       unique: true,
+      validate: validateSlug,
       admin: {
         description:
           'Auto-generated from the title - you do not need to set this. Edit here only if you want a custom web address. Use lowercase letters and hyphens only.',

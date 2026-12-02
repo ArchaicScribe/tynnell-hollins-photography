@@ -41,6 +41,14 @@ export const freebieRecipientRatelimit = new Ratelimit({
   prefix: 'rl:freebie-to',
 })
 
+// 3 confirmations per address per day (keyed on a hash). The contact form mails whatever
+// address was typed, so one inbox cannot be filled from a pool of IPs.
+export const contactAckRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.fixedWindow(3, '24 h'),
+  prefix: 'rl:contact-ack',
+})
+
 // 10 per IP per hour - starting (or picking back up) a client favorites
 // list (TYN-13). Each new email creates a row Tynnell sees in her editor.
 export const favoritesStartRatelimit = new Ratelimit({

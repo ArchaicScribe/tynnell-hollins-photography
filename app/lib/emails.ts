@@ -7,6 +7,7 @@
  */
 
 import { CONTACT_EMAIL, SITE_URL } from './constants'
+import { escapeHtml } from './validation'
 
 // What the emails clients receive say about the business. They come from Site Settings (see
 // app/lib/emailBrand.ts, which also makes them safe to put in HTML); every value here is
@@ -207,7 +208,7 @@ export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields
   return emailWrapper(`
     ${eyebrow('Inquiry received')}
     ${heading('Thank you for reaching out.')}
-    ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about a <strong>${f.sessionType}</strong> session${f.date ? ` on <strong>${f.date}</strong>` : ''}.`)}
+    ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about a ${f.sessionType ? `<strong>${f.sessionType}</strong> ` : ''}session${f.date ? ` on <strong>${f.date}</strong>` : ''}.`)}
     ${responseNote}
     ${body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${BRAND_DARK};'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:${BRAND_DARK};'>review my services</a>.`)}
     ${divider()}
@@ -373,7 +374,7 @@ export function templatedCtaEmailHtml(f: TemplatedCtaEmailFields, brand: EmailBr
     ${eyebrow(f.eyebrowText)}
     ${heading(f.headingHtml)}
     ${body(f.bodyHtml)}
-    ${ctaButton(f.ctaHref, f.ctaLabel)}
+    ${ctaButton(escapeHtml(f.ctaHref), escapeHtml(f.ctaLabel))}
     ${divider()}
     ${signature(brand)}
   `, brand)
