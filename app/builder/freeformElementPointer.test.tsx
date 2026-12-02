@@ -39,6 +39,18 @@ function setup() {
 const lastProps = () => dispatch.mock.calls.at(-1)![0].data.props
 
 describe('element toolbar on the canvas', () => {
+  it("draws its own outline on the element, not Puck's outline around the whole canvas", () => {
+    document.body.innerHTML = '<div id="canvas"><div data-puck-dropzone><div data-puck-component="T1"></div></div></div>'
+    const { container } = render(
+      <FreeformElementToolbar componentId="T1" componentType="TextElement" hover isSelected>
+        <span data-testid="puck-outline" />
+      </FreeformElementToolbar>,
+    )
+
+    expect(container.querySelector('[data-testid="puck-outline"]')).toBeNull()
+    expect(container.querySelector('[data-freeform-box] [data-freeform-outline]')).not.toBeNull()
+  })
+
   it('moves the element with a finger', () => {
     const { area } = setup()
     fireEvent.pointerDown(area, touch(100, 100))

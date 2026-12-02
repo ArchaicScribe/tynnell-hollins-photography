@@ -27,13 +27,14 @@ function clamp(n: number, min: number, max: number) {
 }
 
 export function FreeformElementToolbar({
-  children,
   componentId,
   componentType,
   hover,
   isSelected,
 }: {
-  children: React.ReactNode
+  // Puck passes its own outline as `children`. It is sized to the stretched wrapper, so it would
+  // frame the whole canvas; the outline is drawn in the element's own box below instead.
+  children?: React.ReactNode
   componentId: string
   componentType: string
   hover: boolean
@@ -136,9 +137,18 @@ export function FreeformElementToolbar({
 
   return (
     <>
-      {children}
       {visible && (
         <div data-freeform-box style={boxStyle}>
+          <div
+            data-freeform-outline
+            style={{
+              position: 'absolute',
+              inset: 0,
+              boxSizing: 'border-box',
+              border: `${isSelected ? 2 : 1}px ${isSelected ? 'solid' : 'dashed'} var(--puck-color-azure-04, #4a9eff)`,
+              pointerEvents: 'none',
+            }}
+          />
           {/* Full-rect drag hit area - grabbing the element anywhere moves it,
               matching Pixieset's direct-manipulation feel. Sits behind the
               toolbar pill and resize handle in DOM order so those stay clickable. */}
