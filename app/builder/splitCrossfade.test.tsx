@@ -55,6 +55,18 @@ describe('Split Image + Text extra photos', () => {
     expect(showing(c)).toEqual(['/a.jpg'])
   })
 
+  // A longer fade left two faces visibly laid over each other.
+  it('fades quickly, so the two photos overlap for only 0.4 seconds', () => {
+    vi.useFakeTimers()
+    const c = draw(extras)
+    expect(photos(c)[1].style.transition).toBe('opacity 0.4s ease')
+
+    wait(3500)
+    expect(showing(c)).toEqual(['/a.jpg', '/b.jpg'])
+    wait(400)
+    expect(showing(c)).toEqual(['/b.jpg'])
+  })
+
   it('holds each photo for the number of seconds chosen in the editor', () => {
     vi.useFakeTimers()
     expect(block.fields.photoSeconds.type).toBe('number')
