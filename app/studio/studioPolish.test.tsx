@@ -100,3 +100,26 @@ describe('the website editor', () => {
     expect(screen.getByText('My own page')).toBeTruthy()
   })
 })
+
+describe('the website editor page list', () => {
+  // "Add to menu" used to take the page off the only list that can open it.
+  it('keeps a page that is in the site menu, and says it is there', () => {
+    render(<SiteEditorClient initialTheme={DEFAULT_THEME} initialPages={[{ id: 1, title: 'Questions', slug: 'faq', published: true, showInNav: true }]} />)
+
+    expect(screen.getByText('Questions')).toBeTruthy()
+    expect(screen.getByText('In menu')).toBeTruthy()
+  })
+
+  it('says when a new title is already taken, without sending it', async () => {
+    const sent = vi.fn(async () => new Response('{}', { status: 400 }))
+    vi.stubGlobal('fetch', sent)
+    render(<SiteEditorClient initialTheme={DEFAULT_THEME} initialPages={[{ id: 1, title: 'Questions', slug: 'faq', published: true }]} />)
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /new custom page|add page|new page/i })) })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Page title' }), { target: { value: 'FAQ' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create page' })) })
+
+    expect(screen.getByRole('alert').textContent).toBe('"FAQ" is already used by another page. Choose a different title.')
+    expect(sent).not.toHaveBeenCalled()
+  })
+})

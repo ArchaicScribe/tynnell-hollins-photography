@@ -30,9 +30,17 @@ describe('isGalleryExpired', () => {
     expect(isGalleryExpired('2026-07-20')).toBe(false)
   })
 
+  // 9 pm on the 20th in Albuquerque is already the 21st on the server.
+  it('stays open through the studio evening of its last day', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-07-21T03:00:00Z'))
+    expect(isGalleryExpired('2026-07-20T00:00:00.000Z')).toBe(false)
+    expect(daysUntilExpiry('2026-07-20T00:00:00.000Z')).toBe(0)
+  })
+
   it('IS expired the day after the expiry date', () => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-07-21T00:00:01Z'))
+    vi.setSystemTime(new Date('2026-07-21T06:00:01Z'))
     expect(isGalleryExpired('2026-07-20')).toBe(true)
   })
 })
@@ -52,7 +60,7 @@ describe('daysUntilExpiry', () => {
 
   it('returns a positive count for a future date', () => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-07-20T00:00:00Z'))
+    vi.setSystemTime(new Date('2026-07-20T12:00:00Z'))
     expect(daysUntilExpiry('2026-07-23')).toBe(3)
   })
 

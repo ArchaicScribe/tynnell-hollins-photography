@@ -26,9 +26,10 @@ type DraftPage = { id: string | number; title?: string; published?: boolean; dra
 
 /**
  * Publishes every unpublished page and every saved draft. Reads fresh pages, since the list
- * on screen is loaded without the draft field. Returns null when all of them went live.
+ * on screen is loaded without the draft field. `approve` is shown what would go live and can
+ * stop it. Returns null when nothing went wrong.
  */
-export async function publishAllPages(): Promise<string | null> {
+export async function publishAllPages(approve?: (lines: string[]) => boolean): Promise<string | null> {
   let pages: DraftPage[]
   try {
     const res = await fetch('/api/pages?limit=100&depth=0', { credentials: 'include' })
@@ -39,6 +40,10 @@ export async function publishAllPages(): Promise<string | null> {
   }
 
   const waiting = pages.filter((page) => !page.published || page.draftContent != null)
+  if (waiting.length === 0) return null
+  const lines = waiting.map((page) => `${page.title ?? `page ${page.id}`} (${page.published ? 'saved changes' : 'not live yet'})`)
+  if (approve && !approve(lines)) return null
+
   const results = await Promise.all(
     waiting.map(async (page) => ({
       page,
