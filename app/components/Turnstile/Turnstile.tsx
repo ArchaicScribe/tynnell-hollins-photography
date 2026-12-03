@@ -43,9 +43,12 @@ function loadTurnstileScript(): Promise<void> {
 export default function Turnstile({
   siteKey,
   onVerify,
+  theme,
 }: {
   siteKey: string
   onVerify: (token: string) => void
+  /** Cloudflare follows the visitor's device when unset. */
+  theme?: 'light' | 'dark'
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
@@ -59,6 +62,7 @@ export default function Turnstile({
         if (cancelled || !containerRef.current || !window.turnstile) return
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
+          ...(theme ? { theme } : {}),
           callback: (token: string) => onVerify(token),
           'expired-callback': () => onVerify(''),
           'error-callback': () => onVerify(''),
