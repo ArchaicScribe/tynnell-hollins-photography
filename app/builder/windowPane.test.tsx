@@ -2,7 +2,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, cleanup, act, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
+import type { Data } from '@measured/puck'
 import { config } from './puck.config'
+import { hidePlaceholders } from './hidePlaceholders'
 
 // The Rising Roots window pane, measured on their About page: pinned sections
 // fill the screen, and in the "things I love" part a full-screen photo stays put
@@ -184,5 +186,56 @@ describe('Sticky Panels, full screen window pane', () => {
     const c = pane({ hideOnMobile: true })
 
     expect([...c.querySelectorAll('section')].every((s) => s.classList.contains('pk-hide-mobile'))).toBe(true)
+  })
+
+  it('gives a panel with a photo but no words no screen of its own', () => {
+    const c = pane({ panels: [...panels, { imageUrl: '/extra.jpg', heading: '', text: '' }] })
+
+    expect(c.querySelectorAll('section')).toHaveLength(4)
+    expect(c.querySelector('img[src="/extra.jpg"]')).toBeNull()
+  })
+
+  it('stays hidden from visitors while its words are still placeholders, photos or not', () => {
+    const page = {
+      root: { props: {} },
+      content: [{ type: 'StickyPanels', props: { id: 'p', layout: 'window', heading: '[Placeholder] Included', panels: [{ imageUrl: '/a.jpg', heading: '[Placeholder] Before', text: '[Placeholder] Words' }] } }],
+    }
+    const shown = hidePlaceholders(page as unknown as Data).content[0].props
+
+    expect(draw('StickyPanels', shown).querySelector('section')).toBeNull()
+  })
+
+  it('draws no empty frame when no panel has a photo', () => {
+    const c = pane({ panels: panels.map((p) => ({ ...p, imageUrl: '' })) })
+
+    expect(stage(c)).not.toBeNull()
+    expect(c.querySelector('[data-pane-frame]')).toBeNull()
+  })
+})
+
+describe('Freeform Section, full screen photo band', () => {
+  const Elements = () => <span>photo</span>
+  const band = (props: Record<string, unknown>) => draw('FreeformSection', { elements: Elements, ...props })
+  const content = (c: HTMLElement) => c.querySelector<HTMLElement>('.freeform-canvas')!.closest('section')!.lastElementChild as HTMLElement
+
+  it('offers a full screen canvas height', () => {
+    const options = components.FreeformSection.fields.canvasHeight.options as { label: string; value: string }[]
+
+    expect(options).toContainEqual({ label: 'Full screen', value: '100vh' })
+  })
+
+  it('runs a full screen canvas edge to edge, at the phone-safe height', () => {
+    const c = band({ canvasHeight: '100vh' })
+
+    expect(content(c).style.padding).toBe('0px')
+    expect(c.querySelector('.freeform-canvas')!.classList.contains('pk-canvas-full')).toBe(true)
+    expect(rootCss()).toContain('@supports (height:100svh){.pk-canvas-full{height:100svh !important}}')
+  })
+
+  it('keeps the usual margins around the other heights', () => {
+    const c = band({ canvasHeight: '65vh' })
+
+    expect(content(c).style.padding).not.toBe('0px')
+    expect(c.querySelector('.freeform-canvas')!.classList.contains('pk-canvas-full')).toBe(false)
   })
 })

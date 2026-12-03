@@ -75,3 +75,29 @@ describe('Scroll overlap', () => {
     expect(draw('Statement', { text: 'Words', scrollOverlap: true }).style.position).toBe('relative')
   })
 })
+
+// Rising Roots pins several sections on desktop that scroll plainly on a phone.
+describe('Scroll overlap, desktop only', () => {
+  const css = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const root = (config.root as any).render({ children: null }) as ReactElement
+    return [...render(root).container.querySelectorAll('style')].map((s) => s.innerHTML).join('')
+  }
+
+  it('is a choice beside On and Off', () => {
+    expect(components.Statement.fields.scrollOverlap.options.map((o: { value: unknown }) => o.value)).toEqual([false, true, 'desktop'])
+  })
+
+  it.each(blocks)('pins %s, marked as a desktop pin', (name, props) => {
+    const section = draw(name, { ...props, scrollOverlap: 'desktop' })
+
+    expect(section.style.position).toBe('sticky')
+    expect(section.classList.contains('pk-pin-desktop')).toBe(true)
+    expect(section.classList.contains('pk-pin')).toBe(false)
+  })
+
+  it('lets go of it on a phone and only makes it full screen on a wider one', () => {
+    expect(css()).toContain('@media (max-width:640px){.pk-pin-desktop{position:relative !important;top:auto !important}}')
+    expect(css()).toContain('@media (min-width:641px){.pk-pin-desktop{min-height:100vh !important}')
+  })
+})

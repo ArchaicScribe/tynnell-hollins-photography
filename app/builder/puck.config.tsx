@@ -165,9 +165,14 @@ const PANE_CSS = `
 .pk-pin{min-height:100vh !important}
 @supports (height:100svh){.pk-pin{min-height:100svh !important}}
 .pk-pin-center{display:flex;flex-direction:column;justify-content:center}
+@media (min-width:${MOBILE_MAX + 1}px){.pk-pin-desktop{min-height:100vh !important}@supports (height:100svh){.pk-pin-desktop{min-height:100svh !important}}}
+@media (max-width:${MOBILE_MAX}px){.pk-pin-desktop{position:relative !important;top:auto !important}}
+@supports (height:100svh){.pk-canvas-full{height:100svh !important}}
 `
-const pinClass = (scrollOverlap: boolean | undefined, ...classes: (string | undefined)[]) =>
-  [...classes, scrollOverlap ? 'pk-pin' : undefined].filter(Boolean).join(' ') || undefined
+// "Desktop only" lets go on a phone, where the section keeps its own height.
+type ScrollOverlap = boolean | 'desktop'
+const pinClass = (scrollOverlap: ScrollOverlap | undefined, ...classes: (string | undefined)[]) =>
+  [...classes, scrollOverlap === 'desktop' ? 'pk-pin-desktop' : scrollOverlap ? 'pk-pin' : undefined].filter(Boolean).join(' ') || undefined
 
 const BUTTON_CSS = `
 .pk-btn:hover,.pk-btn:focus-visible{background:var(--color-btn-hover, #807F7F) !important}
@@ -363,7 +368,7 @@ const responsiveDefaults = { hideOnMobile: false, hideOnDesktop: false }
 // so every content block has consistent, Pixieset-style design options.
 // backgroundImage/backgroundFade (TYN-305) layer a user-picked, dimmed photo
 // behind the content instead of/under the flat background color.
-function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, stagger, spacing, className, children }: { background?: string; stagger?: boolean; backgroundImage?: string; backgroundFade?: string; scrollFadeIn?: boolean; scrollOverlap?: boolean; photoMovement?: PhotoMovement; textFadeUp?: boolean; spacing?: string; className?: string; children?: ReactNode }) {
+function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, stagger, spacing, bleed, className, children }: { bleed?: boolean; background?: string; stagger?: boolean; backgroundImage?: string; backgroundFade?: string; scrollFadeIn?: boolean; scrollOverlap?: ScrollOverlap; photoMovement?: PhotoMovement; textFadeUp?: boolean; spacing?: string; className?: string; children?: ReactNode }) {
   const padY = SPACING[spacing ?? 'normal'] ?? SPACING.normal
   const bg = background && background !== 'transparent' ? background : undefined
   const fade = backgroundFade ? Number(backgroundFade) : 0.55
@@ -389,7 +394,7 @@ function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, sc
       )}
       {/* TYN-358: blocks saved before the control existed have no value, which
           counts as on; only an explicit "Off" switches the fade-up off. */}
-      <div style={{ position: 'relative', padding: `${padY} ${PAD_X}`, ...bandText(background) }}><FadeUp enabled={textFadeUp !== false} stagger={stagger}>{children}</FadeUp></div>
+      <div style={{ position: 'relative', padding: bleed ? 0 : `${padY} ${PAD_X}`, ...bandText(background) }}><FadeUp enabled={textFadeUp !== false} stagger={stagger}>{children}</FadeUp></div>
     </section>
   )
 }
@@ -662,6 +667,7 @@ const scrollOverlapField = {
   options: [
     { label: 'Off', value: false },
     { label: 'On', value: true },
+    { label: 'Desktop only', value: 'desktop' },
   ],
 }
 // TYN-358: Rising Roots parallax - the photo drifts inside its frame as the
@@ -865,7 +871,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
         {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
         {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
         <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
-        {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
+        {buttonText && <a href={buttonHref || '#'} {...btnProps({ alignSelf: 'flex-start' })}>{buttonText}</a>}
       </div>
     )
     const txt = textColumn({})
@@ -1717,11 +1723,12 @@ export const config: Config = {
             { label: 'Sticky photo, changes on scroll', value: true },
             { label: 'Slider with numbers (two or more quotes)', value: 'slider' },
             { label: 'Pinned photo, large quotes (Rising Roots)', value: 'pinned' },
+            { label: 'Full screen window pane', value: 'window' },
           ],
         },
-        // Only used by the pinned layout; clear either to leave it out.
-        kindWordsLabel: { type: 'text' as const, label: 'Small label, top left (pinned layout)' },
-        photoCaption: { type: 'text' as const, label: 'Caption under the photo (pinned layout)' },
+        // Used by the pinned and window pane layouts; clear either to leave it out.
+        kindWordsLabel: { type: 'text' as const, label: 'Small label above (pinned and window pane)' },
+        photoCaption: { type: 'text' as const, label: 'Caption under the photo (pinned and window pane)' },
         hideUntilFilled: hideUntilFilledField,
         ...styleFields,
         ...responsiveFields,
@@ -1739,9 +1746,23 @@ export const config: Config = {
       },
       render: ({ resolvedTestimonials, stickyPhotoScroll, kindWordsLabel, photoCaption, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <GateEmpty hide={hideUntilFilled} empty={testimonialsIsEmpty(resolvedTestimonials)} editing={puck?.isEditing} label="testimonials">
-          <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-            <TestimonialsListComponent testimonials={resolvedTestimonials ?? []} stickyPhotoScroll={stickyPhotoScroll} label={kindWordsLabel} caption={photoCaption} onPhoto={Boolean(backgroundImage)} />
-          </Section>
+          {stickyPhotoScroll === 'window' && !testimonialsIsEmpty(resolvedTestimonials) ? (
+            // The pane's stage and quotes are page sections of their own, not inside a Section.
+            <PaneWindow
+              quotes
+              heading={kindWordsLabel}
+              headingAfter={photoCaption}
+              backgroundImage={backgroundImage}
+              panels={resolvedTestimonials.map((t: any) => ({ imageUrl: t.photoUrl ?? '', heading: t.clientName, text: t.quote }))}
+              textFadeUp={textFadeUp !== false}
+              editing={puck?.isEditing}
+              className={visClass(hideOnMobile, hideOnDesktop)}
+            />
+          ) : (
+            <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
+              <TestimonialsListComponent testimonials={resolvedTestimonials ?? []} stickyPhotoScroll={stickyPhotoScroll} label={kindWordsLabel} caption={photoCaption} onPhoto={Boolean(backgroundImage)} />
+            </Section>
+          )}
         </GateEmpty>
       ),
     },
@@ -2639,6 +2660,7 @@ export const config: Config = {
             { label: 'Short', value: '45vh' },
             { label: 'Medium', value: '65vh' },
             { label: 'Tall', value: '90vh' },
+            { label: 'Full screen', value: '100vh' },
           ],
         },
         elements: { type: 'slot' },
@@ -2647,8 +2669,8 @@ export const config: Config = {
       },
       defaultProps: { canvasHeight: '65vh', elements: [], ...styleDefaults, ...responsiveDefaults },
       render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
-        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div className="freeform-canvas" data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
+        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} bleed={canvasHeight === '100vh'} className={visClass(hideOnMobile, hideOnDesktop)}>
+          <div className={canvasHeight === '100vh' ? 'freeform-canvas pk-canvas-full' : 'freeform-canvas'} data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
             <Elements />
           </div>
         </Section>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { config } from './puck.config'
 
@@ -63,5 +63,53 @@ describe('LiveTestimonials pinned layout', () => {
 
     expect(screen.queryByText('Kind words')).toBeNull()
     expect(screen.getAllByRole('article')).toHaveLength(2)
+  })
+})
+
+// Rising Roots' Home reviews: a full-screen window pane with a framed photo and large
+// quotes scrolling over it.
+describe('LiveTestimonials full screen window pane', () => {
+  afterEach(() => cleanup())
+  const pane = (props: Record<string, unknown> = {}) => draw({ stickyPhotoScroll: 'window', ...props }).container
+  const stage = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-pin]')
+
+  it('is a choice in the Layout picker', () => {
+    const values = (block.fields.stickyPhotoScroll.options as { value: unknown }[]).map((o) => o.value)
+
+    expect(values).toContain('window')
+  })
+
+  it('pins a full-screen stage with the label, caption and background photo', () => {
+    const c = pane({ backgroundImage: '/bg.jpg' })
+
+    expect(stage(c)!.style.position).toBe('sticky')
+    expect(stage(c)!.classList.contains('pk-pin')).toBe(true)
+    expect(screen.getByRole('heading', { level: 2, name: 'Kind words' })).toBeInTheDocument()
+    expect(stage(c)).toHaveTextContent('From kinder people')
+    expect(stage(c)!.querySelector('img[src="/bg.jpg"]')).not.toBeNull()
+  })
+
+  it('scrolls each quote over it as its own section, signed by the client', () => {
+    const c = pane()
+    const quoted = [...c.children].filter((el) => el.querySelector('blockquote'))
+
+    expect(quoted).toHaveLength(2)
+    expect(quoted[0].tagName).toBe('SECTION')
+    expect(quoted[0].querySelector('blockquote')).toHaveTextContent('Wonderful.')
+    expect(quoted[0].querySelector('cite')).toHaveTextContent('Ana')
+    expect(screen.getByAltText('Ana')).toHaveAttribute('src', 'https://media.example/ana.jpg')
+  })
+
+  it('draws no frame when no quote has a photo', () => {
+    const c = pane({ resolvedTestimonials: quotes.map((q) => ({ ...q, photoUrl: null })) })
+
+    expect(c.querySelector('[data-pane-frame]')).toBeNull()
+    expect(c.querySelectorAll('blockquote')).toHaveLength(2)
+  })
+
+  it('pins nothing until there is a testimonial', () => {
+    expect(stage(pane({ resolvedTestimonials: [] }))).toBeNull()
+    cleanup()
+    expect(pane({ resolvedTestimonials: [], hideUntilFilled: true }).innerHTML).toBe('')
   })
 })
