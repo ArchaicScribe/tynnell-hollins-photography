@@ -125,6 +125,8 @@ const SPACING: Record<string, string> = {
   compact: 'clamp(1.5rem, 3vw, 2.75rem)',
   normal: 'clamp(2.75rem, 6vw, 5.5rem)',
   spacious: 'clamp(4.5rem, 9vw, 8.5rem)',
+  // Room for a background photo to read as a picture, not a strip (Rising Roots closing section).
+  tall: 'clamp(7rem, 18.5vw, 15rem)',
 }
 
 // Responsive visibility (TYN-229). Blocks already reflow (flex-wrap + grid
@@ -670,6 +672,7 @@ const styleFields = {
       { label: 'Compact', value: 'compact' },
       { label: 'Normal', value: 'normal' },
       { label: 'Spacious', value: 'spacious' },
+      { label: 'Tall (for a background photo)', value: 'tall' },
       { label: 'None', value: 'none' },
     ],
   },
