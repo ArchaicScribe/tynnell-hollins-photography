@@ -22,6 +22,10 @@ const STUDIO_PAGES = ['/studio', '/studio-manager', '/builder', '/design', '/sit
 // preferences. Not the user list or anyone else's account.
 const ACCOUNT_API = ['/api/users/me', '/api/users/refresh-token', '/api/users/logout', '/api/payload-preferences']
 const inFolder = (pathname: string, folder: string) => pathname === folder || pathname.startsWith(`${folder}/`)
+// What a visitor can still reach under Coming Soon: the landing page, signing in, the studio
+// screens (each checks the sign-in itself) and the API behind them and the inquiry form.
+// Whole folders only, so a page that merely starts with one of these words stays hidden.
+const OPEN_BEFORE_LAUNCH = ['/coming-soon', '/admin', '/studio', '/studio-manager', '/gallery-editor', '/photo-library', '/availability', '/builder', '/blog-editor', '/api', '/_next']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -50,25 +54,16 @@ export async function proxy(request: NextRequest) {
   }
 
   if (process.env.COMING_SOON !== 'true') return NextResponse.next()
-  if (pathname.startsWith('/coming-soon')) return NextResponse.next()
   // Signed-in people bypass Coming Soon everywhere, so they can check the real
   // site and the admin Live Preview pane (TYN-200) shows the actual public
   // page instead of the coming-soon screen. Everyone else sees coming-soon.
   // Every studio page and route still checks the sign-in itself.
   if (session) return NextResponse.next()
-  if (pathname.startsWith('/admin')) return NextResponse.next()
-  if (pathname.startsWith('/studio')) return NextResponse.next()
-  if (pathname.startsWith('/gallery-editor')) return NextResponse.next()
-  if (pathname.startsWith('/photo-library')) return NextResponse.next()
-  if (pathname.startsWith('/availability')) return NextResponse.next()
-  // The page builder is admin-only and auth-gated, so let it through during
-  // Coming Soon mode (same as /admin) instead of rewriting it to /coming-soon.
-  if (pathname.startsWith('/builder')) return NextResponse.next()
-  if (pathname.startsWith('/blog-editor')) return NextResponse.next()
-  if (pathname.startsWith('/api')) return NextResponse.next()
-  if (pathname.startsWith('/book')) return NextResponse.next()
-  if (pathname.startsWith('/_next')) return NextResponse.next()
-  if (pathname.startsWith('/favicon')) return NextResponse.next()
+  // Nothing can be booked or paid for before launch.
+  if (inFolder(pathname, '/api/checkout')) {
+    return NextResponse.json({ error: 'Booking is not open yet.' }, { status: 403 })
+  }
+  if (OPEN_BEFORE_LAUNCH.some((folder) => inFolder(pathname, folder))) return NextResponse.next()
   // Share-card images from the opengraph-image file convention. These paths
   // carry a content hash and NO file extension, so the matcher below does not
   // exclude them the way it excludes /og-image.jpg. Without this bypass the
