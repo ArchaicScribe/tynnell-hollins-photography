@@ -112,7 +112,7 @@ describe('Split Image + Text extra photos', () => {
   })
 
   it('says in the editor which layouts the extra photos apply to', () => {
-    expect(block.fields.extraPhotos.label).toMatch(/Side by side and Image overlay/)
+    expect(block.fields.extraPhotos.label).toMatch(/Side by side, Image overlay and Framed photo/)
   })
 
   it('does nothing without a main photo, because there is nothing to fade from', () => {

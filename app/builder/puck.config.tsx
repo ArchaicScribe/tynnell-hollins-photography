@@ -29,6 +29,7 @@ import AlbumGridComponent from '@/app/(site)/portfolio/_components/AlbumGrid'
 import ServicesGridComponent from '@/app/(site)/services/_components/ServicesGrid'
 import TestimonialsListComponent from '@/app/(site)/testimonials/_components/TestimonialsList'
 import StickyPanelsComponent from '@/app/components/StickyPanels/StickyPanels'
+import PaneWindow from '@/app/components/StickyPanels/PaneWindow'
 import EmailSignupFormComponent from '@/app/components/EmailSignup/EmailSignupForm'
 import BlogClientComponent from '@/app/(site)/blog/BlogClient'
 import { AccordionBlock } from './AccordionBlock'
@@ -157,10 +158,16 @@ const RESPONSIVE_CSS = `
 // "Enable animations" switch is on; otherwise the colour simply changes at once.
 // "Scroll overlap": everything after a pinned section has to be positioned, or the
 // pinned section paints over it, and needs a ground, or its words show through.
-// :where keeps this weaker than any block's own background.
+// :where keeps this weaker than any block's own background. A pinned section is
+// also full screen tall (100svh: the screen as first seen on a phone).
 const PANE_CSS = `
 :where([data-pin]~*){position:relative;background-color:var(--color-bg)}
+.pk-pin{min-height:100vh !important}
+@supports (height:100svh){.pk-pin{min-height:100svh !important}}
+.pk-pin-center{display:flex;flex-direction:column;justify-content:center}
 `
+const pinClass = (scrollOverlap: boolean | undefined, ...classes: (string | undefined)[]) =>
+  [...classes, scrollOverlap ? 'pk-pin' : undefined].filter(Boolean).join(' ') || undefined
 
 const BUTTON_CSS = `
 .pk-btn:hover,.pk-btn:focus-visible{background:var(--color-btn-hover, #807F7F) !important}
@@ -365,7 +372,7 @@ function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, sc
   // after it slide up over it, the Rising Roots window pane. It takes no z-index:
   // later sections cover it by coming later (see PANE_CSS).
   return (
-    <section className={className} data-pin={scrollOverlap ? '' : undefined} style={{ position: scrollOverlap ? 'sticky' : 'relative', top: scrollOverlap ? 0 : undefined, background: bg, overflow: backgroundImage ? 'clip' : undefined, ...bandGround(background) }}>
+    <section className={pinClass(scrollOverlap, className, scrollOverlap ? 'pk-pin-center' : undefined)} data-pin={scrollOverlap ? '' : undefined} style={{ position: scrollOverlap ? 'sticky' : 'relative', top: scrollOverlap ? 0 : undefined, background: bg, overflow: backgroundImage ? 'clip' : undefined, ...bandGround(background) }}>
       {scrollOverlap && <PinOffset />}
       {backgroundImage && (
         <>
@@ -557,6 +564,17 @@ const SPLIT_LAYOUT_OPTIONS: LayoutOption[] = [
       </>
     ),
   },
+  {
+    value: 'framed',
+    label: 'Framed photo',
+    preview: (
+      <>
+        <div style={{ position: 'absolute', left: 6, top: 6, bottom: 6, width: '30%', background: '#2a2a2a' }} />
+        <div style={diagramBar({ left: 32, top: 14, width: 24, height: 4 })} />
+        <div style={diagramBar({ left: 32, top: 21, width: 18, height: 4, opacity: 0.6 })} />
+      </>
+    ),
+  },
 ]
 // Fixed column counts for the Masonry/Featured layouts (the Grid layout uses
 // CSS auto-fit instead, which doesn't need a fixed count).
@@ -707,7 +725,7 @@ const styleDefaults = { background: 'transparent', backgroundImage: '', backgrou
 
 // Split Image + Text's three layouts each return their own <section>, so the
 // render body lives here and the block's render wraps it in the hide gate.
-function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, imagePosition, eyebrow, heading, body, buttonText, buttonHref, imageBleed, imageOffset, background, scrollFadeIn, scrollOverlap, photoMovement, hideOnMobile, hideOnDesktop, hideUntilFilled }: any) {
+function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, imagePosition, eyebrow, heading, body, buttonText, buttonHref, imageBleed, imageOffset, background, backgroundImage, scrollFadeIn, scrollOverlap, photoMovement, hideOnMobile, hideOnDesktop, hideUntilFilled }: any) {
     // With extra photos the frame changes between them by itself with a soft
     // fade, as on Rising Roots. Blank rows are ignored. This replaces the
     // single-photo colour-in effect, since the photos already change.
@@ -733,7 +751,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
 
     if (layout === 'overlay') {
       return (
-        <section className={cls} data-pin={pin} style={{ position: 'relative', ...overlapStyle, minHeight: '50vh', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+        <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ position: 'relative', ...overlapStyle, minHeight: '50vh', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
           {pinOffset}
           {imageUrl ? (
             <ParallaxLayer level={photoMovement}>
@@ -760,9 +778,41 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
       )
     }
 
+    // Rising Roots "my story": an upright framed photo beside the words, on a
+    // colour with an optional photograph showing faintly through it.
+    if (layout === 'framed') {
+      const frame = (
+        <div data-photo-frame style={{ position: 'relative', flex: '0 1 min(33%, 26rem)', minWidth: 'min(100%, 17rem)', aspectRatio: '2 / 3', maxHeight: '75vh', overflow: 'hidden', background: C.accent }}>
+          {imageUrl &&
+            (slideshow ?? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+            ))}
+        </div>
+      )
+      const words = (
+        <div style={{ position: 'relative', flex: '1 1 340px', maxWidth: '42rem', ...bandText(background) }}>
+          {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
+          {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
+          <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
+          {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
+        </div>
+      )
+      return (
+        <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ position: 'relative', ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'center', gap: 'clamp(2rem,6vw,5rem)', padding: `5.5rem ${PAD_X} 2.5rem`, overflow: 'hidden', background: bg, ...bandGround(background) }}>
+          {pinOffset}
+          {backgroundImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={backgroundImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.15 }} />
+          )}
+          {imagePosition === 'right' ? <>{words}{frame}</> : <>{frame}{words}</>}
+        </section>
+      )
+    }
+
     if (layout === 'stacked') {
       return (
-        <section className={cls} data-pin={pin} style={{ ...overlapStyle, background: bg, ...bandGround(background) }}>
+        <section className={pinClass(scrollOverlap, cls, scrollOverlap ? 'pk-pin-center' : undefined)} data-pin={pin} style={{ ...overlapStyle, background: bg, ...bandGround(background) }}>
           {pinOffset}
           <div style={{ minHeight: '280px', position: 'relative', background: C.accent }}>
             {imageUrl && (
@@ -824,14 +874,14 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
     // pages that rely on it do not change.
     if (hideUntilFilled && !imageUrl) {
       return (
-        <section className={cls} data-pin={pin} style={{ ...overlapStyle, display: 'flex', justifyContent: 'center', background: bg, ...bandGround(background) }}>
+        <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ ...overlapStyle, display: 'flex', justifyContent: 'center', background: bg, ...bandGround(background) }}>
           {pinOffset}
           {textColumn({ flex: '0 1 46rem', alignItems: 'flex-start' })}
         </section>
       )
     }
     return (
-      <section className={cls} data-pin={pin} style={{ ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', background: bg, ...bandGround(background) }}>
+      <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', background: bg, ...bandGround(background) }}>
         {pinOffset}
         {imagePosition === 'left' ? <>{img}{txt}</> : <>{txt}{img}</>}
       </section>
@@ -970,7 +1020,7 @@ export const config: Config = {
             </div>
           )
           return (
-            <section className={cls} data-pin={pin} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', ...pinStyle }}>
+            <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', ...pinStyle }}>
               {pinOffset}
               {imageLeft ? <>{img}{txt}</> : <>{txt}{img}</>}
             </section>
@@ -984,7 +1034,7 @@ export const config: Config = {
         const brand = layout === 'brand' && Boolean(wordmarkText || wordmarkImageUrl)
         const centered = layout === 'centered' || layout === 'brand'
         return (
-          <section className={heroCls} data-nav-hero={navHero && imageUrl ? '' : undefined} data-pin={pin} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden', ...pinStyle }}>
+          <section className={pinClass(scrollOverlap, heroCls)} data-nav-hero={navHero && imageUrl ? '' : undefined} data-pin={pin} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden', ...pinStyle }}>
             {pinOffset}
             {imageUrl ? (
               backgroundBehavior === 'fixed' ? (
@@ -1157,10 +1207,19 @@ export const config: Config = {
     StickyPanels: {
       label: 'Sticky Panels',
       fields: {
-        heading: { type: 'text', label: 'Section heading (optional)' },
+        layout: {
+          type: 'radio' as const,
+          label: 'Layout',
+          options: [
+            { label: 'Photo beside text', value: 'columns' },
+            { label: 'Full screen window pane', value: 'window' },
+          ],
+        },
+        heading: { type: 'text', label: 'Section heading (optional; above the photo in the window pane)' },
+        headingAfter: { type: 'text', label: 'Words under the photo (window pane only)' },
         photoSide: {
           type: 'radio' as const,
-          label: 'Photo side',
+          label: 'Photo side (Photo beside text only)',
           options: [
             { label: 'Left', value: 'left' },
             { label: 'Right', value: 'right' },
@@ -1181,7 +1240,9 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: {
+        layout: 'columns',
         heading: 'A few of my favorite things',
+        headingAfter: '',
         photoSide: 'left',
         panels: [
           { imageUrl: '', heading: 'Something I love', text: 'A line or two about why it matters to you.' },
@@ -1191,11 +1252,16 @@ export const config: Config = {
         ...styleDefaults,
         ...responsiveDefaults,
       },
-      render: ({ heading, photoSide, panels, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
-        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <StickyPanelsComponent heading={heading} panels={panels ?? []} photoSide={photoSide === 'right' ? 'right' : 'left'} />
-        </Section>
-      ),
+      render: ({ layout, heading, headingAfter, photoSide, panels, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) =>
+        // The window pane always pins and brings its own ground, so the
+        // section style controls other than the background photo do not apply.
+        layout === 'window' ? (
+          <PaneWindow heading={heading} headingAfter={headingAfter} backgroundImage={backgroundImage} panels={panels ?? []} textFadeUp={textFadeUp !== false} className={visClass(hideOnMobile, hideOnDesktop)} />
+        ) : (
+          <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
+            <StickyPanelsComponent heading={heading} panels={panels ?? []} photoSide={photoSide === 'right' ? 'right' : 'left'} />
+          </Section>
+        ),
     },
 
     // ------------------------------------------------------------ StatsRow
@@ -1388,15 +1454,16 @@ export const config: Config = {
         // Replaces "Scroll fade-in" for the photo.
         extraPhotos: {
           type: 'array',
-          label: 'Extra photos, change by themselves (Side by side and Image overlay only)',
+          label: 'Extra photos, change by themselves (Side by side, Image overlay and Framed photo)',
           arrayFields: { imageUrl: imageField('Photo') },
           defaultItemProps: { imageUrl: '' },
           getItemSummary: (item: any, i?: number) => (item?.imageUrl ? `Photo ${(i ?? 0) + 2}` : 'Empty photo'),
         },
         photoSeconds: { type: 'number', label: 'Seconds per photo (with extra photos)', min: 2, max: 30 },
+        backgroundImage: imageField('Faint background photo (Framed photo only)'),
         imagePosition: {
           type: 'radio',
-          label: 'Image position (Side by side only)',
+          label: 'Image position (Side by side and Framed photo)',
           options: [
             { label: 'Left', value: 'left' },
             { label: 'Right', value: 'right' },
@@ -1441,6 +1508,7 @@ export const config: Config = {
         imageUrl: '',
         extraPhotos: [],
         photoSeconds: 3.5,
+        backgroundImage: '',
         imagePosition: 'left',
         eyebrow: '',
         heading: 'Where It All Began',
