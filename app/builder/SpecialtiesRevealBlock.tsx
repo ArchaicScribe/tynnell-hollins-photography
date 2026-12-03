@@ -55,11 +55,11 @@ export function SpecialtiesRevealBlock({
                 background: 'none', border: 'none', padding: 0, margin: 0, textAlign: 'left', cursor: 'pointer',
               }}
             >
-              <span style={{ width: 4, height: 4, borderRadius: '50%', background: detailColor, flexShrink: 0, marginTop: '0.5em' }} aria-hidden="true" />
+              <span style={{ width: 5, height: 5, borderRadius: '50%', background: detailColor, flexShrink: 0, marginTop: '0.7em' }} aria-hidden="true" />
               <span style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <span style={{ fontFamily: bodyFont, fontSize: '0.8rem', fontWeight: 300, color: bodyColor }}>{item.heading}</span>
+                <span style={{ fontFamily: bodyFont, fontSize: '1.125rem', fontWeight: 300, color: bodyColor }}>{item.heading}</span>
                 {item.body && (
-                  <span style={{ fontFamily: bodyFont, fontSize: '0.7rem', fontWeight: 300, lineHeight: 1.6, color: detailColor }}>{item.body}</span>
+                  <span style={{ fontFamily: bodyFont, fontSize: '0.95rem', fontWeight: 300, lineHeight: 1.6, color: detailColor }}>{item.body}</span>
                 )}
               </span>
             </button>

@@ -173,7 +173,7 @@
 
 .empty {
   font-family: var(--font-body);
-  font-size: 0.8rem;
+  font-size: 1.125rem;
   font-weight: 300;
   color: var(--color-detail);
   text-align: center;
