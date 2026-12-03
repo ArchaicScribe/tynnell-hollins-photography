@@ -23,6 +23,7 @@ import type { PhotoMovement } from '@/app/hooks/parallax'
 import { SpecialtiesRevealBlock } from './SpecialtiesRevealBlock'
 import { PhotoCarouselBlock } from './PhotoCarouselBlock'
 import { ImageSlideshowBlock } from './ImageSlideshowBlock'
+import { PinOffset } from './PinOffset'
 import CategoryPhotoGrid from '@/app/(site)/portfolio/_components/CategoryPhotoGrid'
 import AlbumGridComponent from '@/app/(site)/portfolio/_components/AlbumGrid'
 import ServicesGridComponent from '@/app/(site)/services/_components/ServicesGrid'
@@ -154,6 +155,13 @@ const RESPONSIVE_CSS = `
 // also fires on keyboard focus. The small lift and the ease only run where hover
 // exists, when the visitor has not asked for less motion, and when the /design
 // "Enable animations" switch is on; otherwise the colour simply changes at once.
+// "Scroll overlap": everything after a pinned section has to be positioned, or the
+// pinned section paints over it, and needs a ground, or its words show through.
+// :where keeps this weaker than any block's own background.
+const PANE_CSS = `
+:where([data-pin]~*){position:relative;background-color:var(--color-bg)}
+`
+
 const BUTTON_CSS = `
 .pk-btn:hover,.pk-btn:focus-visible{background:var(--color-btn-hover, #807F7F) !important}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
@@ -353,15 +361,12 @@ function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, sc
   const bg = background && background !== 'transparent' ? background : undefined
   const fade = backgroundFade ? Number(backgroundFade) : 0.55
   const bgImageStyle: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }
-  // TYN-304: "sticky" sections catch at the top of the viewport and stay put
-  // while the page keeps scrolling - later sections in DOM order naturally
-  // paint over earlier ones in the same stacking context, no z-index math
-  // needed, which is the exact stacked-cover effect the Rising Roots
-  // reference site uses. Only covers content if the section also has an
-  // opaque Background (color or photo) - with Background left "None" the
-  // sticky section is still transparent, so pair the two for the full effect.
+  // TYN-304: a "Scroll overlap" section catches and stays put while the sections
+  // after it slide up over it, the Rising Roots window pane. It takes no z-index:
+  // later sections cover it by coming later (see PANE_CSS).
   return (
-    <section className={className} style={{ position: scrollOverlap ? 'sticky' : 'relative', top: scrollOverlap ? 0 : undefined, zIndex: scrollOverlap ? 1 : undefined, background: bg, overflow: backgroundImage ? 'clip' : undefined, ...bandGround(background) }}>
+    <section className={className} data-pin={scrollOverlap ? '' : undefined} style={{ position: scrollOverlap ? 'sticky' : 'relative', top: scrollOverlap ? 0 : undefined, background: bg, overflow: backgroundImage ? 'clip' : undefined, ...bandGround(background) }}>
+      {scrollOverlap && <PinOffset />}
       {backgroundImage && (
         <>
           <ParallaxLayer level={photoMovement}>
@@ -722,11 +727,14 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
     ) : null
     const bg = background && background !== 'transparent' ? background : undefined
     const cls = visClass(hideOnMobile, hideOnDesktop)
-    const overlapStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0, zIndex: 1 } : {}
+    const overlapStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0 } : {}
+    const pin = scrollOverlap ? '' : undefined
+    const pinOffset = scrollOverlap ? <PinOffset /> : null
 
     if (layout === 'overlay') {
       return (
-        <section className={cls} style={{ position: 'relative', ...overlapStyle, minHeight: '50vh', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+        <section className={cls} data-pin={pin} style={{ position: 'relative', ...overlapStyle, minHeight: '50vh', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+          {pinOffset}
           {imageUrl ? (
             <ParallaxLayer level={photoMovement}>
               {slideshow ? (
@@ -754,7 +762,8 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
 
     if (layout === 'stacked') {
       return (
-        <section className={cls} style={{ ...overlapStyle, background: bg, ...bandGround(background) }}>
+        <section className={cls} data-pin={pin} style={{ ...overlapStyle, background: bg, ...bandGround(background) }}>
+          {pinOffset}
           <div style={{ minHeight: '280px', position: 'relative', background: C.accent }}>
             {imageUrl && (
               scrollFadeIn ? (
@@ -815,13 +824,15 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
     // pages that rely on it do not change.
     if (hideUntilFilled && !imageUrl) {
       return (
-        <section className={cls} style={{ ...overlapStyle, display: 'flex', justifyContent: 'center', background: bg, ...bandGround(background) }}>
+        <section className={cls} data-pin={pin} style={{ ...overlapStyle, display: 'flex', justifyContent: 'center', background: bg, ...bandGround(background) }}>
+          {pinOffset}
           {textColumn({ flex: '0 1 46rem', alignItems: 'flex-start' })}
         </section>
       )
     }
     return (
-      <section className={cls} style={{ ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', background: bg, ...bandGround(background) }}>
+      <section className={cls} data-pin={pin} style={{ ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', background: bg, ...bandGround(background) }}>
+        {pinOffset}
         {imagePosition === 'left' ? <>{img}{txt}</> : <>{txt}{img}</>}
       </section>
     )
@@ -831,7 +842,7 @@ export const config: Config = {
   root: {
     render: ({ children }: { children?: ReactNode }) => (
       <div style={{ background: C.bg, color: C.body, minHeight: '100%', fontFamily: BODY_FONT }}>
-        <style dangerouslySetInnerHTML={{ __html: RESPONSIVE_CSS + BUTTON_CSS + HERO_CSS + STAGGER_CSS + EDITORIAL_CSS + TAPE_CSS + POLAROID_CSS + FREEFORM_CSS }} />
+        <style dangerouslySetInnerHTML={{ __html: RESPONSIVE_CSS + PANE_CSS + BUTTON_CSS +HERO_CSS + STAGGER_CSS + EDITORIAL_CSS + TAPE_CSS + POLAROID_CSS + FREEFORM_CSS }} />
         {children}
       </div>
     ),
@@ -909,6 +920,7 @@ export const config: Config = {
         // becomes the italic tagline. A logo image replaces the wordmark text.
         wordmark: { type: 'text', label: 'Wordmark (Brand + tagline layout)' },
         wordmarkImageUrl: imageField('Wordmark image (Brand + tagline layout, optional)'),
+        scrollOverlap: scrollOverlapField,
         ...responsiveFields,
       },
       defaultProps: {
@@ -927,10 +939,14 @@ export const config: Config = {
         buttonHref: '',
         cornerLeft: '',
         cornerRight: '',
+        scrollOverlap: false,
         ...responsiveDefaults,
       },
-      render: ({ layout, wordmark, wordmarkImageUrl, eyebrow, heading, subheading, imageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, hideOnMobile, hideOnDesktop, navHero }: any) => {
+      render: ({ layout, wordmark, wordmarkImageUrl, eyebrow, heading, subheading, imageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, scrollOverlap, hideOnMobile, hideOnDesktop, navHero }: any) => {
         const cls = visClass(hideOnMobile, hideOnDesktop)
+        const pin = scrollOverlap ? '' : undefined
+        const pinStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0 } : {}
+        const pinOffset = scrollOverlap ? <PinOffset /> : null
         const fullScreen = height === '100vh' ? 'pk-vh-full' : undefined
         const heroCls = [cls, fullScreen].filter(Boolean).join(' ') || undefined
         if (layout === 'split') {
@@ -954,7 +970,8 @@ export const config: Config = {
             </div>
           )
           return (
-            <section className={cls} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch' }}>
+            <section className={cls} data-pin={pin} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', ...pinStyle }}>
+              {pinOffset}
               {imageLeft ? <>{img}{txt}</> : <>{txt}{img}</>}
             </section>
           )
@@ -967,7 +984,8 @@ export const config: Config = {
         const brand = layout === 'brand' && Boolean(wordmarkText || wordmarkImageUrl)
         const centered = layout === 'centered' || layout === 'brand'
         return (
-          <section className={heroCls} data-nav-hero={navHero && imageUrl ? '' : undefined} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden' }}>
+          <section className={heroCls} data-nav-hero={navHero && imageUrl ? '' : undefined} data-pin={pin} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden', ...pinStyle }}>
+            {pinOffset}
             {imageUrl ? (
               backgroundBehavior === 'fixed' ? (
                 <div style={{ position: 'absolute', inset: 0, backgroundImage: cssUrl(imageUrl), backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }} />
