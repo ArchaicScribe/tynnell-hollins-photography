@@ -31,7 +31,8 @@ export default async function BookPage() {
     payload.findGlobal({ slug: 'booking-settings' }).catch(() => null),
   ])
 
-  const packages: BookingPackage[] = docs.map(s => ({
+  // Checkout refuses an amount of 0, so a package with nothing to pay is not offered.
+  const packages: BookingPackage[] = docs.filter(s => (s.depositAmount ?? 0) > 0).map(s => ({
     id: String(s.id),
     eyebrow: s.eyebrow ?? undefined,
     title: s.title,

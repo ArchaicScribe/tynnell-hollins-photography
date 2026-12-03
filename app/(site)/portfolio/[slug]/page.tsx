@@ -80,7 +80,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function GalleryPage({ params, searchParams }: Props) {
   const { slug } = await params
   if (!slug || !/^[a-z0-9-]{1,100}$/.test(slug)) notFound()
-  const { from } = await searchParams
+  // Anyone can type this, and a repeated one arrives as a list: only a real category is used.
+  const asked = (await searchParams).from
+  const from = ['weddings', 'portraits', 'families', 'couples', 'brands'].find(category => category === asked)
   const backHref = from ? `/portfolio?category=${from}` : '/portfolio'
   const backText = from ? `Back to ${from.charAt(0).toUpperCase() + from.slice(1)}` : 'Back to Portfolio'
   const payload = await getPayload({ config })

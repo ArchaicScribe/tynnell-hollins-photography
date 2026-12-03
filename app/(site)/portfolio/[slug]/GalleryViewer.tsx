@@ -4,9 +4,8 @@ import { ProtectedImage } from '@/app/components/ProtectedImage/ProtectedImage'
 import styles from './page.module.css'
 import favStyles from './favorites.module.css'
 import { useFavorites } from './useFavorites'
+import { useSwipe, wrapTab } from '@/app/lib/lightbox'
 import { FavoriteHeart, FavoritesBar, FavoritesSignIn } from './FavoritesUI'
-
-const FOCUSABLE_SELECTORS = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 export type LightboxPhoto = {
   id: string | number
@@ -67,7 +66,8 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
 
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const [imgLoading, setImgLoading] = useState(false)
-  const touchStartX = useRef<number | null>(null)
+  // The photo that failed to load, so the viewer can say so instead of spinning.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -83,6 +83,8 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
     setImgLoading(true)
     setLightboxIdx(i)
   }, [])
+
+  const swipe = useSwipe(prev, next)
 
   useEffect(() => {
     if (lightboxIdx !== null) {
@@ -108,17 +110,7 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
       if (e.key === 'Escape') { close(); return }
       if (e.key === 'ArrowLeft') { prev(); return }
       if (e.key === 'ArrowRight') { next(); return }
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTORS))
-        if (focusable.length === 0) return
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (e.shiftKey) {
-          if (document.activeElement === first) { e.preventDefault(); last.focus() }
-        } else {
-          if (document.activeElement === last) { e.preventDefault(); first.focus() }
-        }
-      }
+      if (e.key === 'Tab') wrapTab(e, dialogRef.current)
     }
     window.addEventListener('keydown', handler)
     document.body.style.overflow = 'hidden'
@@ -145,6 +137,7 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
   }
 
   const current = lightboxIdx !== null ? photos[lightboxIdx] ?? null : null
+  const currentSrc = current?.fullUrl ?? current?.thumbUrl ?? ''
 
   return (
     <>
@@ -217,15 +210,7 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
             justifyContent: 'center',
           }}
           onClick={close}
-          onTouchStart={e => { touchStartX.current = e.touches[0].clientX }}
-          onTouchEnd={e => {
-            if (touchStartX.current === null) return
-            const delta = e.changedTouches[0].clientX - touchStartX.current
-            touchStartX.current = null
-            if (Math.abs(delta) < 50) return
-            e.stopPropagation()
-            if (delta < 0) next(); else prev()
-          }}
+          {...swipe}
         >
           {photos.length > 1 && (
             <button
@@ -246,18 +231,25 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
             </div>
           )}
 
+          {!imgLoading && failedSrc === currentSrc && (
+            <p role="alert" style={{ position: 'absolute', color: '#d6d1ce', fontFamily: 'var(--font-body)', fontSize: '0.85rem', textAlign: 'center', padding: '0 2rem', pointerEvents: 'none' }}>
+              This photo could not be loaded.
+            </p>
+          )}
+
           {/* Photo - stop click from propagating to the close overlay */}
           <div
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', maxWidth: '90vw', maxHeight: '90vh' }}
             onClick={e => e.stopPropagation()}
           >
             <ProtectedImage
-              src={current.fullUrl ?? current.thumbUrl ?? ''}
+              src={currentSrc}
               alt={current.alt ?? ''}
               width={1600}
               height={1200}
-              onLoad={() => setImgLoading(false)}
-              style={{ width: 'auto', height: 'auto', maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', display: 'block', userSelect: 'none', opacity: imgLoading ? 0 : 1, transition: 'opacity 0.2s' }}
+              onLoad={() => { setImgLoading(false); setFailedSrc(null) }}
+              onError={() => { setImgLoading(false); setFailedSrc(currentSrc) }}
+              style={{ width: 'auto', height: 'auto', maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', display: 'block', userSelect: 'none', opacity: imgLoading || failedSrc === currentSrc ? 0 : 1, transition: 'opacity 0.2s' }}
             />
           </div>
 
