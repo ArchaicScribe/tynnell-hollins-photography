@@ -60,6 +60,28 @@ describe('PathChoice block', () => {
     expect(screen.getByText('Add your words here: choice cards')).toBeInTheDocument()
   })
 
+  const frames = (container: HTMLElement) => container.querySelectorAll('a > div').length
+  const bare = ['A', 'B'].map((l) => ({ imageUrl: '', label: l, href: '/' + l }))
+
+  // Large blank rectangles made the live pages look unfinished.
+  it('shows a visitor no picture frames while no card has a photo', () => {
+    const { container } = renderChoice({ cards: bare })
+
+    expect(frames(container)).toBe(0)
+  })
+
+  it('keeps a frame on every card once one has a photo, so they line up', () => {
+    const { container } = renderChoice({ cards: [{ ...bare[0], imageUrl: '/a.jpg' }, bare[1]] })
+
+    expect(frames(container)).toBe(2)
+  })
+
+  it('shows the frames in the editor, so it is clear where photos go', () => {
+    const { container } = renderChoice({ cards: bare }, { isEditing: true })
+
+    expect(frames(container)).toBe(2)
+  })
+
   it('allows at most four cards and is offered in the drawer', () => {
     expect(block.fields.cards.max).toBe(4)
     const offered = Object.values(config.categories ?? {}).flatMap((c) => c.components ?? [])
