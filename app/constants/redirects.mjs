@@ -12,4 +12,6 @@ export const legacyRedirects = [
   { source: '/portfolio/weddings', destination: '/wedding-photography', permanent: true },
   { source: '/portfolio/portraits', destination: '/portraits', permanent: true },
   { source: '/portfolio/family', destination: '/portraits', permanent: true },
+  // The landing page typed without its hyphen would otherwise be a 404.
+  { source: '/comingsoon', destination: '/coming-soon', permanent: true },
 ]
