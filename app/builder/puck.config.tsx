@@ -2565,11 +2565,11 @@ export const config: Config = {
         align: alignField,
         textColour: {
           type: 'select',
-          label: 'Text colour',
+          label: 'Text color',
           options: [
             { label: 'Automatic (light over a photo)', value: 'auto' },
             { label: 'Light', value: 'light' },
-            { label: 'Theme colours', value: 'theme' },
+            { label: 'Theme colors', value: 'theme' },
           ],
         },
       },

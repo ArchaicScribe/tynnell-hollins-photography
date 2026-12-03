@@ -56,7 +56,7 @@ function colourProblem(data: Record<string, unknown>): string | null {
   for (const [key, value] of Object.entries(data)) {
     if (!/color/i.test(key)) continue
     if (typeof value === 'string' && (isCssColor(value) || (MAY_BE_EMPTY.has(key) && value.trim() === ''))) continue
-    const what = typeof value === 'string' && value.trim() ? `"${value.slice(0, 60)}" is not a complete colour` : 'A colour is empty'
+    const what = typeof value === 'string' && value.trim() ? `"${value.slice(0, 60)}" is not a complete color` : 'A color is empty'
     return `${what}, so nothing was published. Use a value like #6F6950 or rgba(0, 0, 0, 0.5).`
   }
   return null
