@@ -160,16 +160,26 @@ describe('scrims survive an old browser and a strong overlay colour', () => {
   const markup = (name: string, props: Record<string, unknown>) =>
     renderToStaticMarkup(components[name].render({ ...components[name].defaultProps, ...props, puck: {} }) as ReactElement)
 
-  it('a flat section scrim carries a plain rgba fallback before the color-mix', () => {
+  // The fallback must be an image too: written as a colour it sits under the
+  // color-mix image and a modern browser paints the wash twice (0.55 looked 0.8).
+  it('a flat section scrim carries a plain rgba fallback that the color-mix replaces', () => {
     const html = markup('CTA', { heading: 'x', backgroundImage: '/bg.jpg' })
 
-    expect(html).toMatch(/background:rgba\(46,42,25,[^;]*;background-image:linear-gradient\(color-mix/)
+    expect(html).toMatch(/background:linear-gradient\(rgba\(46,42,25,[^;]*;background-image:linear-gradient\(color-mix/)
   })
 
   it('a hero gradient scrim carries a plain rgba fallback before the color-mix', () => {
     const html = markup('Hero', { heading: 'x', imageUrl: '/a.jpg', layout: 'bottom' })
 
     expect(html).toMatch(/background:linear-gradient\(to top,\s*rgba\(46,42,25,[^;]*;background-image:linear-gradient\(to top,\s*color-mix/)
+  })
+
+  // Alex chose to keep the opening photo as dark as it looked while it was painted
+  // twice (two 0.45 layers, about 0.7).
+  it('a centred hero washes its photo at 0.7', () => {
+    const html = markup('Hero', { heading: 'x', imageUrl: '/a.jpg', layout: 'centered' })
+
+    expect(html).toContain('background:linear-gradient(rgba(46,42,25,0.7), rgba(46,42,25,0.7))')
   })
 
   it('never asks color-mix for more than 100 percent', () => {
