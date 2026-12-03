@@ -529,7 +529,8 @@ export function PhotoGridView() {
   }, [fetchPhotos])
 
   const handleFiles = useCallback(async (files: FileList | File[]) => {
-    const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
+    // Windows gives HEIC and similar no type. They are kept so that uploadFile can say why not.
+    const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/') || UNSUPPORTED_EXTS.has(getFileExt(f.name)))
     if (imageFiles.length === 0) return
 
     const errors: string[] = []
@@ -751,7 +752,7 @@ export function PhotoGridView() {
         </div>
       ) : loadError ? null : photos.length === 0 ? (
         <div style={css.empty}>
-          {debouncedSearch || category
+          {debouncedSearch || category || featuredOnly
             ? 'No photos match your filters.'
             : 'No photos yet. Drag images onto the zone above to get started.'}
         </div>
@@ -895,7 +896,7 @@ export function PhotoGridView() {
                   )}
                 </div>
                 <div style={css.cardBody}>
-                  <div style={{ ...css.cardTitle, color: '#9b9a9a' }} title="Internal name — not shown to visitors">{label}</div>
+                  <div style={{ ...css.cardTitle, color: '#9b9a9a' }} title="Internal name, not shown to visitors">{label}</div>
                   {photo.caption && (
                     <div style={{ fontSize: '0.65rem', color: '#b8b4b1', marginTop: '0.15rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={`Public caption: ${photo.caption}`}>
                       <span aria-hidden="true">&ldquo;</span>{photo.caption}<span aria-hidden="true">&rdquo;</span>

@@ -86,8 +86,11 @@ export function GalleryPhotoArranger() {
       if (isUnsupportedImage(f) || !f.type.startsWith('image/')) rejected++
       else accepted.push(f)
     }
+    // One line per problem, so a later failure does not hide an earlier one.
+    const problems: string[] = []
+    const report = (line: string) => { problems.push(line); setUploadError(problems.join('\n')) }
     if (rejected > 0) {
-      setUploadError(`${rejected} file${rejected !== 1 ? 's' : ''} skipped (HEIC not supported - export as JPEG).`)
+      report(`${rejected} file${rejected !== 1 ? 's' : ''} skipped (HEIC not supported - export as JPEG).`)
     }
     if (accepted.length === 0) return
     setUploading(true)
@@ -102,7 +105,7 @@ export function GalleryPhotoArranger() {
         newRows.push({ id: crypto.randomUUID(), photo: doc.id })
         newDocs[doc.id] = doc
       } catch (e) {
-        setUploadError(e instanceof Error ? e.message : 'Upload failed.')
+        report(`${accepted[i].name}: ${e instanceof Error ? e.message : 'Upload failed.'}`)
       }
       setProgress({ done: i + 1, total: accepted.length })
     }
@@ -164,8 +167,8 @@ export function GalleryPhotoArranger() {
       <div style={headerStyle}>
         <span style={{ fontSize: '0.78rem', color: '#9b9a9a' }}>
           {count > 0
-            ? `${count} photo${count !== 1 ? 's' : ''} — drag to reorder`
-            : fileOver ? 'Drop photos to upload' : 'No photos yet — drag files here or browse'}
+            ? `${count} photo${count !== 1 ? 's' : ''}, drag to reorder`
+            : fileOver ? 'Drop photos to upload' : 'No photos yet. Drag files here or browse.'}
         </span>
         <button
           type="button"
@@ -179,7 +182,7 @@ export function GalleryPhotoArranger() {
       </div>
 
       {uploadError && (
-        <div role="alert" style={{ color: '#f0a3a3', fontSize: '0.75rem', marginBottom: '0.6rem' }}>{uploadError}</div>
+        <div role="alert" style={{ color: '#f0a3a3', fontSize: '0.75rem', marginBottom: '0.6rem', whiteSpace: 'pre-line' }}>{uploadError}</div>
       )}
 
       {count === 0 ? (
@@ -271,7 +274,7 @@ export function GalleryPhotoArranger() {
                   </div>
                 )}
 
-                {/* Overlay — always visible for position + cover badge; controls show on hover */}
+                {/* Overlay: always visible for position + cover badge; controls show on hover */}
                 <div
                   style={{
                     position: 'absolute',

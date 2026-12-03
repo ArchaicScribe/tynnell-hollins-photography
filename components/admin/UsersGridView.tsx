@@ -122,6 +122,8 @@ export function UsersGridView() {
   const [users, setUsers] = useState<UserDoc[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  // Raised to read the list again.
+  const [reloads, setReloads] = useState(0)
 
   useEffect(() => {
     fetch('/api/users?limit=100&depth=0&sort=email', { credentials: 'include' })
@@ -134,7 +136,7 @@ export function UsersGridView() {
         setLoading(false)
       })
       .catch(() => { setLoading(false); setLoadError("Couldn't load users. Check your connection and try again.") })
-  }, [])
+  }, [reloads])
 
   return (
     <div style={css.root}>
@@ -151,7 +153,7 @@ export function UsersGridView() {
           </span>
         )}
         <div style={css.inviteWrap}>
-          <InviteUserModal />
+          <InviteUserModal onInvited={() => setReloads(n => n + 1)} />
         </div>
       </div>
 

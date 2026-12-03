@@ -402,7 +402,7 @@ export function ProjectsKanbanView() {
                       </Link>
                     </td>
                     <td style={{ padding: '0.6rem 0.75rem', fontSize: '0.8rem', color: 'var(--theme-text-dim,#9b9a9a)' }}>
-                      {project.projectType ? TYPE_LABELS[project.projectType] ?? project.projectType : '—'}
+                      {project.projectType ? TYPE_LABELS[project.projectType] ?? project.projectType : '-'}
                     </td>
                     <td style={{ padding: '0.6rem 0.75rem' }}>
                       <span style={{ fontSize: '0.7rem', color: STATUS_COLORS[project.status] ?? '#9b9a9a', background: 'rgba(255,255,255,0.05)', borderRadius: 3, padding: '0.15rem 0.5rem' }}>
@@ -410,7 +410,7 @@ export function ProjectsKanbanView() {
                       </span>
                     </td>
                     <td style={{ padding: '0.6rem 0.75rem', fontSize: '0.8rem', color: 'var(--theme-text-dim,#9b9a9a)' }}>
-                      {project.projectDate ? fmtDate(project.projectDate) : '—'}
+                      {project.projectDate ? fmtDate(project.projectDate) : '-'}
                     </td>
                     <td style={{ padding: '0.6rem 0.75rem' }}>
                       <PaymentBadges payments={project.payments} />

@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 
 const ui = "'Archivo', system-ui, sans-serif"
 
-export function InviteUserModal() {
+export function InviteUserModal({ onInvited }: { onInvited?: () => void } = {}) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -42,6 +42,8 @@ export function InviteUserModal() {
         body: JSON.stringify({ name, email, role }),
       })
       const data = await res.json().catch(() => ({}))
+      // 502 means the account was made and only the email failed.
+      if (res.ok || res.status === 502) onInvited?.()
       if (res.ok) {
         setSuccess(true)
       } else {
