@@ -38,7 +38,7 @@ export function PhotoEditHeader() {
   const category = useFormFields(([fields]) => fields.category?.value as string | undefined)
 
   const [doc, setDoc] = useState<PhotoDoc | null>(null)
-  const [galleries, setGalleries] = useState<{ name: string; slug: string }[]>([])
+  const [galleries, setGalleries] = useState<{ name: string; slug: string; published: boolean }[]>([])
   const [imgFailed, setImgFailed] = useState(false)
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export function PhotoEditHeader() {
             .filter((g: { photos?: { photo?: number | string }[] }) =>
               Array.isArray(g.photos) && g.photos.some((p) => String(p?.photo) === String(id)),
             )
-            .map((g: { title?: string; slug?: string }) => ({ name: g.title ?? '', slug: g.slug ?? '' }))
+            .map((g: { title?: string; slug?: string; status?: string }) => ({ name: g.title ?? '', slug: g.slug ?? '', published: g.status === 'published' }))
             .filter((g: { name: string; slug: string }) => g.name && g.slug)
           setGalleries(matched)
         } catch {
@@ -204,7 +204,7 @@ export function PhotoEditHeader() {
         {/* View in Portfolio links */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginTop: '0.1rem' }}>
           <a
-            href={category ? `https://tynnellhollinsphotography.com/portfolio?category=${category}` : 'https://tynnellhollinsphotography.com/portfolio'}
+            href="/portfolio"
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -219,10 +219,10 @@ export function PhotoEditHeader() {
           >
             View in Portfolio
           </a>
-          {galleries.map(({ name, slug }) => (
+          {galleries.filter((g) => g.published).map(({ name, slug }) => (
             <a
               key={slug}
-              href={`https://tynnellhollinsphotography.com/portfolio/${slug}`}
+              href={`/portfolio/${slug}`}
               target="_blank"
               rel="noopener noreferrer"
               style={{

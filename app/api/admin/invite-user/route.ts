@@ -103,7 +103,7 @@ export async function POST(request: Request) {
   } catch (err) {
     payload.logger.error({ msg: 'Invited user created but invite email failed to send', err })
     return NextResponse.json(
-      { error: 'User created, but the invite email failed to send. Share the login manually.' },
+      { error: 'User created, but the invite email failed to send. Open their account and set a password, or ask them to use "Forgot password" on the sign-in page.' },
       { status: 502 },
     )
   }

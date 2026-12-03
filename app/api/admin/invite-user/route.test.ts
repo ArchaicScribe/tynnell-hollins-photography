@@ -37,6 +37,10 @@ describe('POST /api/admin/invite-user', () => {
     const res = await invite()
 
     expect(res.status).toBe(502)
-    expect((await res.json()).error).toMatch(/invite email failed/i)
+    const { error } = await res.json()
+    expect(error).toMatch(/invite email failed/i)
+    // Nobody is shown the temporary password, so the advice must not depend on knowing it.
+    expect(error).toMatch(/Forgot password/)
+    expect(error).not.toMatch(/share the login/i)
   })
 })
