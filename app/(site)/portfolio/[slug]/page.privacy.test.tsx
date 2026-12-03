@@ -49,7 +49,7 @@ function backLink(node: unknown): string | null {
   if (Array.isArray(node)) return node.reduce<string | null>((hit, child) => hit ?? backLink(child), null)
   const props = (node as { props?: { href?: unknown; children?: unknown } } | null)?.props
   if (!props) return null
-  return typeof props.href === 'string' && props.href.startsWith('/portfolio') ? props.href : backLink(props.children)
+  return typeof props.href === 'string' && /^\/(portfolio|portraits|wedding-photography)/.test(props.href) ? props.href : backLink(props.children)
 }
 
 describe('the back link', () => {
@@ -58,8 +58,10 @@ describe('the back link', () => {
     return backLink(await GalleryPage({ ...props, searchParams: Promise.resolve({ from: value as string }) }))
   }
 
-  it('returns to a known category', async () => {
-    expect(await from('weddings')).toBe('/portfolio?category=weddings')
+  it('returns to the page for a known category', async () => {
+    expect(await from('weddings')).toBe('/wedding-photography')
+    expect(await from('families')).toBe('/portraits')
+    expect(await from('brands')).toBe('/portfolio')
   })
 
   it('ignores anything else in the address', async () => {

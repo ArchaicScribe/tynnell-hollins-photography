@@ -56,7 +56,6 @@ export default async function TestimonialsPage() {
       '@type': 'Review',
       reviewBody: t.quote,
       author: { '@type': 'Person', name: t.clientName },
-      reviewRating: { '@type': 'Rating', ratingValue: '5', bestRating: '5' },
       itemReviewed: {
         '@type': 'LocalBusiness',
         name: 'Tynnell Hollins Photography',

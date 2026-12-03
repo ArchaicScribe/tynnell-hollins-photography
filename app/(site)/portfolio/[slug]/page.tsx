@@ -15,6 +15,7 @@ import { checkGalleryToken, galleryCookieName } from '@/app/lib/galleryAccess'
 import { DownloadAllButtonLoader as DownloadAllButton } from './DownloadButtonLoader'
 import styles from './page.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { categoryPage } from '@/app/lib/categoryPage'
 
 // Investigated for ISR (TYN-291) and kept force-dynamic: whether this page
 // reads the gauth_ cookie depends on gallery.isPasswordProtected, a DB value
@@ -80,11 +81,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function GalleryPage({ params, searchParams }: Props) {
   const { slug } = await params
   if (!slug || !/^[a-z0-9-]{1,100}$/.test(slug)) notFound()
-  // Anyone can type this, and a repeated one arrives as a list: only a real category is used.
+  // Anyone can type this, and a repeated one arrives as a list: only a known category is used.
   const asked = (await searchParams).from
-  const from = ['weddings', 'portraits', 'families', 'couples', 'brands'].find(category => category === asked)
-  const backHref = from ? `/portfolio?category=${from}` : '/portfolio'
-  const backText = from ? `Back to ${from.charAt(0).toUpperCase() + from.slice(1)}` : 'Back to Portfolio'
+  const back = categoryPage(asked)
+  const backHref = back?.href ?? '/portfolio'
+  const backText = back ? `Back to ${back.label}` : 'Back to Portfolio'
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'galleries',

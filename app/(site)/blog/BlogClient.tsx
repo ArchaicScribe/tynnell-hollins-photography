@@ -6,6 +6,7 @@ import Image from 'next/image'
 import styles from './page.module.css'
 import type { Cover } from '@/app/lib/publicCover'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { studioLongDate } from '@/app/lib/studioTime'
 
 type PostSummary = {
   id: number
@@ -28,10 +29,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 const PAGE_SIZE = 12
 
 function formatDate(iso: string | null): string {
-  if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', {
-    year: 'numeric', month: 'long', day: 'numeric',
-  })
+  return iso ? studioLongDate(iso) : ''
 }
 
 function getPhotoUrl(p: Cover | null): string | null {

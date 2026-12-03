@@ -137,13 +137,14 @@ export default async function Home() {
       id: String(i),
       imageUrl: photo?.sizes?.hero?.url ?? photo?.url ?? null,
       alt: photo?.alt ?? undefined,
-      tagline: slide.caption ?? undefined,
+      tagline: slide.caption?.trim() || undefined,
     }
   })
 
   const photos: FeaturedPhoto[] = featuredPhotos.map(p => ({
     id: String(p.id),
     title: p.title,
+    caption: p.caption,
     alt: p.alt ?? undefined,
     imageUrl: p.sizes?.card?.url ?? p.url ?? null,
     category: p.category ?? undefined,
@@ -166,20 +167,21 @@ export default async function Home() {
     previewBio: aboutData?.previewBio ?? undefined,
   }
 
-  // Fall back to the static hero image if no slides have been configured in the admin yet.
+  // Fall back to the static hero image when no slide has a picture to show.
+  const pictured = slides.filter(s => s.imageUrl)
   const fallbackSlide: HeroSlide[] = [
     { id: 'revamp-bg', imageUrl: '/hero-background.jpg', alt: 'Tynnell Hollins Photography' },
   ]
 
   // Preload the actual first hero image (admin slide or fallback) for LCP.
   // CSS background-image is not auto-preloaded; this emits a <link rel="preload">.
-  const firstHeroUrl = slides.find(s => s.imageUrl)?.imageUrl ?? '/hero-background.jpg'
+  const firstHeroUrl = pictured[0]?.imageUrl ?? '/hero-background.jpg'
   preload(firstHeroUrl, { as: 'image', fetchPriority: 'high' })
 
   return (
     <main>
       <JsonLd data={localBusinessSchema} />
-      <Hero slides={slides.length ? slides : fallbackSlide} />
+      <Hero slides={pictured.length ? pictured : fallbackSlide} />
       <PortfolioTeaser photos={photos} />
       <AboutPreview about={about} />
       <Testimonials testimonials={testimonialItems} />

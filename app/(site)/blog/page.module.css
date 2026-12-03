@@ -38,7 +38,10 @@
   z-index: 2;
   font-family: var(--font-body);
   font-size: 0.6rem;
-  letter-spacing: 0.5em;
+  font-weight: 400;
+  /* Spaced out like "B L O G". The negative margin cancels the space after the last letter. */
+  letter-spacing: 1.25em;
+  margin: 0 -1.25em 0 0;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.7);
   pointer-events: none;
