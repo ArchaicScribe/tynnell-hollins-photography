@@ -6,7 +6,9 @@ import { crossfadeLayerOpacities } from '@/app/hooks/crossfade'
 
 // Step 5: the Rising Roots signature effect. Photos are stacked inside one frame
 // and, as the frame scrolls up through the viewport, each fades in over the one
-// beneath it. Fill a positioned frame (it is `position: absolute; inset: 0`).
+// beneath it. Scroll position picks the photo; the fade runs on its own time, so a
+// paused scroll always settles on one photo. Fill a positioned frame (it is
+// `position: absolute; inset: 0`).
 //
 // It renders the first photo solid and the rest hidden, so with no JavaScript, with
 // reduced motion, or with the /design animations switch off, visitors simply see
@@ -97,6 +99,7 @@ export function ScrollCrossfade({
             objectFit: 'cover',
             ...imgStyle,
             opacity: i === 0 ? 1 : 0,
+            transition: 'opacity 0.7s ease',
           }}
         />
       ))}
