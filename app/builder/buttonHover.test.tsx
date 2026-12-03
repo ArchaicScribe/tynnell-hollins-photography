@@ -67,6 +67,13 @@ describe('builder button hover', () => {
     expect(missing).toEqual([])
   })
 
+  // The text column stacks its children, which stretched the button across the column.
+  it('keeps the Split Image + Text button only as wide as its words', () => {
+    const [a] = buttonsIn('SplitImageText', { imageUrl: '/a.jpg' })
+
+    expect(a.style.alignSelf).toBe('flex-start')
+  })
+
   it('keeps the inline colours, so the button looks right before any stylesheet loads', () => {
     const [a] = buttonsIn('CTA')
 
