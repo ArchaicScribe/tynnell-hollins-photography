@@ -102,15 +102,20 @@ function bandText(background?: string): React.CSSProperties {
 // The dark wash over a photograph: the palette overlay colour (deep olive on
 // the live theme) scaled to the alpha the design wants, never neutral black.
 // The percentage is capped at 100, and every wash carries a plain rgba fallback
-// underneath for browsers without color-mix (a declaration they cannot parse is
-// dropped, which would otherwise remove the wash altogether). Note the alpha
-// follows the overlay colour's own alpha, set in /design.
+// for browsers without color-mix (a declaration they cannot parse is dropped,
+// which would otherwise remove the wash altogether). The fallback has to be a
+// background image too, so the color-mix image replaces it: a fallback colour
+// stays underneath and the wash is painted twice. Note the alpha follows the
+// overlay colour's own alpha, set in /design.
 const SCRIM_FALLBACK = '46,42,25'
 const scrimColor = (alpha: number) =>
   `color-mix(in srgb, var(--color-bg-overlay, rgba(${SCRIM_FALLBACK},0.76)) ${Math.min(100, Math.round((alpha / 0.76) * 100))}%, transparent)`
 const plainScrim = (alpha: number) => `rgba(${SCRIM_FALLBACK},${Math.min(1, alpha)})`
 function scrimStyle(alpha: number): React.CSSProperties {
-  return { background: plainScrim(alpha), backgroundImage: `linear-gradient(${scrimColor(alpha)}, ${scrimColor(alpha)})` }
+  return {
+    background: `linear-gradient(${plainScrim(alpha)}, ${plainScrim(alpha)})`,
+    backgroundImage: `linear-gradient(${scrimColor(alpha)}, ${scrimColor(alpha)})`,
+  }
 }
 function scrimGradient(from: number, to: number): React.CSSProperties {
   return {

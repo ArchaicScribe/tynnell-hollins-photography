@@ -160,10 +160,12 @@ describe('scrims survive an old browser and a strong overlay colour', () => {
   const markup = (name: string, props: Record<string, unknown>) =>
     renderToStaticMarkup(components[name].render({ ...components[name].defaultProps, ...props, puck: {} }) as ReactElement)
 
-  it('a flat section scrim carries a plain rgba fallback before the color-mix', () => {
+  // The fallback must be an image too: written as a colour it sits under the
+  // color-mix image and a modern browser paints the wash twice (0.55 looked 0.8).
+  it('a flat section scrim carries a plain rgba fallback that the color-mix replaces', () => {
     const html = markup('CTA', { heading: 'x', backgroundImage: '/bg.jpg' })
 
-    expect(html).toMatch(/background:rgba\(46,42,25,[^;]*;background-image:linear-gradient\(color-mix/)
+    expect(html).toMatch(/background:linear-gradient\(rgba\(46,42,25,[^;]*;background-image:linear-gradient\(color-mix/)
   })
 
   it('a hero gradient scrim carries a plain rgba fallback before the color-mix', () => {
