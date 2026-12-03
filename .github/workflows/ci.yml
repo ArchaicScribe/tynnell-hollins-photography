@@ -21,6 +21,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Fails on a known serious flaw in anything installed. Lesser ones do not block.
+      - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm test
