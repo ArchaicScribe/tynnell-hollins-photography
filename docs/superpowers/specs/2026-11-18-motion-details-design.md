@@ -142,6 +142,12 @@ animations" switch is off or the visitor prefers reduced motion.
   without watching. It is off while "Scroll overlap" pins the section (a pinned
   frame stops moving, which would freeze it half-blended), and it replaces the
   single-photo "Scroll fade-in" colour effect.
+- Replaced 2026-12-03: item 4 was built from an unmeasured reading of the
+  reference. Rising Roots' photo fades are not tied to scrolling: they are
+  slideshows that change by themselves (hold 2 to 4.5s, fade 0.5 to 0.75s). Split
+  Image + Text extra photos now do the same, with a "Seconds per photo" control,
+  and `ScrollCrossfade` and `app/hooks/crossfade.ts` are gone. Alex wants one of
+  these fades on every page.
 - Item 9 uses a plain CSS fade, not the browser View Transitions API, because
   Safari and Firefox support is uneven and a missing effect would look like a
   bug.
