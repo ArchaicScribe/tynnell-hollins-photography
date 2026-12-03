@@ -17,7 +17,6 @@ import { ImagePickerField } from './ImagePickerField'
 import { FreeformPhotoCanvasField } from './FreeformPhotoCanvasField'
 import { ScrollFadeImage } from './ScrollFadeImage'
 import { ParallaxLayer } from './ParallaxLayer'
-import { ScrollCrossfade } from './ScrollCrossfade'
 import { FadeUp } from './FadeUp'
 import { STAGGER_CSS, staggerItem } from './stagger'
 import type { PhotoMovement } from '@/app/hooks/parallax'
@@ -703,16 +702,24 @@ const styleDefaults = { background: 'transparent', backgroundImage: '', backgrou
 
 // Split Image + Text's three layouts each return their own <section>, so the
 // render body lives here and the block's render wraps it in the hide gate.
-function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, eyebrow, heading, body, buttonText, buttonHref, imageBleed, imageOffset, background, scrollFadeIn, scrollOverlap, photoMovement, hideOnMobile, hideOnDesktop, hideUntilFilled }: any) {
-    // Step 5: with extra photos the frame crossfades through them as it scrolls
-    // past (Rising Roots' signature effect). Blank rows are ignored. This replaces
-    // the single-photo colour-in effect, since the photos already change.
+function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, imagePosition, eyebrow, heading, body, buttonText, buttonHref, imageBleed, imageOffset, background, scrollFadeIn, scrollOverlap, photoMovement, hideOnMobile, hideOnDesktop, hideUntilFilled }: any) {
+    // With extra photos the frame changes between them by itself with a soft
+    // fade, as on Rising Roots. Blank rows are ignored. This replaces the
+    // single-photo colour-in effect, since the photos already change.
     const extraUrls = (Array.isArray(extraPhotos) ? extraPhotos : [])
       .map((p: { imageUrl?: string } | undefined) => (p?.imageUrl ?? '').trim())
       .filter(Boolean)
-    // Not while "Scroll overlap" pins the section: its position then stops
-    // changing, which would freeze the crossfade half-blended.
-    const fadeImages = imageUrl && extraUrls.length && !scrollOverlap ? [imageUrl, ...extraUrls].map((url) => ({ url })) : null
+    // `isolation` keeps the slideshow's own stacking inside the frame, under the
+    // overlay layout's shading and words.
+    const slideshow = imageUrl && extraUrls.length ? (
+      <div data-slideshow style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
+        <ImageSlideshowBlock
+          images={[imageUrl, ...extraUrls].map((url) => ({ url }))}
+          intervalMs={Math.max(2, Number(photoSeconds) || 3.5) * 1000}
+          pauseForReducedMotion
+        />
+      </div>
+    ) : null
     const bg = background && background !== 'transparent' ? background : undefined
     const cls = visClass(hideOnMobile, hideOnDesktop)
     const overlapStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0, zIndex: 1 } : {}
@@ -722,8 +729,8 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
         <section className={cls} style={{ position: 'relative', ...overlapStyle, minHeight: '50vh', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
           {imageUrl ? (
             <ParallaxLayer level={photoMovement}>
-              {fadeImages ? (
-                <ScrollCrossfade images={fadeImages} />
+              {slideshow ? (
+                slideshow
               ) : scrollFadeIn ? (
                 <ScrollFadeImage src={imageUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
@@ -782,8 +789,8 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
       <div className={imgCls} style={{ flex: '1 1 340px', minHeight: '320px', position: 'relative', overflow: photoMovement && photoMovement !== 'none' ? 'hidden' : undefined, background: C.accent }}>
         {imageUrl && (
           <ParallaxLayer level={photoMovement}>
-            {fadeImages ? (
-              <ScrollCrossfade images={fadeImages} />
+            {slideshow ? (
+              slideshow
             ) : scrollFadeIn ? (
               <ScrollFadeImage src={imageUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             ) : (
@@ -1358,16 +1365,17 @@ export const config: Config = {
         // for a single full-width image.
         layout: layoutField(SPLIT_LAYOUT_OPTIONS),
         imageUrl: imageField('Image'),
-        // Step 5: more photos that fade in over the main one as the section
-        // scrolls past. Leave empty for a single still photo. Replaces "Scroll
-        // fade-in" for the photo, and is off while "Scroll overlap" is on.
+        // More photos that take turns with the main one on their own timer, with
+        // a soft fade (as on Rising Roots). Leave empty for a single still photo.
+        // Replaces "Scroll fade-in" for the photo.
         extraPhotos: {
           type: 'array',
-          label: 'Extra photos, fade in as you scroll (Side by side and Image overlay only)',
+          label: 'Extra photos, change by themselves (Side by side and Image overlay only)',
           arrayFields: { imageUrl: imageField('Photo') },
           defaultItemProps: { imageUrl: '' },
           getItemSummary: (item: any, i?: number) => (item?.imageUrl ? `Photo ${(i ?? 0) + 2}` : 'Empty photo'),
         },
+        photoSeconds: { type: 'number', label: 'Seconds per photo (with extra photos)', min: 2, max: 30 },
         imagePosition: {
           type: 'radio',
           label: 'Image position (Side by side only)',
@@ -1414,6 +1422,7 @@ export const config: Config = {
         layout: 'side-by-side',
         imageUrl: '',
         extraPhotos: [],
+        photoSeconds: 3.5,
         imagePosition: 'left',
         eyebrow: '',
         heading: 'Where It All Began',
