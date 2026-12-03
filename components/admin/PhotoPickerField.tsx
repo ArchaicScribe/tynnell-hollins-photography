@@ -53,7 +53,20 @@ export function PhotoPickerField({
   required?: boolean
 }) {
   const { value: rawValue, setValue } = useField<RelValue>({ path: fieldPath })
-  const current = toPhotoDoc(rawValue)
+  // A loaded form holds only the photo's number, so the photo is fetched for the preview.
+  const savedId = typeof rawValue === 'number' ? rawValue : null
+  const [saved, setSaved] = useState<PhotoDoc | null>(null)
+  useEffect(() => {
+    if (savedId === null) return
+    let active = true
+    fetch(`/api/photos/${savedId}?depth=0`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then((doc: PhotoDoc | null) => { if (active && doc) setSaved(doc) })
+      .catch(() => { /* the picker still works without a preview */ })
+    return () => { active = false }
+  }, [savedId])
+  const current = savedId !== null && saved?.id === savedId ? saved : toPhotoDoc(rawValue)
+  const preview = current ? thumbUrl(current) : null
 
   const [open, setOpen] = useState(false)
   const [photos, setPhotos] = useState<PhotoDoc[]>([])
@@ -69,7 +82,11 @@ export function PhotoPickerField({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const headingId = `photo-picker-heading-${fieldPath}`
 
+  // Numbers each request, so a slow answer for an earlier filter is ignored.
+  const latestRequest = useRef(0)
+
   const fetchPhotos = useCallback((cat: string, q: string, pg: number) => {
+    const request = ++latestRequest.current
     setLoading(true)
     setLoadError('')
     const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(pg), depth: '1', sort: '-createdAt' })
@@ -81,12 +98,14 @@ export function PhotoPickerField({
         return r.json()
       })
       .then((data: { docs?: PhotoDoc[]; totalDocs?: number; totalPages?: number }) => {
+        if (request !== latestRequest.current) return
         setPhotos(data.docs ?? [])
         setTotal(data.totalDocs ?? 0)
         setTotalPages(data.totalPages ?? 1)
         setLoading(false)
       })
       .catch(() => {
+        if (request !== latestRequest.current) return
         setLoadError("Couldn't load photos. Check your connection and try again.")
         setLoading(false)
       })
@@ -143,9 +162,9 @@ export function PhotoPickerField({
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
         <div style={{ width: '96px', height: '72px', borderRadius: '4px', overflow: 'hidden', background: 'rgba(155,154,154,0.08)', border: '1px solid rgba(155,154,154,0.15)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {current?.url ? (
+          {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={current.url} alt={current.alt ?? current.filename ?? label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            <img src={preview} alt={current?.alt ?? current?.filename ?? label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           ) : (
             <span style={{ fontSize: '1.5rem', color: '#9b9a9a' }}>&#128247;</span>
           )}

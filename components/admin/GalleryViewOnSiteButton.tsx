@@ -6,14 +6,24 @@ export function GalleryViewOnSiteButton() {
   const { id } = useDocumentInfo()
   const slug = useFormFields(([fields]) => fields.slug?.value as string | undefined)
   const title = useFormFields(([fields]) => fields.title?.value as string | undefined)
+  const status = useFormFields(([fields]) => fields.status?.value as string | undefined)
 
   // Only show after the gallery is saved. The slug field is pre-populated from
   // the title on the create form, so checking slug alone shows the button on
   // unsaved docs where no public page exists yet.
   if (!id || !slug) return null
 
+  // A draft has no public page, so a link would only reach "not found".
+  if (status !== 'published') {
+    return (
+      <p style={{ margin: 0, padding: '0.75rem 0', borderBottom: '1px solid rgba(155,154,154,0.12)', fontSize: '0.72rem', color: '#9b9a9a', lineHeight: 1.4, fontFamily: 'Archivo, sans-serif' }}>
+        This gallery is a draft, so it has no page on your site yet.
+      </p>
+    )
+  }
+
   const label = title ? `Preview "${title}"` : 'Preview Gallery'
-  const url = `https://tynnellhollinsphotography.com/portfolio/${slug}`
+  const url = `/portfolio/${slug}`
 
   return (
     <div style={{ padding: '0.75rem 0', borderBottom: '1px solid rgba(155,154,154,0.12)' }}>
@@ -55,7 +65,7 @@ export function GalleryViewOnSiteButton() {
         <span aria-hidden="true" style={{ fontSize: '0.7rem', opacity: 0.6, marginLeft: 'auto' }}>↗</span>
       </a>
       <p style={{ margin: '0.35rem 0 0', fontSize: '0.68rem', color: '#6b6a6a', lineHeight: 1.4, fontFamily: 'Archivo, sans-serif' }}>
-        Opens your live gallery page in a new tab. Use the eye icon in the toolbar above to preview inside the admin.
+        Opens your gallery page in a new tab. Use the eye icon in the toolbar above to preview inside the admin.
       </p>
     </div>
   )
