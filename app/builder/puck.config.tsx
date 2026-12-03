@@ -973,7 +973,7 @@ export const config: Config = {
             ) : (
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }} />
             )}
-            <div style={{ position: 'absolute', inset: 0, ...(centered ? scrimStyle(0.45) : scrimGradient(0.7, 0.1)) }} />
+            <div style={{ position: 'absolute', inset: 0, ...(centered ? scrimStyle(0.7) : scrimGradient(0.7, 0.1)) }} />
             <div style={{ position: 'relative', padding: 'clamp(2rem,5vw,4rem) clamp(1.25rem,5vw,5rem)', maxWidth: brand ? '100%' : centered ? '70ch' : '60ch', textAlign: centered ? 'center' : align }}>
               {eyebrow && <p style={{ ...eyebrowStyle, color: HERO_TEXT_SOFT }}>{eyebrow}</p>}
               {brand ? (

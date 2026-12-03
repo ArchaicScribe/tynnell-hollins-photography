@@ -174,6 +174,14 @@ describe('scrims survive an old browser and a strong overlay colour', () => {
     expect(html).toMatch(/background:linear-gradient\(to top,\s*rgba\(46,42,25,[^;]*;background-image:linear-gradient\(to top,\s*color-mix/)
   })
 
+  // Alex chose to keep the opening photo as dark as it looked while it was painted
+  // twice (two 0.45 layers, about 0.7).
+  it('a centred hero washes its photo at 0.7', () => {
+    const html = markup('Hero', { heading: 'x', imageUrl: '/a.jpg', layout: 'centered' })
+
+    expect(html).toContain('background:linear-gradient(rgba(46,42,25,0.7), rgba(46,42,25,0.7))')
+  })
+
   it('never asks color-mix for more than 100 percent', () => {
     const { container } = draw('CTA', { heading: 'x', backgroundImage: '/bg.jpg', backgroundFade: '1.2' })
     const pcts = [...container.innerHTML.matchAll(/(\d+)%, transparent/g)].map((m) => Number(m[1]))
