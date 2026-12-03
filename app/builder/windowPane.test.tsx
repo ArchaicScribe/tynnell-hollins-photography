@@ -167,6 +167,19 @@ describe('Sticky Panels, full screen window pane', () => {
     expect(pane({ panels: [{ imageUrl: '', heading: '', text: '' }] }).querySelector('section')).toBeNull()
   })
 
+  it('stays visible and says what to do in the editor when every panel is empty', () => {
+    const block = components.StickyPanels
+    const c = render(block.render({ ...block.defaultProps, layout: 'window', panels: [], puck: { isEditing: true } }) as ReactElement).container
+
+    expect(c).toHaveTextContent('Add a panel')
+  })
+
+  it('makes the words above the frame the section heading', () => {
+    pane()
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Things that make' })).toBeInTheDocument()
+  })
+
   it('hides every part of it on the devices it is switched off for', () => {
     const c = pane({ hideOnMobile: true })
 

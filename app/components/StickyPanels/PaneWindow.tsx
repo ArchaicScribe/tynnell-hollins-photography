@@ -19,6 +19,7 @@ export default function PaneWindow({
   panels,
   className,
   textFadeUp = true,
+  editing = false,
 }: {
   heading?: string
   headingAfter?: string
@@ -26,11 +27,15 @@ export default function PaneWindow({
   panels: StickyPanel[]
   className?: string
   textFadeUp?: boolean
+  editing?: boolean
 }) {
   const shown = filledPanels(panels)
   const { activeIndex, itemRef } = useActiveOnScroll(shown.length)
 
-  if (shown.length === 0) return null
+  // An empty pane is not shown to visitors, but must stay selectable in the editor.
+  if (shown.length === 0) {
+    return editing ? <p className={styles.empty}>Window pane: Add a panel in the sidebar.</p> : null
+  }
 
   const current = photoFor(shown, activeIndex)?.imageUrl
   // Every photo is laid in the frame at once and one is shown, so a change is a
@@ -46,7 +51,7 @@ export default function PaneWindow({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={backgroundImage} alt="" className={styles.backdrop} />
         )}
-        {heading?.trim() && <p className={styles.before}>{heading}</p>}
+        {heading?.trim() && <h2 className={styles.before}>{heading}</h2>}
         <div className={styles.frame}>
           {photos.map((p) => (
             <div key={p.imageUrl} className={styles.photo} data-pane-photo="" data-active={p.imageUrl === current ? '' : undefined}>

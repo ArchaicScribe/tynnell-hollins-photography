@@ -1252,11 +1252,11 @@ export const config: Config = {
         ...styleDefaults,
         ...responsiveDefaults,
       },
-      render: ({ layout, heading, headingAfter, photoSide, panels, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) =>
+      render: ({ layout, heading, headingAfter, photoSide, panels, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) =>
         // The window pane always pins and brings its own ground, so the
         // section style controls other than the background photo do not apply.
         layout === 'window' ? (
-          <PaneWindow heading={heading} headingAfter={headingAfter} backgroundImage={backgroundImage} panels={panels ?? []} textFadeUp={textFadeUp !== false} className={visClass(hideOnMobile, hideOnDesktop)} />
+          <PaneWindow heading={heading} headingAfter={headingAfter} backgroundImage={backgroundImage} panels={panels ?? []} textFadeUp={textFadeUp !== false} editing={puck?.isEditing} className={visClass(hideOnMobile, hideOnDesktop)} />
         ) : (
           <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
             <StickyPanelsComponent heading={heading} panels={panels ?? []} photoSide={photoSide === 'right' ? 'right' : 'left'} />
