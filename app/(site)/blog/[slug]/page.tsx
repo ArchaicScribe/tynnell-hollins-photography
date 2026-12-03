@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, ResolvingMetadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -12,6 +12,7 @@ import { blogBlocksConfig } from '@/app/blog-editor/blog-blocks.config'
 import styles from './page.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
 import { publicPostsWhere } from '@/app/lib/publicPosts'
+import { studioLongDate } from '@/app/lib/studioTime'
 
 // Post content rarely changes once published - revalidate every 2 minutes for fresh edits
 export const revalidate = 120
@@ -29,7 +30,7 @@ export async function generateStaticParams() {
   return docs.map(p => ({ slug: typeof p.slug === 'string' ? p.slug : '' }))
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const { slug } = await params
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
@@ -47,13 +48,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : null
   const ogImageUrl = cover?.sizes?.hero?.url ?? cover?.url ?? null
 
+  // A post's openGraph replaces the site's, so carry over what it would otherwise drop.
+  const site = (await parent).openGraph
+  const images = ogImageUrl ? [{ url: ogImageUrl, width: 1920, height: 1080, alt: post.title }] : site?.images
+
   return {
     title: `${post.title}`,
     description: post.excerpt ?? undefined,
     openGraph: {
       type: 'article',
       ...(post.publishedAt ? { publishedTime: post.publishedAt } : {}),
-      ...(ogImageUrl ? { images: [{ url: ogImageUrl, width: 1920, height: 1080, alt: post.title }] } : {}),
+      siteName: site?.siteName,
+      locale: site?.locale,
+      ...(images ? { images } : {}),
     },
     ...(ogImageUrl ? { twitter: { images: [ogImageUrl] } } : {}),
   }
@@ -149,9 +156,7 @@ export default async function BlogPostPage({ params }: Props) {
           <h1 id="post-heading" className={styles.title}>{post.title}</h1>
           {post.publishedAt && (
             <time className={styles.date} dateTime={post.publishedAt}>
-              {new Date(post.publishedAt).toLocaleDateString('en-US', {
-                year: 'numeric', month: 'long', day: 'numeric',
-              })}
+              {studioLongDate(post.publishedAt)}
             </time>
           )}
         </div>
@@ -218,9 +223,7 @@ export default async function BlogPostPage({ params }: Props) {
                     <div className={styles.relatedBody}>
                       {rp.publishedAt && (
                         <time className={styles.relatedDate} dateTime={rp.publishedAt}>
-                          {new Date(rp.publishedAt).toLocaleDateString('en-US', {
-                            year: 'numeric', month: 'long', day: 'numeric',
-                          })}
+                          {studioLongDate(rp.publishedAt)}
                         </time>
                       )}
                       <h3 className={styles.relatedTitle}>

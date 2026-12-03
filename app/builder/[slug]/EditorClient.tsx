@@ -11,6 +11,7 @@ import { config } from '../puck.config'
 import { BuilderOverlay } from '../BuilderOverlay'
 import { DrawerItemClickToAdd } from '../DrawerItemClickToAdd'
 import { editorSnapshot } from '../editorSnapshot'
+import { saveRequest } from '../saveRequest'
 
 // Per-page Puck editor (TYN-216). Saves the document for `slug` via the save
 // API; Publish marks the page published so it renders at /{slug}. Puck's
@@ -63,6 +64,7 @@ export function EditorClient({
   // A draft is saved that is not live yet (`draftContent` on the page).
   const [hasUnpublished, setHasUnpublished] = useState(hasDraft)
   const [saveState, setSaveState] = useState<SaveState>('idle')
+  const [saveProblem, setSaveProblem] = useState('')
   const [showHelp, setShowHelp] = useState(false)
   // Device-preview width (TYN-355 Phase 3). Puck's own `viewports` config
   // needs iframe.enabled: true, which this project can't use (the preview
@@ -93,33 +95,29 @@ export function EditorClient({
   // True once the server has the document.
   const persist = async (data: Data, publish: boolean): Promise<boolean> => {
     setSaveState('saving')
-    try {
-      const res = await fetch('/api/builder/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ slug, data, publish }),
-      })
-      if (res.ok) {
-        savedJson.current = editorSnapshot(data)
-        setDirty(latestJson.current !== savedJson.current)
-        setHasUnpublished(!publish)
-        if (publish) {
-          setIsPublished(true)
-          setSaveState('idle')
-        } else {
-          // Brief confirmation, then settle back to the steady status.
-          setSaveState('saved')
-          setTimeout(() => setSaveState((s) => (s === 'saved' ? 'idle' : s)), 2500)
-        }
-        return true
-      }
-      setSaveState('error')
-      return false
-    } catch {
+    // An expired sign-in says so: trying again would never work.
+    const problem = await saveRequest('/api/builder/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, data, publish }),
+    })
+    if (problem) {
+      setSaveProblem(problem)
       setSaveState('error')
       return false
     }
+    savedJson.current = editorSnapshot(data)
+    setDirty(latestJson.current !== savedJson.current)
+    setHasUnpublished(!publish)
+    if (publish) {
+      setIsPublished(true)
+      setSaveState('idle')
+    } else {
+      // Brief confirmation, then settle back to the steady status.
+      setSaveState('saved')
+      setTimeout(() => setSaveState((s) => (s === 'saved' ? 'idle' : s)), 2500)
+    }
+    return true
   }
 
   // Publish = save + go live. Save draft = persist without changing published.
@@ -135,10 +133,16 @@ export function EditorClient({
   const [previewing, setPreviewing] = useState(false)
   const onPreview = async (data: Data) => {
     setPreviewing(true)
+    // Opened now, while this is still the click: browsers (Safari always) block a tab that is
+    // opened after waiting for the save.
+    const tab = window.open('', '_blank')
+    if (tab) tab.opener = null
+    const url = `/api/builder-preview?slug=${encodeURIComponent(slug)}`
     try {
       // Without a saved draft the preview would show an older one as if it were current.
-      if (!(await persist(data, false))) return
-      window.open(`/api/builder-preview?slug=${encodeURIComponent(slug)}`, '_blank', 'noopener,noreferrer')
+      if (!(await persist(data, false))) tab?.close()
+      else if (tab) tab.location.href = url
+      else window.open(url, '_blank', 'noopener,noreferrer')
     } finally {
       setPreviewing(false)
     }
@@ -149,7 +153,7 @@ export function EditorClient({
     saveState === 'saving'
       ? { label: 'Saving...', bg: '#3a3320', fg: '#e8c468', bd: '#7a6a2e' }
       : saveState === 'error'
-        ? { label: 'Save failed - try again', bg: '#3a2020', fg: '#e88', bd: '#7a2e2e' }
+        ? { label: saveProblem, bg: '#3a2020', fg: '#e88', bd: '#7a2e2e' }
         : saveState === 'saved'
           ? { label: 'Draft saved', bg: '#1f3320', fg: '#7fcf86', bd: '#2e5a33' }
           : dirty
@@ -245,16 +249,22 @@ export function EditorClient({
                   padding: '0 0.7rem',
                   height: '34px',
                   borderRadius: '4px',
-                  fontSize: '13px',
-                  whiteSpace: 'nowrap',
+                  // A problem is a sentence, so it may take two lines.
+                  fontSize: saveState === 'error' ? '12px' : '13px',
+                  lineHeight: 1.2,
+                  whiteSpace: saveState === 'error' ? 'normal' : 'nowrap',
+                  maxWidth: saveState === 'error' ? '320px' : undefined,
                   background: pill.bg,
                   color: pill.fg,
                   border: `1px solid ${pill.bd}`,
                 }}
+                role={saveState === 'error' ? 'alert' : undefined}
                 title={
-                  isPublished
-                    ? `This page is live at ${publicPath}`
-                    : 'Click Publish to make this page live on your site'
+                  saveState === 'error'
+                    ? saveProblem
+                    : isPublished
+                      ? `This page is live at ${publicPath}`
+                      : 'Click Publish to make this page live on your site'
                 }
               >
                 {pill.label}

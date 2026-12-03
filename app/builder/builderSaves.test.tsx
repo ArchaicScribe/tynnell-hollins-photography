@@ -74,3 +74,33 @@ describe('publishAllPages', () => {
     expect(await publishAllPages()).toBe('You have been signed out. Sign in again, then retry.')
   })
 })
+
+describe('publishAllPages, asking first', () => {
+  const pages = [
+    { id: 1, title: 'Home', published: true, draftContent: { content: [] } },
+    { id: 2, title: 'Half written', published: false },
+    { id: 3, title: 'Contact', published: true },
+  ]
+  const patched = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')
+  beforeEach(() => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => reply(200, init?.method === 'PATCH' ? {} : { docs: pages }))
+  })
+
+  // One click used to put every unfinished page live.
+  it('names what would go live and publishes nothing when the answer is no', async () => {
+    const approve = vi.fn(() => false)
+
+    expect(await publishAllPages(approve)).toBeNull()
+    expect(approve).toHaveBeenCalledWith(['Home (saved changes)', 'Half written (not live yet)'])
+    expect(patched()).toEqual([])
+  })
+
+  it('does not ask when there is nothing to publish', async () => {
+    fetchMock.mockImplementation(async () => reply(200, { docs: [pages[2]] }))
+    const approve = vi.fn(() => true)
+
+    await publishAllPages(approve)
+
+    expect(approve).not.toHaveBeenCalled()
+  })
+})

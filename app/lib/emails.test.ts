@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { inquiryEmailHtml, clientAcknowledgmentEmailHtml, templatedCtaEmailHtml } from './emails'
+import { inquiryEmailHtml, clientAcknowledgmentEmailHtml, clientReceiptEmailHtml, templatedCtaEmailHtml } from './emails'
 
 describe('templatedCtaEmailHtml button', () => {
   // The link is built from a gallery's web address, which a signed-in editor can change.
@@ -107,5 +107,32 @@ describe('the invite and return emails', () => {
     expect(html).toContain("href='https://tynnellhollinsphotography.com/portfolio'")
     expect(html).toContain("href='https://tynnellhollinsphotography.com/services'")
     expect(html).not.toContain('${SITE_URL}')
+  })
+})
+
+describe('what clients read', () => {
+  const ack = (over: Partial<Parameters<typeof clientAcknowledgmentEmailHtml>[0]>) =>
+    clientAcknowledgmentEmailHtml({ name: 'Jane', sessionType: 'Wedding', ...over }).replace(/<\/?strong>/g, '')
+
+  it('writes the date in words', () => {
+    expect(ack({ date: '2026-06-14' })).toContain('a Wedding session on June 14, 2026.')
+    expect(inquiryEmailHtml({ name: 'J', email: 'j@x.test', sessionType: 'Wedding', date: '2026-06-14', message: 'Hi' })).toContain('June 14, 2026')
+  })
+
+  it('leaves anything that is not a date as it was typed', () => {
+    expect(ack({ date: 'next summer' })).toContain('on next summer.')
+  })
+
+  it('reads as a sentence for every kind of session', () => {
+    expect(ack({ sessionType: 'Engagement' })).toContain('about an Engagement session.')
+    expect(ack({ sessionType: 'Other' })).toContain('about a session.')
+    expect(ack({ sessionType: '' })).toContain('about a session.')
+  })
+
+  // A package may be named "Wedding session" or "The Full Day".
+  it('names the package in the receipt without adding words to it', () => {
+    const html = clientReceiptEmailHtml({ clientName: 'Jane', packageName: 'Engagement Session', amountPaid: '$100' }).replace(/<\/?strong>/g, '')
+
+    expect(html).toContain('your $100 deposit for Engagement Session has been received.')
   })
 })

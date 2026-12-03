@@ -18,7 +18,7 @@ const { generateMetadata } = await import('./page')
 describe('link preview details of a draft post', () => {
   // The page answers "not found", but Next still sends these details with that answer.
   it('says nothing about it', async () => {
-    const meta = await generateMetadata({ params: Promise.resolve({ slug: 'surprise' }) })
+    const meta = await generateMetadata({ params: Promise.resolve({ slug: 'surprise' }) }, Promise.resolve({}) as never)
 
     expect(JSON.stringify(meta)).not.toMatch(/Surprise announcement|Not yet/)
     expect(meta.robots).toEqual({ index: false })

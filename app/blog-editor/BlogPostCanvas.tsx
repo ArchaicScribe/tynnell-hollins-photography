@@ -15,6 +15,7 @@ import { BlogBodyFieldsPanel } from './BlogBodyFieldsPanel'
 // this canvas can never visually drift from what actually publishes.
 import styles from '../(site)/blog/[slug]/page.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { studioLongDate } from '@/app/lib/studioTime'
 // no-external: puck.css @imports Inter from rsms.me, which the CSP blocks, and the
 // blocked import fails the whole stylesheet chunk (ChunkLoadError).
 import '@measured/puck/no-external.css'
@@ -95,7 +96,7 @@ export function BlogPostCanvas({
           <InlineEditableTitle value={title} onCommit={handleTitleCommit} className={styles.title} />
           {post.publishedAt && (
             <time className={styles.date} dateTime={post.publishedAt}>
-              {new Date(post.publishedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+              {studioLongDate(post.publishedAt)}
             </time>
           )}
         </div>

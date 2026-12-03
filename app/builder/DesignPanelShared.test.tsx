@@ -95,11 +95,11 @@ describe('Design panel: Performance mode', () => {
     expect(set).toHaveBeenCalledWith('performanceMode', true)
   })
 
-  it('says the grain choice is kept and comes back when it is turned off, and that photo colour is unaffected', () => {
+  it('says the grain choice is kept and comes back when it is turned off, and that photo color is unaffected', () => {
     renderPanel({}, 'performance')
 
     expect(screen.getByText(/Paper grain choice is kept/i)).toBeTruthy()
-    expect(screen.getByText(/Photo colour is not affected/i)).toBeTruthy()
+    expect(screen.getByText(/Photo color is not affected/i)).toBeTruthy()
   })
 
   it('leaves the Texture controls usable while it is off', () => {

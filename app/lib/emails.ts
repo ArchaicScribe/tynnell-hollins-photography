@@ -100,6 +100,13 @@ function internalWrapper(content: string): string {
   return `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#333;padding:24px;">${content}</div>`
 }
 
+// A date field arrives as "2026-06-14". Written in words; anything else is left as it was typed.
+function dateInWords(value: string): string {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null
+  if (!date || Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' })
+}
+
 function tableRow(label: string, value: string): string {
   return `
     <tr>
@@ -180,7 +187,7 @@ export function inquiryEmailHtml(f: InquiryEmailFields): string {
       f.contactPreference ? tableRow('Preferred Contact', f.contactPreference) : '',
       tableRow('Session Type', f.sessionType),
       f.partnerName ? tableRow("Partner's Name", f.partnerName) : '',
-      f.date ? tableRow('Desired Date', f.date) : '',
+      f.date ? tableRow('Desired Date', dateInWords(f.date)) : '',
       optionalRows,
     ].join(''))}
     <h3 style="margin:20px 0 8px;font-size:15px;">Message</h3>
@@ -205,10 +212,15 @@ export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields
     ? body(f.oooMessage)
     : body("I'll be in touch within 48 hours to confirm availability and talk through all the details.")
 
+  // "Other" is a choice on the form, not a kind of session.
+  const type = f.sessionType === 'Other' ? '' : f.sessionType
+  const session = type ? `${/^[aeiou]/i.test(type) ? 'an' : 'a'} <strong>${type}</strong> session` : 'a session'
+  const when = f.date ? ` on <strong>${dateInWords(f.date)}</strong>` : ''
+
   return emailWrapper(`
     ${eyebrow('Inquiry received')}
     ${heading('Thank you for reaching out.')}
-    ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about a ${f.sessionType ? `<strong>${f.sessionType}</strong> ` : ''}session${f.date ? ` on <strong>${f.date}</strong>` : ''}.`)}
+    ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about ${session}${when}.`)}
     ${responseNote}
     ${body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${BRAND_DARK};'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:${BRAND_DARK};'>review my services</a>.`)}
     ${divider()}
@@ -255,7 +267,7 @@ export interface ComingSoonInquiryFields {
 export function comingSoonInquiryEmailHtml(f: ComingSoonInquiryFields): string {
   const optionalRows = [
     f.phone ? tableRow('Phone', f.phone) : '',
-    f.eventDate ? tableRow('Event Date', f.eventDate) : '',
+    f.eventDate ? tableRow('Event Date', dateInWords(f.eventDate)) : '',
   ].join('')
   return internalWrapper(`
     <h2 style="margin:0 0 16px;font-size:20px;">Pre-Launch Inquiry</h2>
@@ -343,7 +355,7 @@ export function clientReceiptEmailHtml(f: ClientReceiptEmailFields, brand: Email
   return emailWrapper(`
     ${eyebrow("You're officially booked")}
     ${heading("Your date is held.")}
-    ${body(`Hi ${f.clientName}, your <strong>${f.amountPaid}</strong> deposit for a <strong>${f.packageName}</strong> session has been received. I&rsquo;m so excited to work with you.`)}
+    ${body(`Hi ${f.clientName}, your <strong>${f.amountPaid}</strong> deposit for <strong>${f.packageName}</strong> has been received. I&rsquo;m so excited to work with you.`)}
     ${dateNote}
     ${followUpNote}
     ${divider()}

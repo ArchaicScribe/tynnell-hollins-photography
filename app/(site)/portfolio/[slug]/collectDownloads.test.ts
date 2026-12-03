@@ -43,3 +43,15 @@ describe('collectDownloads', () => {
     expect(result).toEqual({ files: {}, failed: 3, unauthorized: true })
   })
 })
+
+describe('a transfer that breaks part way', () => {
+  it('counts that photo as missing and keeps the others', async () => {
+    const broken = { status: 200, ok: true, arrayBuffer: async () => { throw new Error('connection lost') } } as unknown as Response
+    const fetchImpl = vi.fn().mockResolvedValueOnce(ok()).mockResolvedValueOnce(broken).mockResolvedValueOnce(ok())
+
+    const result = await collectDownloads(photos, 'smith-wedding', undefined, fetchImpl)
+
+    expect(Object.keys(result.files)).toEqual(['a.jpg', 'photo-3.jpg'])
+    expect(result).toMatchObject({ failed: 1, unauthorized: false })
+  })
+})

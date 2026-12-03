@@ -1782,20 +1782,28 @@ export const config: Config = {
       },
       render: ({ heading, cards, hideUntilFilled, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => {
         const complete = (cards ?? []).filter((c: any) => c?.label?.trim() && c?.href?.trim())
+        // With no photo at all, blank frames look unfinished, so visitors get the links alone. The
+        // editor keeps the frames to show where photos go.
+        const framed = Boolean(puck?.isEditing) || complete.some((c: any) => c.imageUrl)
+        const layout: React.CSSProperties = framed
+          ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'clamp(1rem, 3vw, 2.5rem)' }
+          : { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 'clamp(1.5rem, 5vw, 4rem)' }
         return (
           <GateEmpty hide={hideUntilFilled} empty={pathChoiceIsEmpty({ cards })} editing={puck?.isEditing} label="choice cards">
             <Section stagger background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
               {heading && <h2 {...staggerItem(0, { ...headingStyle(), textAlign: 'center', marginBottom: '2.5rem' })}>{heading}</h2>}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'clamp(1rem, 3vw, 2.5rem)', maxWidth: '1000px', margin: '0 auto' }}>
+              <div style={{ ...layout, maxWidth: '1000px', margin: '0 auto' }}>
                 {complete.map((c: any, i: number) => (
                   <a key={i} href={c.href} {...staggerItem(i + 1, { display: 'block', textDecoration: 'none', color: 'inherit' })}>
-                    <div style={{ aspectRatio: '4 / 5', overflow: 'hidden', background: C.accent }}>
-                      {c.imageUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                      )}
-                    </div>
-                    <p style={{ ...headingStyle('clamp(1.25rem, 2.2vw, 1.75rem)'), marginTop: '1rem' }}>
+                    {framed && (
+                      <div style={{ aspectRatio: '4 / 5', overflow: 'hidden', background: C.accent }}>
+                        {c.imageUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        )}
+                      </div>
+                    )}
+                    <p style={{ ...headingStyle('clamp(1.25rem, 2.2vw, 1.75rem)'), marginTop: framed ? '1rem' : 0 }}>
                       {c.label} <span aria-hidden="true">→</span>
                     </p>
                   </a>
@@ -2565,11 +2573,11 @@ export const config: Config = {
         align: alignField,
         textColour: {
           type: 'select',
-          label: 'Text colour',
+          label: 'Text color',
           options: [
             { label: 'Automatic (light over a photo)', value: 'auto' },
             { label: 'Light', value: 'light' },
-            { label: 'Theme colours', value: 'theme' },
+            { label: 'Theme colors', value: 'theme' },
           ],
         },
       },

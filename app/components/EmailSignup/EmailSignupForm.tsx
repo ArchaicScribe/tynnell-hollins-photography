@@ -32,6 +32,8 @@ export default function EmailSignupForm({
   const [email, setEmail] = useState('')
   const [website, setWebsite] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
+  // A Turnstile token works once, so each attempt gets a fresh widget (new key).
+  const [widgetKey, setWidgetKey] = useState(0)
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState('')
   const [doneMessage, setDoneMessage] = useState('')
@@ -45,6 +47,8 @@ export default function EmailSignupForm({
     }
     setStatus('sending')
     setError('')
+    setTurnstileToken('')
+    setWidgetKey((k) => k + 1)
     try {
       const res = await fetch('/api/subscribe', {
         method: 'POST',
@@ -93,7 +97,7 @@ export default function EmailSignupForm({
             </div>
           </div>
 
-          {TURNSTILE_SITE_KEY && <Turnstile siteKey={TURNSTILE_SITE_KEY} onVerify={setTurnstileToken} />}
+          {TURNSTILE_SITE_KEY && <Turnstile key={widgetKey} siteKey={TURNSTILE_SITE_KEY} onVerify={setTurnstileToken} />}
 
           {error && (
             <p className={styles.error} role="alert">

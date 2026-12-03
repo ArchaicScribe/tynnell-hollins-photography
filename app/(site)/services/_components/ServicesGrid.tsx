@@ -22,7 +22,7 @@ export default function ServicesGrid({ services }: { services: ServiceItem[] }) 
       <section className={styles.cards} aria-label="Service packages">
         <div className={styles.emptyState}>
           <p className={styles.emptyEyebrow}>Coming Soon</p>
-          <p className={styles.emptyText}>Packages are being finalised. Reach out directly to discuss your vision.</p>
+          <p className={styles.emptyText}>Packages are being finalized. Reach out directly to discuss your vision.</p>
           <Link href="/contact" className={styles.bookBtn}>Get in Touch</Link>
         </div>
       </section>

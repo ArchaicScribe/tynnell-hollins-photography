@@ -38,6 +38,13 @@ export default function BookClient({ packages, minDate, maxDate }: { packages: B
     formRef.current?.closest('article')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [activeId])
 
+  // The Back button from Stripe can restore this page from memory, still marked as leaving.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => { if (e.persisted) setLoading(false) }
+    window.addEventListener('pageshow', restored)
+    return () => window.removeEventListener('pageshow', restored)
+  }, [])
+
   const selected = packages.find((p) => p.id === activeId)
 
   function handleSelect(id: string) {

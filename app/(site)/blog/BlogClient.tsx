@@ -6,6 +6,7 @@ import Image from 'next/image'
 import styles from './page.module.css'
 import type { Cover } from '@/app/lib/publicCover'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { studioLongDate } from '@/app/lib/studioTime'
 
 type PostSummary = {
   id: number
@@ -28,10 +29,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 const PAGE_SIZE = 12
 
 function formatDate(iso: string | null): string {
-  if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', {
-    year: 'numeric', month: 'long', day: 'numeric',
-  })
+  return iso ? studioLongDate(iso) : ''
 }
 
 function getPhotoUrl(p: Cover | null): string | null {
@@ -57,36 +55,32 @@ export default function BlogClient({
 
   return (
     <>
-      {/* Filter bar */}
-      <div className={styles.filterBar}>
-        <nav className={styles.filterCats} aria-label="Filter by category">
-          <button
-            className={activeCategory === null ? styles.filterCatActive : styles.filterCat}
-            onClick={() => { setActiveCategory(null); setVisible(PAGE_SIZE) }}
-          >
-            All
-          </button>
-          {categories.map(cat => (
+      {/* Filter bar. Nothing to filter until there is a post. */}
+      {posts.length > 0 && (
+        <div className={styles.filterBar}>
+          <nav className={styles.filterCats} aria-label="Filter by category">
             <button
-              key={cat}
-              className={activeCategory === cat ? styles.filterCatActive : styles.filterCat}
-              onClick={() => { setActiveCategory(cat); setVisible(PAGE_SIZE) }}
+              className={activeCategory === null ? styles.filterCatActive : styles.filterCat}
+              onClick={() => { setActiveCategory(null); setVisible(PAGE_SIZE) }}
             >
-              {CATEGORY_LABELS[cat] ?? cat}
+              All
             </button>
-          ))}
-        </nav>
-        <button className={styles.filterSearchBtn} aria-label="Search posts" disabled>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.25" />
-            <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-          </svg>
-        </button>
-      </div>
+            {categories.map(cat => (
+              <button
+                key={cat}
+                className={activeCategory === cat ? styles.filterCatActive : styles.filterCat}
+                onClick={() => { setActiveCategory(cat); setVisible(PAGE_SIZE) }}
+              >
+                {CATEGORY_LABELS[cat] ?? cat}
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
 
       {/* Grid */}
       {shown.length === 0 ? (
-        <p className={styles.emptyState}>No posts in this category yet.</p>
+        <p className={styles.emptyState}>{posts.length === 0 ? 'Stories are on their way.' : 'No posts in this category yet.'}</p>
       ) : (
         <section className={styles.grid} aria-label="Blog posts">
           {shown.map(post => {

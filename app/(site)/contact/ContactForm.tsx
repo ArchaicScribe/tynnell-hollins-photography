@@ -78,6 +78,9 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
   const [errorMessage, setErrorMessage] = useState<ReactNode>('')
   const [phoneError, setPhoneError] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
+  // A Turnstile token works once. After any attempt the widget is remounted
+  // (new key) and the spent token dropped, so a retry never sends a stale one.
+  const [widgetKey, setWidgetKey] = useState(0)
   const successRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -117,6 +120,8 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
     setStatus('loading')
     setErrorMessage('')
     setPhoneError('')
+    setTurnstileToken('')
+    setWidgetKey((k) => k + 1)
 
     try {
       const res = await fetch('/api/contact', {
@@ -351,7 +356,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
 
       {TURNSTILE_SITE_KEY && (
         <div className={styles.field}>
-          <Turnstile siteKey={TURNSTILE_SITE_KEY} onVerify={setTurnstileToken} />
+          <Turnstile key={widgetKey} siteKey={TURNSTILE_SITE_KEY} onVerify={setTurnstileToken} />
         </div>
       )}
 

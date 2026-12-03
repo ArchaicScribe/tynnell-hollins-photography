@@ -15,20 +15,18 @@ interface Props {
 
 export default function AboutPreview({ about }: Props) {
   return (
-    <section className={styles.section}>
-      <div className={styles.imageSlot}>
-        {about?.headshotUrl ? (
+    <section className={about?.headshotUrl ? styles.section : `${styles.section} ${styles.noPhoto}`}>
+      {about?.headshotUrl && (
+        <div className={styles.imageSlot}>
           <ProtectedImage
             src={about.headshotUrl}
-            alt={about?.headshotAlt ?? 'Tynnell Hollins'}
+            alt={about.headshotAlt ?? 'Tynnell Hollins'}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
             className={styles.headshotImg}
           />
-        ) : (
-          <span className={styles.placeholderLabel}>Photographer portrait</span>
-        )}
-      </div>
+        </div>
+      )}
       <div className={styles.content}>
         <p className={styles.eyebrow}>About</p>
         <p className={styles.greeting}>{"Hey, I'm Tynnell Hollins"}</p>
