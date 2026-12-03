@@ -154,7 +154,7 @@ export default function ComingSoonForm() {
 
       {TURNSTILE_SITE_KEY && (
         <div className={styles.field}>
-          <Turnstile key={widgetKey} siteKey={TURNSTILE_SITE_KEY} onVerify={setTurnstileToken} theme="light" />
+          <Turnstile key={widgetKey} siteKey={TURNSTILE_SITE_KEY} onVerify={setTurnstileToken} />
         </div>
       )}
 
