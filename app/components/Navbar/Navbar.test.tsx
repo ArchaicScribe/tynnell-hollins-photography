@@ -168,6 +168,25 @@ describe('Navbar solid switch on scroll', () => {
     expect(mainNav().className).toContain('scrolled')
   })
 
+  // A pinned opening photo never scrolls away: the next section slides up over it instead.
+  it('turns solid over a pinned opening photo once the next section reaches the bar', () => {
+    addHero({ bottom: 700 })
+    const hero = document.querySelector('[data-nav-hero]')!
+    hero.setAttribute('data-pin', '')
+    const next = document.createElement('section')
+    const edge = { top: 700 }
+    next.getBoundingClientRect = () => ({ top: edge.top }) as DOMRect
+    document.body.appendChild(next)
+    render(<Navbar />)
+    scrollTo(200)
+    expect(mainNav().className).not.toContain('scrolled')
+
+    edge.top = 10
+    scrollTo(700)
+
+    expect(mainNav().className).toContain('scrolled')
+  })
+
   it('goes back to transparent when scrolled back up over the photo', () => {
     const hero = { bottom: -1 }
     addHero(hero)

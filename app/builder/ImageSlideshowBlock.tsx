@@ -12,7 +12,8 @@ import { motionAllowed } from '@/app/hooks/parallax'
 // it the same way for its extra photos. `pauseForReducedMotion` also covers the
 // /design "Enable animations" switch.
 
-const FADE_MS = 800
+// Short on purpose: both photos show during the fade, which reads as them merging.
+const FADE_MS = 400
 
 export function ImageSlideshowBlock({
   images,
