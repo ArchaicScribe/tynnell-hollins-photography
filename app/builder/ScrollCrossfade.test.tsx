@@ -65,6 +65,13 @@ describe('ScrollCrossfade', () => {
     expect(opacities(container)).toEqual([1, 1, 1])
   })
 
+  it('eases from one photo to the next over time instead of snapping', () => {
+    placeFrame(800)
+    const { container } = render(<ScrollCrossfade images={photos} />)
+
+    for (const layer of layers(container)) expect(layer.style.transition).toMatch(/^opacity 0\.\d+s/)
+  })
+
   it('describes the first photo only, so screen readers do not read every one', () => {
     placeFrame(800)
     const { container } = render(<ScrollCrossfade images={photos} alt="Tynnell with her camera" />)

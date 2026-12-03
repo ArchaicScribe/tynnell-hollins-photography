@@ -11,12 +11,14 @@ export const CROSSFADE_END = 0.75
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 
 // Opacity for each stacked photo at a scroll progress (0 to 1, as
-// `parallaxProgress` returns). The bottom photo is always solid so the page never
-// shows through mid-fade; each photo above it fades in over the one beneath, in
-// order, and never fades back out while scrolling down.
+// `parallaxProgress` returns). Every layer is fully on or fully off, so stopping
+// mid-scroll never leaves two photos blended like a double exposure; the fade
+// between them is a CSS transition in ScrollCrossfade. Each photo switches on
+// halfway through its share of the trip, over the ones beneath, and stays on
+// while scrolling down.
 export function crossfadeLayerOpacities(progress: number, count: number): number[] {
   if (count <= 0) return []
   const p = Number.isFinite(progress) ? progress : 0
   const position = clamp01((p - CROSSFADE_START) / (CROSSFADE_END - CROSSFADE_START)) * (count - 1)
-  return Array.from({ length: count }, (_, i) => (i === 0 ? 1 : clamp01(position - (i - 1))))
+  return Array.from({ length: count }, (_, i) => (i === 0 || position >= i - 0.5 ? 1 : 0))
 }
