@@ -23,7 +23,6 @@ vi.mock('next/headers', () => ({
 }))
 
 import Home from './page'
-import BlogPage from './blog/page'
 import BlogClient from './blog/BlogClient'
 import TestimonialsPage from './testimonials/page'
 import { generateMetadata as postMetadata } from './blog/[slug]/page'
