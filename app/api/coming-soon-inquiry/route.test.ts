@@ -88,7 +88,10 @@ describe('what the Coming Soon form turns away', () => {
   })
 
   it('a message she could not use or answer', async () => {
-    for (const extra of [{ message: '' }, { message: 'a'.repeat(1001) }, { name: 'a'.repeat(101) }, { email: 'not-an-email' }, { phone: '12' }]) {
+    // The phone number and event date are copied into her email, so neither may carry a wall of text.
+    const padding = 'a'.repeat(30)
+    const oversized = [{ phone: `555-123-4567 ${padding}` }, { eventDate: `2027-06-14 ${padding}` }]
+    for (const extra of [{ message: '' }, { message: 'a'.repeat(1001) }, { name: 'a'.repeat(101) }, { email: 'not-an-email' }, { phone: '12' }, ...oversized]) {
       expect.soft((await post(extra)).status, JSON.stringify(extra).slice(0, 60)).toBe(400)
     }
     expect(send).not.toHaveBeenCalled()
