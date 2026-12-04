@@ -34,6 +34,11 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 - Admin buttons and text can be read against their backgrounds.
 - Pinned testimonials: the portrait stays put while the quotes scroll, swaps with them, and stacks above them on a phone.
 
+## Motion
+
+- Parallax photos drift slower than the page, more for "Strong" than "Gentle", and never show a gap inside their frame.
+- Home favorites link to their pages, and the phone's address bar takes the background colour.
+
 ## Page builder blocks
 
 - Canvas: a selected element's drag area and handles sit on that element, and an element underneath another can still be clicked.

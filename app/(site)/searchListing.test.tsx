@@ -42,22 +42,19 @@ beforeEach(() => {
 describe('page descriptions', () => {
   const routes = { about, blog, contact, portfolio, services, testimonials }
 
-  it('gives each promoted page a description of its own', async () => {
+  it('gives each main page a description of its own', async () => {
     const seen: string[] = []
     for (const [name, metadata] of Object.entries(routes)) {
       builderPage(name, { promotedRoute: name })
-      const description = (await metadata()).description
-      expect(description, name).toBeTruthy()
-      seen.push(String(description))
+      seen.push(String((await metadata()).description ?? ''))
+    }
+    for (const slug of ['wedding-photography', 'portraits']) {
+      builderPage(slug)
+      seen.push(String((await builderMetadata(params(slug))).description ?? ''))
     }
 
+    expect(seen).not.toContain('')
     expect(new Set(seen).size).toBe(seen.length)
-  })
-
-  it.each(['wedding-photography', 'portraits'])('describes the %s page', async (slug) => {
-    builderPage(slug)
-
-    expect((await builderMetadata(params(slug))).description).toBeTruthy()
   })
 
   it('leaves a page she adds herself on the site description', async () => {
@@ -70,21 +67,14 @@ describe('page descriptions', () => {
 })
 
 describe('builder addresses of pages that live elsewhere', () => {
-  it('sends the home builder page to the home page', async () => {
+  it('send visitors to the real address, and leave ordinary pages where they are', async () => {
     builderPage('home-builder', { isHomepage: true })
-
     await expect(BuilderPublicPage(params('home-builder'))).rejects.toThrow(/^redirect:\/$/)
-  })
 
-  it('sends a promoted builder page to its real route', async () => {
     builderPage('portfolio-builder', { promotedRoute: 'portfolio' })
-
     await expect(BuilderPublicPage(params('portfolio-builder'))).rejects.toThrow('redirect:/portfolio')
-  })
 
-  it('renders an ordinary builder page where it is', async () => {
     builderPage('portraits')
-
     await expect(BuilderPublicPage(params('portraits'))).resolves.toBeTruthy()
   })
 })
