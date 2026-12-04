@@ -6,7 +6,7 @@ const update = vi.fn()
 vi.mock('resend', () => ({ Resend: class { emails = { send } } }))
 vi.mock('@/app/lib/builderAuth', () => ({
   requireBuilderUser: async () => ({
-    payload: { findByID, update, findGlobal: async () => ({ shareSubject: 'Your gallery' }) },
+    payload: { findByID, update, findGlobal: async () => ({ shareSubject: 'Your gallery', shareBody: '{{passwordNote}}' }) },
   }),
 }))
 
@@ -37,6 +37,15 @@ describe('POST /api/galleries/[id]/share', () => {
     expect(email.html).toContain('/portfolio/smith')
     expect(email.html).toContain('Rowan Lee Photography')
     expect(email.html).toContain('mailto:hi@rowanlee.test')
+  })
+
+  it('tells the client of a locked gallery the password comes separately, and records who it went to', async () => {
+    findByID.mockResolvedValue({ id: 3, slug: 'smith', title: 'Smith', status: 'published', isPasswordProtected: true })
+
+    await share()
+
+    expect(send.mock.calls[0][0].html).toContain('share the password with you separately')
+    expect(update.mock.calls[0][0].data).toMatchObject({ clientEmail: 'client@example.com' })
   })
 
   // Galleries made before the status existed have none, and are public.

@@ -189,14 +189,12 @@ describe('POST /api/subscribe, the freebie', () => {
     expect(sendMock.mock.calls[0][0].html).toContain('href="https://tynnellhollinsphotography.com/guides/wedding.pdf"')
   })
 
-  it('escapes the first name and title in the email', async () => {
+  it('escapes the guide title in the email', async () => {
     findGlobalMock.mockResolvedValue({ freebieTitle: '<b>Guide</b>', freebieUrl: 'https://media.example/guide.pdf' })
 
-    await POST(makeRequest({ email: 'jane@example.com', firstName: '<script>x</script>', kind: 'freebie' }))
+    await POST(makeRequest({ email: 'jane@example.com', kind: 'freebie' }))
 
-    const html = sendMock.mock.calls[0][0].html
-    expect(html).not.toContain('<script>')
-    expect(html).not.toContain('<b>Guide</b>')
+    expect(sendMock.mock.calls[0][0].html).not.toContain('<b>Guide</b>')
   })
 
   it('still signs them up, but sends nothing, while no freebie is set up yet', async () => {

@@ -4,7 +4,8 @@ import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { isValidElement, type ReactNode } from 'react'
 
 const find = vi.fn()
-vi.mock('payload', () => ({ getPayload: async () => ({ find, findGlobal: async () => ({}) }) }))
+const globals: Record<string, unknown> = {}
+vi.mock('payload', () => ({ getPayload: async () => ({ find, findGlobal: async ({ slug }: { slug: string }) => globals[slug] ?? {} }) }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
@@ -12,6 +13,7 @@ const { default: BookClient } = await import('./BookClient')
 const { default: BookPage } = await import('./page')
 
 afterEach(() => {
+  delete globals.availability
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -47,6 +49,18 @@ describe('booking', () => {
     act(() => { window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })) })
 
     expect(screen.getByRole('button', { name: 'Pay $100 Deposit' })).toBeEnabled()
+  })
+})
+
+describe('booking while she is away', () => {
+  // Otherwise a client pays a deposit without knowing she cannot answer yet.
+  it('shows her away message before they pay', async () => {
+    globals.availability = { blockedRanges: [{ startDate: '2000-01-01', endDate: '2999-01-01', customerMessage: 'I am away until spring.' }] }
+    find.mockResolvedValue({ docs: [{ id: 1, title: 'Portrait', depositAmount: 100 }] })
+
+    render(await BookPage())
+
+    expect(screen.getByRole('note', { name: 'Availability notice' })).toHaveTextContent('I am away until spring.')
   })
 })
 

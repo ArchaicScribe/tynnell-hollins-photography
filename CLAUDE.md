@@ -400,7 +400,7 @@ The Payload admin sidebar is organized into four groups:
 - `GalleryPhotoArranger`: registered on `Galleries.photos` array field as `admin.components.Field` (TYN-228 / TYN-235)
   - Replaces the default vertical array rows with a visual thumbnail grid. Reads/writes the `photos` path via `useField`
   - Drag a tile to reorder (grid order = order on the public album), remove a photo, or set the cover photo from the grid (writes `coverPhoto`)
-  - Drag image files onto the grid (or Browse) to upload via presign -> R2 -> ingest, auto-tagged with the gallery's category; file-drop vs tile-reorder is disambiguated by the drag payload
+  - Drag image files onto the grid (or Browse) to upload via presign -> R2 -> ingest with NO category on purpose (a category would publish a client photo to the public portfolio, even from a private gallery; `/gallery-editor` uploads do the same); file-drop vs tile-reorder is disambiguated by the drag payload
 - `PhotoEditHeader`: registered on `Photos` as a top `ui` field, `admin.components.Field` (photo edit revamp)
   - Large preview (with onError fallback), filename + dimensions/size/type, category badge, interactive Feature-on-homepage toggle (bound to the form via `useField`), and gallery membership pills. Payload still owns Save, validation, and the upload field
 - Testimonials collection: `featured` checkbox (sidebar, default false) -- when checked, testimonial appears on the homepage; the dedicated `/testimonials` page shows all regardless

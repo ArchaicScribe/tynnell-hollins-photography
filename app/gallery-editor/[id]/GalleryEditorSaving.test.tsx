@@ -7,7 +7,7 @@ import { GalleryEditorClient } from './GalleryEditorClient'
 const upload = vi.fn()
 vi.mock('@/app/lib/uploadPhoto', async (original) => ({
   ...(await original<typeof import('@/app/lib/uploadPhoto')>()),
-  uploadPhotoToLibrary: (file: File) => upload(file),
+  uploadPhotoToLibrary: (...args: unknown[]) => upload(...args),
 }))
 
 type Props = ComponentProps<typeof GalleryEditorClient>
@@ -67,6 +67,7 @@ const open = (more: Partial<Props> = {}) => {
 beforeEach(() => {
   saves = []
   alert.mockReset()
+  upload.mockReset()
   fetchMock.mockClear()
   vi.useFakeTimers()
   vi.stubGlobal('fetch', fetchMock)
@@ -204,6 +205,17 @@ describe('gallery editor: who can see the gallery', () => {
 })
 
 describe('gallery editor: photos still uploading', () => {
+  // A category is what puts a photo on the public portfolio.
+  it('gives a client photo no category, even in a gallery that has one', async () => {
+    upload.mockResolvedValue({ id: 41 })
+    const view = open()
+    const files = [new File(['a'], 'a.jpg', { type: 'image/jpeg' })]
+
+    await act(async () => { fireEvent.change(view.container.querySelector('input[type="file"]')!, { target: { files } }) })
+
+    expect(upload.mock.calls.map(([, opts]) => opts?.category)).toEqual([undefined])
+  })
+
   // A wedding is hundreds of files; one that has arrived must not depend on the last one.
   it('asks before the tab is closed, and keeps each photo as it arrives', async () => {
     let arrive: (doc: { id: number }) => void = () => {}
