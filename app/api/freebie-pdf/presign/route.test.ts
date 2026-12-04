@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { NextResponse } from 'next/server'
 
 const requireAdminUserMock = vi.fn()
 const getSignedUrlMock = vi.fn()
@@ -40,15 +39,6 @@ afterEach(() => {
 })
 
 describe('POST /api/freebie-pdf/presign', () => {
-  it('turns away anyone who is not an admin', async () => {
-    requireAdminUserMock.mockResolvedValue(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
-
-    const res = await POST(makeRequest({ filename: 'guide.pdf', size: 1000 }))
-
-    expect(res.status).toBe(403)
-    expect(getSignedUrlMock).not.toHaveBeenCalled()
-  })
-
   it('signs an upload for a PDF and returns the public link it will have', async () => {
     const res = await POST(makeRequest({ filename: 'Wedding Guide.pdf', size: 1000 }))
 

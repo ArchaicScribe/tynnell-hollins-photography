@@ -8,7 +8,7 @@ vi.mock('payload', () => ({
 }))
 
 vi.mock('@payload-config', () => ({ default: {} }))
-// Signed in; test/editorRoutes.test.ts covers the refusal.
+// Signed in; test/studioAccess.test.ts covers the refusal.
 vi.mock('@/app/lib/builderAuth', () => ({ requireBuilderUser: async () => ({ payload: {} }) }))
 
 const { GET } = await import('./route')

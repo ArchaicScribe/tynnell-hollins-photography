@@ -42,6 +42,15 @@ describe('POST /api/galleries/[id]/share', () => {
     expect((await share()).status).toBe(200)
   })
 
+  // Otherwise the studio shows the client as sent their gallery when nothing reached them.
+  it('records nothing as shared when the email could not be sent', async () => {
+    findByID.mockResolvedValue({ id: 3, slug: 'smith', title: 'Smith', status: 'published' })
+    send.mockResolvedValue({ data: null, error: { message: 'bad address' } })
+
+    expect((await share()).status).toBe(502)
+    expect(update).not.toHaveBeenCalled()
+  })
+
   // The public page of a draft does not exist, so the client would get a dead link.
   it('refuses to email a link to a draft gallery, and says why', async () => {
     findByID.mockResolvedValue({ id: 3, slug: 'smith', title: 'Smith', status: 'draft' })

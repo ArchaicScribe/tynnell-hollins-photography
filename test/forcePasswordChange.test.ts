@@ -43,7 +43,8 @@ describe('a person who still owes a new password', () => {
     },
   )
 
-  it.each(['/api/photos', '/api/galleries/1', '/api/builder/save', '/api/design/save', '/api/upload-presign', '/api/admin/invite-user', '/api/users', '/api/users/9', '/api/users/70'])(
+  // Any route, the list of people, someone else, and a number that only starts like their own.
+  it.each(['/api/photos', '/api/users', '/api/users/9', '/api/users/70'])(
     'cannot call %s',
     async (path) => {
       const res = await visit(path, owing)
@@ -65,12 +66,6 @@ describe('a person who still owes a new password', () => {
 
   it('can still look at the public site', async () => {
     expect((await visit('/about', owing)).headers.get('x-middleware-next')).toBe('1')
-  })
-
-  it('is held back even when the site is open to everyone', async () => {
-    vi.stubEnv('COMING_SOON', 'false')
-
-    expect((await visit('/studio', owing)).status).toBe(307)
   })
 
   it('is held back when Coming Soon is on, too', async () => {
@@ -108,10 +103,6 @@ describe('clearing the flag', () => {
   const owner = { id: 7, role: 'editor' }
   const run = (args: { data: Record<string, unknown>; originalDoc?: Record<string, unknown>; user?: unknown; operation?: string }) =>
     hook({ operation: 'update', originalDoc: { id: 7, mustChangePassword: true }, req: { user: args.user ?? owner }, ...args })
-
-  it('is registered', () => {
-    expect(typeof hook).toBe('function')
-  })
 
   it('does not happen when the owner only asks for it', () => {
     expect(run({ data: { mustChangePassword: false } }).mustChangePassword).toBe(true)

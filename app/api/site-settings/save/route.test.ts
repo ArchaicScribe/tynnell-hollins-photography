@@ -65,16 +65,6 @@ describe('POST /api/site-settings/save, menu cards', () => {
 
     expect(updateGlobalMock.mock.calls[0][0].data).toEqual({ title: 'Tynnell Hollins Photography', menuCards: [card] })
   })
-
-  it('rejects a request from someone who is not an admin', async () => {
-    const { NextResponse } = await import('next/server')
-    requireAdminUserMock.mockResolvedValue(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
-
-    const res = await POST(makeRequest({ menuCards: [card] }))
-
-    expect(res.status).toBe(401)
-    expect(updateGlobalMock).not.toHaveBeenCalled()
-  })
 })
 
 describe('POST /api/site-settings/save, footer text', () => {

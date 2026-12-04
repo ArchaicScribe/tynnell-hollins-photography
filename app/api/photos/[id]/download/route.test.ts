@@ -158,6 +158,32 @@ describe('protected gallery download auth', () => {
   })
 })
 
+describe('downloads nobody should get', () => {
+  const open = { isPasswordProtected: false }
+
+  it.each([
+    ['she has not switched downloads on', { allowDownload: false }, 403],
+    ['the gallery is still a draft', { status: 'draft' }, 404],
+    ['the gallery has expired', { expiresAt: '2020-01-01T00:00:00.000Z' }, 403],
+  ])('refuses when %s', async (_why, change, status) => {
+    findMock.mockResolvedValue({ docs: [protectedGallery({ ...open, ...change })] })
+
+    const res = await download(downloadRequest(), params)
+
+    expect(res.status).toBe(status)
+    expect(findByIDMock).not.toHaveBeenCalled()
+  })
+
+  // Photo numbers are small and in order: without a gallery there is nothing to check against,
+  // and the whole library could be walked through.
+  it('refuses when no gallery is named', async () => {
+    const res = await download(new NextRequest(`https://tynnellhollinsphotography.com/api/photos/${PHOTO_ID}/download`), params)
+
+    expect(res.status).toBe(400)
+    expect(findByIDMock).not.toHaveBeenCalled()
+  })
+})
+
 describe('protection switched on with no password set', () => {
   it('refuses the download instead of treating the gallery as open', async () => {
     findMock.mockResolvedValue({ docs: [protectedGallery({ password: null })] })

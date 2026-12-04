@@ -1,0 +1,111 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest } from 'next/server'
+
+// Everything the studio can read or change, asked by someone who should not be able to. Only
+// the database and outside services are faked: each route's own sign-in check is what runs.
+
+const world = vi.hoisted(() => {
+  const touched: string[] = []
+  const record = (what: string) => async () => {
+    touched.push(what)
+    return { docs: [], id: 1 }
+  }
+  return { touched, record, user: null as null | { id: number; role: string } }
+})
+
+vi.mock('payload', async (original) => ({
+  ...(await original<typeof import('payload')>()),
+  getPayload: async () => ({
+    auth: async () => ({ user: world.user }),
+    find: world.record('find'),
+    findByID: world.record('findByID'),
+    findGlobal: world.record('findGlobal'),
+    create: world.record('create'),
+    update: world.record('update'),
+    updateGlobal: world.record('updateGlobal'),
+    delete: world.record('delete'),
+    logger: { error: () => {} },
+  }),
+}))
+vi.mock('@payload-config', () => ({ default: {} }))
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  draftMode: async () => ({ isEnabled: false, enable: () => world.touched.push('preview switched on') }),
+}))
+vi.mock('next/cache', () => ({ revalidatePath: () => world.touched.push('page refreshed'), revalidateTag: () => {} }))
+vi.mock('resend', () => ({ Resend: class { emails = { send: world.record('email sent') } } }))
+vi.mock('stripe', () => ({ default: class { checkout = { sessions: { list: world.record('orders read') } } } }))
+vi.mock('@aws-sdk/s3-request-presigner', () => ({ getSignedUrl: world.record('upload link made') }))
+
+type Handler = (req: NextRequest, context: { params: Promise<{ id: string }> }) => Promise<Response>
+type Route = [path: string, method: 'GET' | 'POST' | 'DELETE', load: () => Promise<unknown>]
+
+const ADMIN_ONLY: Route[] = [
+  ['admin/invite-user', 'POST', () => import('@/app/api/admin/invite-user/route')],
+  ['admin/recent-orders', 'GET', () => import('@/app/api/admin/recent-orders/route')],
+  ['design/save', 'POST', () => import('@/app/api/design/save/route')],
+  ['email-templates/save', 'POST', () => import('@/app/api/email-templates/save/route')],
+  ['freebie-pdf/presign', 'POST', () => import('@/app/api/freebie-pdf/presign/route')],
+  ['gallery-presets/save', 'POST', () => import('@/app/api/gallery-presets/save/route')],
+  ['site-settings/save', 'POST', () => import('@/app/api/site-settings/save/route')],
+]
+
+const ANY_SIGN_IN: Route[] = [
+  ['admin/regenerate-photo-sizes', 'POST', () => import('@/app/api/admin/regenerate-photo-sizes/route')],
+  ['blog-editor/create', 'POST', () => import('@/app/api/blog-editor/create/route')],
+  ['blog-editor/save', 'POST', () => import('@/app/api/blog-editor/save/route')],
+  ['builder-preview?slug=a', 'GET', () => import('@/app/api/builder-preview/route')],
+  ['builder/delete', 'POST', () => import('@/app/api/builder/delete/route')],
+  ['builder/duplicate', 'POST', () => import('@/app/api/builder/duplicate/route')],
+  ['builder/rename', 'POST', () => import('@/app/api/builder/rename/route')],
+  ['builder/reorder', 'POST', () => import('@/app/api/builder/reorder/route')],
+  ['builder/save', 'POST', () => import('@/app/api/builder/save/route')],
+  ['builder/settings', 'POST', () => import('@/app/api/builder/settings/route')],
+  ['galleries/1/favorites', 'GET', () => import('@/app/api/galleries/[id]/favorites/route')],
+  ['galleries/1/favorites?list=1', 'DELETE', () => import('@/app/api/galleries/[id]/favorites/route')],
+  ['galleries/1/share', 'POST', () => import('@/app/api/galleries/[id]/share/route')],
+  ['photos/ingest', 'POST', () => import('@/app/api/photos/ingest/route')],
+  ['portfolio-albums?category=weddings', 'GET', () => import('@/app/api/portfolio-albums/route')],
+  ['portfolio-photos?category=all', 'GET', () => import('@/app/api/portfolio-photos/route')],
+  ['public-booking-dates', 'GET', () => import('@/app/api/public-booking-dates/route')],
+  ['public-freebie-ready', 'GET', () => import('@/app/api/public-freebie-ready/route')],
+  ['public-posts', 'GET', () => import('@/app/api/public-posts/route')],
+  ['public-services', 'GET', () => import('@/app/api/public-services/route')],
+  ['public-testimonials', 'GET', () => import('@/app/api/public-testimonials/route')],
+  ['revalidate-gallery', 'POST', () => import('@/app/api/revalidate-gallery/route')],
+  ['upload-presign', 'POST', () => import('@/app/api/upload-presign/route')],
+]
+
+async function ask([path, method, load]: Route): Promise<number> {
+  const handler = ((await load()) as Record<string, Handler>)[method]
+  const request = new NextRequest(`https://www.tynnellhollinsphotography.com/api/${path}`, {
+    method,
+    ...(method === 'POST' && {
+      body: JSON.stringify({ id: 1, slug: 'a', name: 'Sam', email: 'sam@example.com', filename: 'a.jpg', contentType: 'image/jpeg' }),
+    }),
+  })
+  return (await handler(request, { params: Promise.resolve({ id: '1' }) })).status
+}
+
+beforeEach(() => {
+  world.touched.length = 0
+  world.user = null
+})
+
+describe('studio routes', () => {
+  it('turn away someone signed out, without reading or changing anything', async () => {
+    for (const route of [...ADMIN_ONLY, ...ANY_SIGN_IN]) {
+      expect.soft(await ask(route), `${route[1]} /api/${route[0]}`).toBe(401)
+    }
+    expect(world.touched).toEqual([])
+  })
+
+  it('turn away an editor where only an admin may act', async () => {
+    world.user = { id: 2, role: 'editor' }
+
+    for (const route of ADMIN_ONLY) {
+      expect.soft(await ask(route), `${route[1]} /api/${route[0]}`).toBe(403)
+    }
+    expect(world.touched).toEqual([])
+  })
+})

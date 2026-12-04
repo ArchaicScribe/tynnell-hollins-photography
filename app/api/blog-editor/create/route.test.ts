@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { NextResponse } from 'next/server'
 
 const createMock = vi.fn()
 const requireBuilderUserMock = vi.fn()
@@ -17,13 +16,6 @@ beforeEach(() => {
 })
 
 describe('POST /api/blog-editor/create', () => {
-  it('returns 401 when not authenticated', async () => {
-    requireBuilderUserMock.mockResolvedValue(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
-    const res = await POST()
-    expect(res.status).toBe(401)
-    expect(createMock).not.toHaveBeenCalled()
-  })
-
   it('creates a draft placeholder post and returns its slug', async () => {
     const res = await POST()
     const json = await res.json()
