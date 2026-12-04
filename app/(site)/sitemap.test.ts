@@ -70,18 +70,13 @@ describe('sitemap builder pages', () => {
     return (await sitemap()).map(entry => entry.url)
   }
 
-  it('lists every address once', async () => {
+  it('lists each once, under the www address visitors see', async () => {
     const list = await urls()
+    const www = 'https://www.tynnellhollinsphotography.com'
+
     expect(list).toHaveLength(new Set(list).size)
-  })
-
-  it('never lists the home or promoted pages under their builder addresses', async () => {
-    const list = await urls()
     expect(list.filter(u => /home-builder|portfolio-builder/.test(u))).toEqual([])
-    expect(list).toContain('https://www.tynnellhollinsphotography.com/portraits')
-  })
-
-  it('uses the www address the site answers on', async () => {
-    expect((await urls()).every(u => u.startsWith('https://www.tynnellhollinsphotography.com'))).toBe(true)
+    expect(list).toContain(`${www}/portraits`)
+    expect(list.every(u => u.startsWith(www))).toBe(true)
   })
 })

@@ -65,26 +65,16 @@ afterEach(() => {
 })
 
 describe('gallery editor: client favorites', () => {
-  it('saves the favorites switch when it is turned on', async () => {
-    const user = userEvent.setup()
-    renderEditor()
-    await openSettings(user)
-
-    const toggle = screen.getByRole('checkbox', { name: /client favorites/i })
-    expect(toggle).not.toBeChecked()
-    await user.click(toggle)
-    await user.keyboard('{Control>}s{/Control}')
-
-    await waitFor(() => expect(lastSave()).toMatchObject({ favoritesEnabled: true, favoritesLimit: null }))
-  })
-
-  it('only offers a limit once favorites are on, and saves it as a number', async () => {
+  it('saves the switch with no limit, then the limit as a number', async () => {
     const user = userEvent.setup()
     renderEditor()
     await openSettings(user)
     expect(screen.queryByLabelText(/favorites limit/i)).toBeNull()
 
     await user.click(screen.getByRole('checkbox', { name: /client favorites/i }))
+    await user.keyboard('{Control>}s{/Control}')
+    await waitFor(() => expect(lastSave()).toMatchObject({ favoritesEnabled: true, favoritesLimit: null }))
+
     await user.type(screen.getByLabelText(/favorites limit/i), '12')
     await user.keyboard('{Control>}s{/Control}')
 
@@ -97,14 +87,6 @@ describe('gallery editor: client favorites', () => {
     await openSettings(user)
     expect(screen.getByRole('checkbox', { name: /client favorites/i })).toBeChecked()
     expect(screen.getByLabelText(/favorites limit/i)).toHaveValue(20)
-  })
-
-  it("has a Favorites tab listing each client's picks", async () => {
-    const user = userEvent.setup()
-    renderEditor({ initialFavoritesEnabled: true })
-    await user.click(screen.getByRole('button', { name: 'Favorites' }))
-    expect(await screen.findByRole('button', { name: /jane smith/i })).toBeInTheDocument()
-    expect(requests).toContainEqual({ method: 'GET', url: '/api/galleries/5/favorites', body: undefined })
   })
 
   it("opens straight to a client's list from the link in the favorites email", async () => {

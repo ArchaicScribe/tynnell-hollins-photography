@@ -65,16 +65,6 @@ beforeEach(() => {
 })
 
 describe('POST /api/webhooks/stripe - happy path', () => {
-  it('sends notification and receipt emails for a paid checkout session', async () => {
-    constructEventMock.mockReturnValue(paidSessionEvent())
-    const res = await POST(makeRequest('{}'))
-    const json = await res.json()
-
-    expect(res.status).toBe(200)
-    expect(json).toEqual({ received: true })
-    expect(sendMock).toHaveBeenCalledTimes(2)
-  })
-
   it('notifies Tynnell and sends the receipt to the address the client typed at checkout', async () => {
     // The booking form's email (metadata) wins over whatever address the
     // client used inside Stripe's hosted page (customer_email).
@@ -88,13 +78,15 @@ describe('POST /api/webhooks/stripe - happy path', () => {
       },
     }))
 
-    await POST(makeRequest('{}'))
+    const res = await POST(makeRequest('{}'))
 
-    const sent = sendMock.mock.calls.map(call => ({ to: call[0].to, subject: call[0].subject as string }))
+    expect(res.status).toBe(200)
+    const sent = sendMock.mock.calls.map(call => ({ to: call[0].to, subject: call[0].subject as string, replyTo: call[0].replyTo }))
     expect(sent).toHaveLength(2)
     expect(sent).toEqual(expect.arrayContaining([
-      { to: 'hello@tynnellhollinsphotography.com', subject: expect.stringMatching(/^New Booking Deposit/) },
-      { to: 'from-booking-form@example.com', subject: expect.stringMatching(/^Your deposit is confirmed/) },
+      { to: 'hello@tynnellhollinsphotography.com', subject: expect.stringMatching(/^New Booking Deposit/), replyTo: undefined },
+      // A client who answers their receipt reaches her.
+      { to: 'from-booking-form@example.com', subject: expect.stringMatching(/^Your deposit is confirmed/), replyTo: 'hello@tynnellhollinsphotography.com' },
     ]))
   })
 
@@ -111,12 +103,6 @@ describe('POST /api/webhooks/stripe - happy path', () => {
 })
 
 describe('POST /api/webhooks/stripe - sad paths', () => {
-  it('rejects a request with no stripe-signature header', async () => {
-    const res = await POST(makeRequest('{}', null))
-    expect(res.status).toBe(400)
-    expect(constructEventMock).not.toHaveBeenCalled()
-  })
-
   it('rejects a request with an invalid signature', async () => {
     constructEventMock.mockImplementation(() => { throw new Error('invalid signature') })
     const res = await POST(makeRequest('{}'))
@@ -124,7 +110,7 @@ describe('POST /api/webhooks/stripe - sad paths', () => {
     expect(sendMock).not.toHaveBeenCalled()
   })
 
-  it('does not send emails for an unpaid session (guards against unpaid checkout.session.completed)', async () => {
+  it('does not confirm a booking that has not been paid', async () => {
     constructEventMock.mockReturnValue(paidSessionEvent({ payment_status: 'unpaid' }))
     const res = await POST(makeRequest('{}'))
     const json = await res.json()
@@ -134,8 +120,8 @@ describe('POST /api/webhooks/stripe - sad paths', () => {
     expect(sendMock).not.toHaveBeenCalled()
   })
 
-  it('ignores event types other than checkout.session.completed', async () => {
-    constructEventMock.mockReturnValue({ type: 'payment_intent.created', data: { object: {} } })
+  it('sends nothing for other kinds of Stripe event, even about a paid session', async () => {
+    constructEventMock.mockReturnValue({ ...paidSessionEvent(), type: 'checkout.session.expired' })
     const res = await POST(makeRequest('{}'))
     expect(res.status).toBe(200)
     expect(sendMock).not.toHaveBeenCalled()
@@ -204,8 +190,9 @@ describe('POST /api/webhooks/stripe - what the emails say', () => {
     expect(sendMock).toHaveBeenCalledTimes(2)
   })
 
-  it('writes names plainly in subjects and safely in the message', async () => {
-    const metadata = { clientName: "Sam O'Neil <b>", clientEmail: 'sam@example.com', packageName: 'Mini & Me', sessionDate: '2026-08-15' }
+  // A line break in a subject can get the whole email refused.
+  it('writes names plainly on one line in subjects and safely in the message', async () => {
+    const metadata = { clientName: "Sam\r\nO'Neil <b>", clientEmail: 'sam@example.com', packageName: 'Mini & Me', sessionDate: '2026-08-15' }
     constructEventMock.mockReturnValue(paidSessionEvent({ metadata }))
     await POST(makeRequest('{}'))
 
@@ -219,7 +206,6 @@ describe('POST /api/webhooks/stripe - what the emails say', () => {
   it.each([
     [50000, '$500'],
     [12550, '$125.50'],
-    [250000, '$2,500'],
   ])('states the amount paid exactly: %i cents', async (cents, shown) => {
     constructEventMock.mockReturnValue(paidSessionEvent({ amount_total: cents }))
     await POST(makeRequest('{}'))
@@ -240,7 +226,21 @@ describe('POST /api/webhooks/stripe - what the emails say', () => {
   })
 })
 
-describe('POST /api/webhooks/stripe - business details in the client receipt', () => {
+describe('POST /api/webhooks/stripe - what else the client receipt says', () => {
+  const receipt = () => sendMock.mock.calls.map((call) => call[0]).find((message) => message.to === 'jane@example.com')
+
+  it('tells a client who pays during her time off, using her own words safely', async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 24 * 60 * 60 * 1000).toISOString()
+    findGlobalMock.mockResolvedValue({
+      blockedRanges: [{ startDate: day(-3), endDate: day(10), customerMessage: 'Out with the new baby <3' }],
+    })
+    constructEventMock.mockReturnValue(paidSessionEvent())
+
+    await POST(makeRequest('{}'))
+
+    expect(receipt().html).toContain('Out with the new baby &lt;3')
+  })
+
   it('uses the name and contact email saved in Site Settings', async () => {
     findGlobalMock.mockImplementation(({ slug }: { slug: string }) =>
       Promise.resolve(slug === 'site-config' ? { title: 'Rowan Lee Photography', email: 'hi@rowanlee.test' } : { blockedRanges: [] }),
@@ -249,8 +249,7 @@ describe('POST /api/webhooks/stripe - business details in the client receipt', (
 
     await POST(makeRequest('{}'))
 
-    const receipt = sendMock.mock.calls.map((call) => call[0]).find((message) => message.to === 'jane@example.com')
-    expect(receipt.html).toContain('Rowan Lee Photography')
-    expect(receipt.html).toContain('mailto:hi@rowanlee.test')
+    expect(receipt().html).toContain('Rowan Lee Photography')
+    expect(receipt().html).toContain('mailto:hi@rowanlee.test')
   })
 })

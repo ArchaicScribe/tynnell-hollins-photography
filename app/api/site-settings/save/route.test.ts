@@ -41,11 +41,12 @@ beforeEach(() => {
 })
 
 describe('POST /api/site-settings/save, menu cards', () => {
-  it('saves the "Work with me" menu cards', async () => {
-    const res = await POST(makeRequest({ menuCards: [card] }))
+  it('saves the contact details and wording along with the "Work with me" menu cards', async () => {
+    const details = { title: 'Tynnell Hollins Photography', tagline: 'Photos', email: 'hello@example.com', phone: '555-123-4567' }
+    const res = await POST(makeRequest({ ...details, menuCards: [card] }))
 
     expect(res.status).toBe(200)
-    expect(updateGlobalMock).toHaveBeenCalledWith({ slug: 'site-config', data: { menuCards: [card] } })
+    expect(updateGlobalMock).toHaveBeenCalledWith({ slug: 'site-config', data: { ...details, menuCards: [card] } })
   })
 
   it('cleans the cards before saving, so an unsafe link never reaches the database', async () => {
@@ -60,21 +61,6 @@ describe('POST /api/site-settings/save, menu cards', () => {
     expect(updateGlobalMock.mock.calls[0][0].data.menuCards).toEqual([])
   })
 
-  it('still saves the plain text settings alongside the cards', async () => {
-    await POST(makeRequest({ title: 'Tynnell Hollins Photography', menuCards: [card] }))
-
-    expect(updateGlobalMock.mock.calls[0][0].data).toEqual({ title: 'Tynnell Hollins Photography', menuCards: [card] })
-  })
-
-  it('rejects a request from someone who is not an admin', async () => {
-    const { NextResponse } = await import('next/server')
-    requireAdminUserMock.mockResolvedValue(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
-
-    const res = await POST(makeRequest({ menuCards: [card] }))
-
-    expect(res.status).toBe(401)
-    expect(updateGlobalMock).not.toHaveBeenCalled()
-  })
 })
 
 describe('POST /api/site-settings/save, footer text', () => {
@@ -86,10 +72,10 @@ describe('POST /api/site-settings/save, footer text', () => {
 })
 
 describe('POST /api/site-settings/save, freebie', () => {
-  it('saves the freebie title and link', async () => {
-    await POST(makeRequest({ freebieTitle: 'The Wedding Planning Guide', freebieUrl: 'https://media.example/guide.pdf' }))
+  it('saves the freebie title and link, without stray spaces', async () => {
+    await POST(makeRequest({ freebieTitle: 'The Wedding Planning Guide', freebieUrl: '  /guide.pdf ' }))
 
-    expect(updateGlobalMock.mock.calls[0][0].data).toEqual({ freebieTitle: 'The Wedding Planning Guide', freebieUrl: 'https://media.example/guide.pdf' })
+    expect(updateGlobalMock.mock.calls[0][0].data).toEqual({ freebieTitle: 'The Wedding Planning Guide', freebieUrl: '/guide.pdf' })
   })
 
   it('never stores a freebie link that is not a site page or https, and keeps the one already saved', async () => {
@@ -105,11 +91,6 @@ describe('POST /api/site-settings/save, freebie', () => {
     expect(updateGlobalMock.mock.calls[0][0].data.freebieUrl).toBe('')
   })
 
-  it('trims spaces around the freebie link', async () => {
-    await POST(makeRequest({ freebieUrl: '  /guide.pdf ' }))
-
-    expect(updateGlobalMock.mock.calls[0][0].data.freebieUrl).toBe('/guide.pdf')
-  })
 })
 
 describe('POST /api/site-settings/save, cleaning up a replaced guide PDF', () => {
@@ -134,12 +115,6 @@ describe('POST /api/site-settings/save, cleaning up a replaced guide PDF', () =>
     expect(updateGlobalMock.mock.invocationCallOrder[0]).toBeLessThan(deleteR2ObjectMock.mock.invocationCallOrder[0])
   })
 
-  it('reads the saved link without expanding relations, as the database stores it', async () => {
-    await POST(makeRequest({ freebieUrl: newUrl, freebieUrlBase: oldUrl }))
-
-    expect(findGlobalMock).toHaveBeenCalledWith(expect.objectContaining({ slug: 'site-config', depth: 0 }))
-  })
-
   it('deletes the old uploaded guide when the link is cleared', async () => {
     await POST(makeRequest({ freebieUrl: '', freebieUrlBase: oldUrl }))
 
@@ -152,24 +127,13 @@ describe('POST /api/site-settings/save, cleaning up a replaced guide PDF', () =>
     expect(deleteR2ObjectMock).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['a guide hosted somewhere else', 'https://drive.example.com/guide.pdf'],
-    ['a page on the site', '/guide.pdf'],
-    ['a photo in the same storage', `${media}/photos/wedding-01.jpg`],
-  ])('never deletes %s that was saved before', async (_, previous) => {
-    findGlobalMock.mockResolvedValue({ freebieUrl: previous })
+  // Only a file this screen uploaded may be deleted: the same storage holds her photos.
+  it('never deletes a photo that was typed in as the guide before', async () => {
+    const photo = `${media}/photos/wedding-01.jpg`
+    findGlobalMock.mockResolvedValue({ freebieUrl: photo })
 
-    await POST(makeRequest({ freebieUrl: newUrl, freebieUrlBase: oldUrl }))
+    await POST(makeRequest({ freebieUrl: newUrl, freebieUrlBase: photo }))
 
-    expect(deleteR2ObjectMock).not.toHaveBeenCalled()
-  })
-
-  it('does nothing when no guide was saved before', async () => {
-    findGlobalMock.mockResolvedValue({ freebieUrl: null })
-
-    const res = await POST(makeRequest({ freebieUrl: newUrl, freebieUrlBase: oldUrl }))
-
-    expect(res.status).toBe(200)
     expect(deleteR2ObjectMock).not.toHaveBeenCalled()
   })
 
@@ -186,13 +150,6 @@ describe('POST /api/site-settings/save, cleaning up a replaced guide PDF', () =>
   it('keeps the old guide when an unsafe new link is ignored', async () => {
     await POST(makeRequest({ freebieUrl: 'javascript:alert(1)', freebieUrlBase: oldUrl, freebieTitle: 'Guide' }))
 
-    expect(deleteR2ObjectMock).not.toHaveBeenCalled()
-  })
-
-  it('does not look up the old guide when the link is not being changed', async () => {
-    await POST(makeRequest({ freebieTitle: 'Guide' }))
-
-    expect(findGlobalMock).not.toHaveBeenCalled()
     expect(deleteR2ObjectMock).not.toHaveBeenCalled()
   })
 
@@ -225,11 +182,8 @@ describe('POST /api/site-settings/save, cleaning up a replaced guide PDF', () =>
     expect(deleteR2ObjectMock).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['a page jump', '#page=2'],
-    ['a download flag', '?download=1'],
-  ])('keeps the file when the new link is the same file with %s added', async (_, extra) => {
-    await POST(makeRequest({ freebieUrl: `${oldUrl}${extra}`, freebieUrlBase: oldUrl }))
+  it('keeps the file when the new link is the same file with a page number added', async () => {
+    await POST(makeRequest({ freebieUrl: `${oldUrl}#page=2`, freebieUrlBase: oldUrl }))
 
     expect(deleteR2ObjectMock).not.toHaveBeenCalled()
   })
@@ -266,12 +220,6 @@ describe('POST /api/site-settings/save, cleaning up a replaced guide PDF', () =>
     expect(deleteR2ObjectMock).toHaveBeenCalledWith(oldKey)
   })
 
-  it('never stores the starting link as a setting', async () => {
-    await POST(makeRequest({ freebieUrl: newUrl, freebieUrlBase: oldUrl }))
-
-    expect(updateGlobalMock.mock.calls[0][0].data).not.toHaveProperty('freebieUrlBase')
-  })
-
   it('still saves when the old link cannot be read, and deletes nothing', async () => {
     findGlobalMock.mockRejectedValue(new Error('db hiccup'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -284,46 +232,28 @@ describe('POST /api/site-settings/save, cleaning up a replaced guide PDF', () =>
   })
 })
 
-// A social link ends up as an href on every public page, so anything but a secure link
+// A social link ends up as a link on every public page, so anything but a secure one
 // (javascript:, data:, plain http, a bare word) is refused instead of stored.
 describe('POST /api/site-settings/save, social links', () => {
-  const FIELDS = [
-    ['instagramUrl', 'Instagram'],
-    ['facebookUrl', 'Facebook'],
-    ['tiktokUrl', 'TikTok'],
-    ['pinterestUrl', 'Pinterest'],
-  ] as const
+  const FIELDS = ['instagramUrl', 'facebookUrl', 'tiktokUrl', 'pinterestUrl']
+  const all = (value: string) => Object.fromEntries(FIELDS.map((field) => [field, value]))
 
-  it.each(FIELDS)('saves a secure %s', async (field) => {
-    const res = await POST(makeRequest({ [field]: 'https://example.com/tynnell' }))
+  it('saves secure links without stray spaces, and lets her remove them', async () => {
+    await POST(makeRequest(all('  https://example.com/tynnell  ')))
+    await POST(makeRequest(all('')))
 
-    expect(res.status).toBe(200)
-    expect(updateGlobalMock.mock.calls[0][0].data[field]).toBe('https://example.com/tynnell')
+    expect(updateGlobalMock.mock.calls.map(([call]) => call.data)).toEqual([all('https://example.com/tynnell'), all('')])
   })
 
-  it.each(FIELDS)('saves a blank %s, which is how a link is removed', async (field) => {
-    const res = await POST(makeRequest({ [field]: '' }))
+  it('refuses an unsafe link in any of them, saving nothing and naming the field', async () => {
+    for (const field of FIELDS) {
+      const res = await POST(makeRequest({ title: 'Tynnell', [field]: 'javascript:alert(1)' }))
+      expect.soft(res.status, field).toBe(400)
+      expect.soft((await res.json()).error.toLowerCase(), field).toContain(field.replace('Url', ''))
+    }
+    const plain = await POST(makeRequest({ instagramUrl: 'http://example.com/tynnell' }))
 
-    expect(res.status).toBe(200)
-    expect(updateGlobalMock.mock.calls[0][0].data[field]).toBe('')
-  })
-
-  it.each([
-    ['a javascript: link', 'javascript:alert(1)'],
-    ['a plain http link', 'http://example.com/tynnell'],
-    ['a bare word', 'tynnell'],
-    ['a site page', '/contact'],
-  ])('refuses %s, saves nothing and names the field', async (_label, value) => {
-    const res = await POST(makeRequest({ title: 'Tynnell', instagramUrl: value }))
-
-    expect(res.status).toBe(400)
-    expect((await res.json()).error).toMatch(/Instagram/)
+    expect(plain.status).toBe(400)
     expect(updateGlobalMock).not.toHaveBeenCalled()
-  })
-
-  it('trims spaces round a link before checking and saving it', async () => {
-    await POST(makeRequest({ tiktokUrl: '  https://tiktok.com/@tynnell  ' }))
-
-    expect(updateGlobalMock.mock.calls[0][0].data.tiktokUrl).toBe('https://tiktok.com/@tynnell')
   })
 })

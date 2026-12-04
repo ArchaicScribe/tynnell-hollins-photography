@@ -23,7 +23,6 @@ vi.mock('next/headers', () => ({
 }))
 
 import Home from './page'
-import BlogPage from './blog/page'
 import BlogClient from './blog/BlogClient'
 import TestimonialsPage from './testimonials/page'
 import { generateMetadata as postMetadata } from './blog/[slug]/page'
@@ -53,28 +52,15 @@ afterEach(() => {
 })
 
 describe('the home page favorites', () => {
-  const photo = { id: '1', title: 'IMG client notes', imageUrl: '/a.jpg', category: 'weddings' }
+  // A photo's name is for the studio, and may be a note about the client.
+  it('captions a photo with its public caption, never its private name', async () => {
+    state.docs.photos = [{ id: 1, title: 'IMG client notes', caption: 'First dance', url: '/a.jpg' }]
+    const [teaser] = elements(await Home(), PortfolioTeaser)
 
-  it('captions a photo with its public caption, never its private name', () => {
-    render(<PortfolioTeaser photos={[{ ...photo, caption: 'First dance' }]} />)
+    render(<PortfolioTeaser {...(teaser.props as unknown as Parameters<typeof PortfolioTeaser>[0])} />)
 
     expect(screen.getByText('First dance')).toBeTruthy()
     expect(screen.queryByText('IMG client notes')).toBeNull()
-  })
-
-  it('is given the public caption by the home page', async () => {
-    state.docs.photos = [{ id: 1, caption: 'First dance', url: '/a.jpg' }]
-
-    const [teaser] = elements(await Home(), PortfolioTeaser)
-
-    expect((teaser.props?.photos as { caption?: string }[])[0].caption).toBe('First dance')
-  })
-
-  it('shows only the photos there are, each linking to its own page', () => {
-    render(<PortfolioTeaser photos={[photo]} />)
-
-    const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(links).toEqual(['/wedding-photography', '/portfolio'])
   })
 
   it('is left out entirely when nothing is featured', () => {
@@ -93,21 +79,14 @@ describe('the home page without a headshot', () => {
 })
 
 describe('the home banner', () => {
-  it('falls back to the standing picture when no slide has one', async () => {
+  it('falls back to the standing picture and tagline when a slide is only half filled in', async () => {
     state.globals['hero-slides'] = { slides: [{ image: 99, caption: '' }] }
-
-    const [hero] = elements(await Home(), Hero)
-
-    const slides = hero.props?.slides as { imageUrl: string; tagline?: string }[]
-    expect(slides.map((s) => s.imageUrl)).toEqual(['/hero-background.jpg'])
-  })
-
-  it('keeps the standing tagline when a caption is left empty', async () => {
+    const [unpictured] = elements(await Home(), Hero)
     state.globals['hero-slides'] = { slides: [{ image: { url: '/slide.jpg' }, caption: ' ' }] }
+    const [uncaptioned] = elements(await Home(), Hero)
 
-    const [hero] = elements(await Home(), Hero)
-
-    expect((hero.props?.slides as { tagline?: string }[])[0].tagline).toBeUndefined()
+    expect((unpictured.props?.slides as { imageUrl: string }[]).map((s) => s.imageUrl)).toEqual(['/hero-background.jpg'])
+    expect((uncaptioned.props?.slides as { tagline?: string }[])[0].tagline).toBeUndefined()
   })
 })
 
@@ -123,13 +102,6 @@ describe('testimonials in search results', () => {
 })
 
 describe('the journal', () => {
-  it('has a main heading', async () => {
-    const headings = elements(await BlogPage(), 'h1')
-
-    expect(headings).toHaveLength(1)
-    expect(headings[0].props?.children).toBe('Blog')
-  })
-
   it("dates a post by the studio's day, not the server's", () => {
     vi.stubEnv('TZ', 'UTC')
     // 7 pm on June 1 in Albuquerque.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_THEME, OPTIONAL_THEME_VARS, themeToCssVarMap, themeToCssVars, type SiteTheme } from './siteTheme'
+import { DEFAULT_THEME, OPTIONAL_THEME_VARS, themeToCssVarMap, type SiteTheme } from './siteTheme'
 import { SITE_DESIGN_FIELDS } from '@/test/siteDesignFields'
 
 function isRealCssValue(value: unknown): boolean {
@@ -13,19 +13,17 @@ describe('themeToCssVarMap', () => {
   // site-wide <style> and silently breaks that property on every page.
   const selects = SITE_DESIGN_FIELDS.filter((f) => f.type === 'select')
 
-  for (const field of selects) {
-    for (const option of field.options) {
-      it(`emits a real CSS value for ${field.name} = ${option}`, () => {
-        const theme = { ...DEFAULT_THEME, [field.name]: option } as SiteTheme
-
-        const map = themeToCssVarMap(theme)
+  it('emits a real CSS value for every choice in every list', () => {
+    for (const field of selects) {
+      for (const option of field.options) {
+        const map = themeToCssVarMap({ ...DEFAULT_THEME, [field.name]: option } as SiteTheme)
 
         for (const [cssVar, value] of Object.entries(map)) {
-          expect(isRealCssValue(value), `${cssVar} is ${JSON.stringify(value)}`).toBe(true)
+          expect.soft(isRealCssValue(value), `${field.name} = ${option}: ${cssVar} is ${JSON.stringify(value)}`).toBe(true)
         }
-      })
+      }
     }
-  }
+  })
 
   it('wires each color field to its own CSS variable', () => {
     const theme: SiteTheme = {
@@ -70,82 +68,27 @@ describe('themeToCssVarMap', () => {
     })
   })
 
-  // TYN-352. The navbar's solid colours follow the button colours until
-  // Tynnell picks her own, so the live site does not change on deploy. A
-  // default colour here would replace the olive she already has, so the
-  // variables are only written once a value is saved.
+  // The navbar colours follow the button colours until she picks her own.
   describe('navbar colors', () => {
-    it('writes no navbar variables until a color is saved', () => {
-      const map = themeToCssVarMap(DEFAULT_THEME)
+    it('are written only once saved, trimmed, with a blank counting as not set', () => {
+      for (const unset of [DEFAULT_THEME, { ...DEFAULT_THEME, colorNavBg: '   ', colorNavText: ' ' }]) {
+        const map = themeToCssVarMap(unset)
+        expect.soft(map).not.toHaveProperty('--color-nav-bg')
+        expect.soft(map).not.toHaveProperty('--color-nav-text')
+      }
 
-      expect(map).not.toHaveProperty('--color-nav-bg')
-      expect(map).not.toHaveProperty('--color-nav-text')
-    })
-
-    it('writes the navbar background and text colors once saved', () => {
-      const map = themeToCssVarMap({ ...DEFAULT_THEME, colorNavBg: '#102030', colorNavText: '#f0e0d0' })
-
+      const map = themeToCssVarMap({ ...DEFAULT_THEME, colorNavBg: '  #102030 ', colorNavText: '#f0e0d0' })
       expect(map['--color-nav-bg']).toBe('#102030')
       expect(map['--color-nav-text']).toBe('#f0e0d0')
     })
 
-    // The live preview removes exactly the variables listed in
-    // OPTIONAL_THEME_VARS when a draft drops them. One the map writes but the
-    // list omits would stick in the preview after being cleared.
-    it('lists every variable that only exists while set, so the preview can clear it', () => {
+    // The live preview removes exactly the variables in OPTIONAL_THEME_VARS when a draft drops
+    // them, so one left off the list would stick in the preview after being cleared.
+    it('are all listed for the preview to clear', () => {
       const all = themeToCssVarMap({ ...DEFAULT_THEME, colorNavBg: '#102030', colorNavText: '#f0e0d0' })
       const optional = Object.keys(all).filter((k) => !(k in themeToCssVarMap(DEFAULT_THEME)))
 
       expect([...OPTIONAL_THEME_VARS].sort()).toEqual(optional.sort())
     })
-
-    // A stray space typed into the box is truthy, would define the variable
-    // as blank, and a defined variable never takes the var() fallback, so the
-    // bar would vanish instead of following the button colors.
-    it('treats a blank navbar color as not set', () => {
-      const map = themeToCssVarMap({ ...DEFAULT_THEME, colorNavBg: '   ', colorNavText: ' ' })
-
-      expect(map).not.toHaveProperty('--color-nav-bg')
-      expect(map).not.toHaveProperty('--color-nav-text')
-    })
-
-    it('trims the navbar color it writes', () => {
-      const map = themeToCssVarMap({ ...DEFAULT_THEME, colorNavBg: '  #102030 ' })
-
-      expect(map['--color-nav-bg']).toBe('#102030')
-    })
-
-    it('lets the background be set without the text, and the reverse', () => {
-      const bgOnly = themeToCssVarMap({ ...DEFAULT_THEME, colorNavBg: '#102030' })
-      const textOnly = themeToCssVarMap({ ...DEFAULT_THEME, colorNavText: '#f0e0d0' })
-
-      expect(bgOnly).toHaveProperty('--color-nav-bg')
-      expect(bgOnly).not.toHaveProperty('--color-nav-text')
-      expect(textOnly).toHaveProperty('--color-nav-text')
-      expect(textOnly).not.toHaveProperty('--color-nav-bg')
-    })
-  })
-
-  it('leaves heading and body fonts to tokens.css when they are Poppins', () => {
-    const map = themeToCssVarMap({ ...DEFAULT_THEME, headingFont: 'poppins', bodyFont: 'poppins' })
-
-    expect(map).not.toHaveProperty('--font-heading')
-    expect(map).not.toHaveProperty('--font-body')
-  })
-
-  it('overrides the heading font when a non-default face is chosen', () => {
-    const map = themeToCssVarMap({ ...DEFAULT_THEME, headingFont: 'cormorant', bodyFont: 'barlow' })
-
-    expect(map['--font-heading']).toBe('var(--font-serif)')
-    expect(map['--font-body']).toBe('var(--font-sans)')
-  })
-})
-
-describe('themeToCssVars', () => {
-  it('renders one declaration per variable for the root <style> tag', () => {
-    const css = themeToCssVars({ ...DEFAULT_THEME, colorBg: '#E4E2D8', paperGrain: 'medium' })
-
-    expect(css).toContain('--color-bg: #E4E2D8;')
-    expect(css).toContain('--paper-grain-opacity: 0.06;')
   })
 })

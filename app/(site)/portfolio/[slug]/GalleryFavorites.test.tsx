@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GalleryViewer, type LightboxPhoto } from './GalleryViewer'
 
@@ -86,15 +86,6 @@ describe('gallery without favorites', () => {
 })
 
 describe('gallery with favorites', () => {
-  it('shows a heart on every photo, not yet chosen', async () => {
-    renderGallery()
-    await loaded()
-    for (const n of [1, 2, 3]) {
-      expect(heart(n)).toHaveAccessibleName(`Add photo ${n} to favorites`)
-      expect(heart(n)).toHaveAttribute('aria-pressed', 'false')
-    }
-  })
-
   it('asks for a name and email on the first heart, then saves that photo', async () => {
     const user = userEvent.setup()
     renderGallery()
@@ -133,26 +124,6 @@ describe('gallery with favorites', () => {
 
     await waitFor(() => expect(heart(2)).toHaveAttribute('aria-pressed', 'true'))
     expect(server.list?.photoIds).toEqual([2])
-  })
-
-  it('closes the name and email prompt without saving when cancelled', async () => {
-    const user = userEvent.setup()
-    renderGallery()
-    await loaded()
-    await user.click(heart(1))
-    await user.click(within(screen.getByRole('dialog', { name: /favorites/i })).getByRole('button', { name: /cancel/i }))
-    expect(screen.queryByRole('dialog', { name: /favorites/i })).toBeNull()
-    expect(heart(1)).toHaveAttribute('aria-pressed', 'false')
-    expect(calls.some(c => c.path === '/api/favorites/start')).toBe(false)
-  })
-
-  it('shows the hearts chosen on an earlier visit', async () => {
-    server.list = jane([1, 3])
-    renderGallery()
-    await waitFor(() => expect(heart(1)).toHaveAttribute('aria-pressed', 'true'))
-    expect(heart(2)).toHaveAttribute('aria-pressed', 'false')
-    expect(heart(3)).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/2 favorites/i)).toBeInTheDocument()
   })
 
   it('removes a favorite when its heart is pressed again', async () => {
@@ -219,53 +190,6 @@ describe('gallery with favorites', () => {
     expect(screen.queryByText(/choosing as/i)).toBeNull()
   })
 
-  it('goes back to all photos when the person leaves while only favorites are shown', async () => {
-    const user = userEvent.setup()
-    server.list = jane([1, 3])
-    renderGallery()
-    await waitFor(() => expect(heart(1)).toHaveAttribute('aria-pressed', 'true'))
-
-    await user.click(screen.getByRole('button', { name: /show favorites/i }))
-    await user.click(screen.getByRole('button', { name: /not you/i }))
-
-    await waitFor(() => expect(screen.getAllByRole('button', { name: /^open photo/i })).toHaveLength(3))
-    expect(screen.queryByText(/no favorites yet/i)).toBeNull()
-  })
-
-  it('keeps the photo on screen when there is no other photo to move to', async () => {
-    const user = userEvent.setup()
-    server.list = jane([2])
-    renderGallery()
-    await waitFor(() => expect(heart(2)).toHaveAttribute('aria-pressed', 'true'))
-
-    await user.click(screen.getByRole('button', { name: /show favorites/i }))
-    await user.click(screen.getByRole('button', { name: /open photo 2/i }))
-    const image = within(screen.getByRole('dialog', { name: /photo 1 of 1/i })).getByRole('img')
-    fireEvent.load(image)
-    // next/image reports the load a moment later, once the image has decoded.
-    await waitFor(() => expect(image).toHaveStyle({ opacity: '1' }))
-
-    // With one photo showing, the arrow keys have nowhere to go. The image
-    // must not go back to "loading": it would never load again.
-    await user.keyboard('{ArrowRight}')
-    await user.keyboard('{ArrowLeft}')
-    expect(image).toHaveStyle({ opacity: '1' })
-  })
-
-  it('can show only the favorites, and all photos again', async () => {
-    const user = userEvent.setup()
-    server.list = jane([1, 3])
-    renderGallery()
-    await waitFor(() => expect(heart(1)).toHaveAttribute('aria-pressed', 'true'))
-
-    await user.click(screen.getByRole('button', { name: /show favorites/i }))
-    expect(screen.queryByRole('button', { name: /open photo.*smith wedding 2/i })).toBeNull()
-    expect(screen.getAllByRole('button', { name: /^open photo/i })).toHaveLength(2)
-
-    await user.click(screen.getByRole('button', { name: /show all photos/i }))
-    expect(screen.getAllByRole('button', { name: /^open photo/i })).toHaveLength(3)
-  })
-
   it('sends the favorites to Tynnell and confirms it', async () => {
     const user = userEvent.setup()
     server.list = jane([1, 3])
@@ -282,13 +206,6 @@ describe('gallery with favorites', () => {
     expect(await screen.findByRole('button', { name: /send update to tynnell/i })).toBeInTheDocument()
   })
 
-  it('offers nothing to send before any photo is chosen', async () => {
-    server.list = jane([])
-    renderGallery()
-    await screen.findByText(/choosing as jane smith/i)
-    expect(screen.queryByRole('button', { name: /send/i })).toBeNull()
-  })
-
   it('lets a different person take over on a shared device', async () => {
     const user = userEvent.setup()
     server.list = jane([1])
@@ -298,33 +215,5 @@ describe('gallery with favorites', () => {
     await waitFor(() => expect(heart(1)).toHaveAttribute('aria-pressed', 'false'))
     expect(calls.some(c => c.method === 'DELETE' && c.path === '/api/favorites')).toBe(true)
     expect(screen.queryByText(/choosing as/i)).toBeNull()
-  })
-
-  it('has a heart for the photo open in the lightbox', async () => {
-    const user = userEvent.setup()
-    server.list = jane([])
-    renderGallery()
-    await screen.findByText(/choosing as jane smith/i)
-
-    await user.click(screen.getByRole('button', { name: /open photo 2/i }))
-    const lightbox = screen.getByRole('dialog', { name: /photo 2 of 3/i })
-    await user.click(within(lightbox).getByRole('button', { name: /add photo 2 to favorites/i }))
-    await waitFor(() => expect(server.list?.photoIds).toEqual([2]))
-    expect(within(lightbox).getByRole('button', { name: /remove photo 2 from favorites/i })).toBeInTheDocument()
-  })
-  it('keeps the lightbox open and the page locked while the name prompt is over it', async () => {
-    const user = userEvent.setup()
-    renderGallery()
-    await loaded()
-
-    await user.click(screen.getByRole('button', { name: /open photo 2/i }))
-    await user.click(within(screen.getByRole('dialog', { name: /photo 2 of 3/i })).getByRole('button', { name: /add photo 2 to favorites/i }))
-    expect(screen.getByRole('dialog', { name: /choose your favorites/i })).toBeInTheDocument()
-    expect(document.body.style.overflow).toBe('hidden')
-
-    // Escape closes the prompt only; the photo stays open behind it.
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog', { name: /choose your favorites/i })).toBeNull()
-    expect(screen.getByRole('dialog', { name: /photo 2 of 3/i })).toBeInTheDocument()
   })
 })

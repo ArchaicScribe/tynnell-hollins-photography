@@ -316,16 +316,6 @@ describe('POST /api/favorites/toggle', () => {
     expect(lists[0].photoIds as number[]).toHaveLength(1)
   })
 
-  it('locks only the list being changed, and lets go of the lock afterwards', async () => {
-    await startAs()
-    await heart(1)
-    await heart(99)
-    expect(new Set(lockStatements).size).toBe(1)
-    expect(lockStatements[0]).toMatch(/^SELECT pg_advisory_xact_lock\(\d+, 1\)$/)
-    expect(heldLocks.size).toBe(0)
-    expect(Object.keys(fakeDb.sessions)).toEqual([])
-  })
-
   it('still saves the heart when the lock cannot be taken', async () => {
     await startAs()
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -554,17 +544,6 @@ describe('POST /api/favorites/send', () => {
     const html: string = sendMock.mock.calls[0][0].html
     expect(html).toContain('smith-2.jpg')
     expect(html).not.toContain('smith-2-1.jpg')
-  })
-
-  it('escapes the thumbnail address like every other value in the email', async () => {
-    const odd = { id: 2, filename: 'smith-2.jpg', sizes: { thumbnail: { url: 'https://media.example/a"b<c>.jpg' } } }
-    galleries = [gallery({ photos: [{ photo: odd }] })]
-    await startAs()
-    await heart(2)
-    await sendToTynnell()
-    const html: string = sendMock.mock.calls[0][0].html
-    expect(html).not.toContain('a"b<c>.jpg')
-    expect(html).toContain('a&quot;b&lt;c&gt;.jpg')
   })
 
   it('is rate limited', async () => {

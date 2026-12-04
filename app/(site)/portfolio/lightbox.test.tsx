@@ -44,14 +44,7 @@ describe.each(Object.entries(viewers))('%s viewer', (_name, open) => {
     expect(screen.queryByLabelText('Loading image')).toBeNull()
   })
 
-  it('changes photo on a one-finger swipe', () => {
-    open(2)
-    swipe(1)
-
-    expect(shown().getAttribute('src')).toBe('/2-full.jpg')
-  })
-
-  it('stays on the photo while it is pinched or zoomed', () => {
+  it('changes photo on a one-finger swipe, but not while pinching or zoomed in', () => {
     open(2)
     swipe(2)
     expect(shown().getAttribute('src')).toBe('/1-full.jpg')
@@ -60,6 +53,10 @@ describe.each(Object.entries(viewers))('%s viewer', (_name, open) => {
     vi.stubGlobal('visualViewport', { scale: 2 })
     swipe(1)
     expect(shown().getAttribute('src')).toBe('/1-full.jpg')
+
+    vi.stubGlobal('visualViewport', { scale: 1 })
+    swipe(1)
+    expect(shown().getAttribute('src')).toBe('/2-full.jpg')
   })
 })
 

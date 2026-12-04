@@ -1,13 +1,25 @@
-// What an anonymous visitor can learn about a gallery that is not open to them.
+// Who gets to see a client's gallery, and what anyone else can learn about it.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { isValidElement, type ReactNode } from 'react'
+
+process.env.PAYLOAD_SECRET = 'test-secret'
 
 const find = vi.fn()
+const cookie = vi.hoisted(() => ({ jar: {} as Record<string, string> }))
 vi.mock('payload', () => ({ getPayload: async () => ({ find }) }))
 vi.mock('@payload-config', () => ({ default: {} }))
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: (name: string) => (cookie.jar[name] ? { value: cookie.jar[name] } : undefined) }) }))
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  notFound: () => {
+    throw new Error('not found')
+  },
+}))
 
 const { default: GalleryPage, generateMetadata } = await import('./page')
 const { GalleryPasswordGate } = await import('./GalleryPasswordGate')
+const { GalleryExpiredNotice } = await import('./GalleryExpiredNotice')
+const { makeGalleryToken } = await import('@/app/lib/galleryAccess')
 
 const gallery = (extra: Record<string, unknown>) => ({
   slug: 'chemo',
@@ -15,57 +27,94 @@ const gallery = (extra: Record<string, unknown>) => ({
   category: 'family',
   status: 'published',
   coverPhoto: { url: 'https://media.example/private-cover.jpg' },
-  photos: [],
+  photos: [{ photo: { id: 1, url: 'https://media.example/private-photo.jpg' } }],
   ...extra,
 })
+const locked = { isPasswordProtected: true, password: 'stored-hash' }
+const SECRETS = /Smith|private-cover|private-photo/i
 
 const props = { params: Promise.resolve({ slug: 'chemo' }), searchParams: Promise.resolve({}) }
 
-beforeEach(() => { find.mockReset() })
-
-describe('link preview details', () => {
-  // The page itself answers "not found" for a draft, but Next still sends these details with it.
-  it('says nothing about a draft gallery', async () => {
-    find.mockResolvedValue({ docs: [gallery({ status: 'draft' })] })
-
-    const meta = await generateMetadata(props)
-
-    expect(JSON.stringify(meta)).not.toMatch(/Smith|family|private-cover/i)
-    expect(meta.robots).toEqual({ index: false })
-  })
-})
-
-describe('password protection with no password set', () => {
-  it('keeps the gallery locked instead of opening it', async () => {
-    find.mockResolvedValue({ docs: [gallery({ isPasswordProtected: true, password: null })] })
-
-    const page = await GalleryPage(props)
-
-    expect(page.type).toBe(GalleryPasswordGate)
-  })
-})
-
-function backLink(node: unknown): string | null {
-  if (Array.isArray(node)) return node.reduce<string | null>((hit, child) => hit ?? backLink(child), null)
-  const props = (node as { props?: { href?: unknown; children?: unknown } } | null)?.props
-  if (!props) return null
-  return typeof props.href === 'string' && /^\/(portfolio|portraits|wedding-photography)/.test(props.href) ? props.href : backLink(props.children)
+// Everything the page would send, as text.
+const sent = (page: ReactNode) => JSON.stringify(page, (key, value) => (key === 'default' ? undefined : value))
+const open = async (extra: Record<string, unknown>) => {
+  find.mockResolvedValue({ docs: [gallery(extra)] })
+  return GalleryPage(props)
 }
+const kind = (page: ReactNode) => (isValidElement(page) ? page.type : null)
+
+beforeEach(() => {
+  find.mockReset()
+  cookie.jar = {}
+})
+
+describe('a password protected gallery', () => {
+  it('shows only the password box to someone who has not entered the password', async () => {
+    const page = await open(locked)
+
+    expect(kind(page)).toBe(GalleryPasswordGate)
+    expect(sent(page)).not.toMatch(SECRETS)
+  })
+
+  it('opens for someone who has', async () => {
+    cookie.jar.gauth_chemo = makeGalleryToken('chemo', 'stored-hash')
+
+    expect(sent(await open(locked))).toContain('private-photo')
+  })
+
+  it('stays locked for a made-up pass, or one from before the password changed', async () => {
+    for (const pass of ['yes', makeGalleryToken('chemo', 'old-hash'), makeGalleryToken('other-gallery', 'stored-hash')]) {
+      cookie.jar.gauth_chemo = pass
+      expect.soft(kind(await open(locked)), pass).toBe(GalleryPasswordGate)
+    }
+  })
+
+  it('stays locked when no password has been set yet', async () => {
+    expect(kind(await open({ isPasswordProtected: true, password: null }))).toBe(GalleryPasswordGate)
+  })
+})
+
+describe('a gallery that is closed', () => {
+  it('is not found while it is a draft', async () => {
+    await expect(open({ status: 'draft' })).rejects.toThrow('not found')
+  })
+
+  it('shows only that it has expired, even to someone who had the password', async () => {
+    cookie.jar.gauth_chemo = makeGalleryToken('chemo', 'stored-hash')
+
+    const page = await open({ ...locked, expiresAt: '2020-01-01T00:00:00.000Z' })
+
+    expect(kind(page)).toBe(GalleryExpiredNotice)
+    expect(sent(page)).not.toMatch(SECRETS)
+  })
+})
+
+// Next sends these details with every answer, "not found" and password box included.
+describe('link preview details', () => {
+  it('say nothing about a draft, private or expired gallery', async () => {
+    for (const extra of [{ status: 'draft' }, locked, { expiresAt: '2020-01-01T00:00:00.000Z' }]) {
+      find.mockResolvedValue({ docs: [gallery(extra)] })
+      const meta = await generateMetadata(props)
+
+      expect.soft(JSON.stringify(meta), JSON.stringify(extra)).not.toMatch(SECRETS)
+      expect.soft(meta.robots, JSON.stringify(extra)).toEqual({ index: false })
+    }
+  })
+})
 
 describe('the back link', () => {
-  const from = async (value: unknown) => {
-    find.mockResolvedValue({ docs: [gallery({})] })
-    return backLink(await GalleryPage({ ...props, searchParams: Promise.resolve({ from: value as string }) }))
+  function backLink(node: unknown): string | null {
+    if (Array.isArray(node)) return node.reduce<string | null>((hit, child) => hit ?? backLink(child), null)
+    const found = (node as { props?: { href?: unknown; children?: unknown } } | null)?.props
+    if (!found) return null
+    return typeof found.href === 'string' && found.href.startsWith('/') ? found.href : backLink(found.children)
   }
 
-  it('returns to the page for a known category', async () => {
-    expect(await from('weddings')).toBe('/wedding-photography')
-    expect(await from('families')).toBe('/portraits')
-    expect(await from('brands')).toBe('/portfolio')
-  })
-
-  it('ignores anything else in the address', async () => {
-    expect(await from(['a', 'b'])).toBe('/portfolio')
-    expect(await from('call-this-number')).toBe('/portfolio')
+  it('ignores anything made up in the address', async () => {
+    find.mockResolvedValue({ docs: [gallery({})] })
+    for (const from of [['a', 'b'], 'call-this-number']) {
+      const page = await GalleryPage({ ...props, searchParams: Promise.resolve({ from: from as string }) })
+      expect.soft(backLink(page), String(from)).toBe('/portfolio')
+    }
   })
 })

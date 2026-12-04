@@ -52,41 +52,38 @@ describe('the hidden field', () => {
     expect(field.closest('[aria-hidden="true"]')).toBeTruthy()
   })
 
-  it('is sent with the message, empty for a person', async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    await open()
-
-    send()
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
-    expect(sent().website).toBe('')
-  })
 })
 
-describe('with no Turnstile site key', () => {
-  it('shows no widget and sends without a token requirement', async () => {
+describe('sending a message', () => {
+  const thankYou = () => screen.queryByText('Message received')
+
+  it('sends everything the visitor filled in and thanks them', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
     await open()
+    fireEvent.change(screen.getByLabelText(/^Phone/), { target: { value: '555-123-4567' } })
+    fireEvent.change(screen.getByLabelText(/^Event Date/), { target: { value: '2027-06-14' } })
 
-    expect(screen.queryByTestId('turnstile')).toBeNull()
     send()
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(thankYou()).not.toBeNull())
+    expect(screen.queryByTestId('turnstile')).toBeNull()
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/coming-soon-inquiry')
+    expect(sent()).toMatchObject({ name: 'Sam', email: 'sam@example.com', phone: '555-123-4567', eventDate: '2027-06-14', message: 'Hello', website: '' })
+  })
+
+  it('does not thank them when it was refused, and keeps what they wrote', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'Failed to send message. Please try again.' }) })
+    await open()
+
+    send()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to send message')
+    expect(thankYou()).toBeNull()
+    expect(screen.getByLabelText('Message')).toHaveValue('Hello')
   })
 })
 
 describe('with a Turnstile site key', () => {
-  it('shows the widget and sends its token', async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    await open({ siteKey: 'site-key' })
-
-    expect(screen.getByTestId('turnstile')).toBeTruthy()
-    send()
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
-    expect(sent().turnstileToken).toBe('token-1')
-  })
-
   it('does not send before the verification is done', async () => {
     vi.resetModules()
     vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site-key')

@@ -66,6 +66,30 @@ describe('leaving a post with a change still waiting to save', () => {
   })
 })
 
+describe('publishing a post', () => {
+  const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publish Post' }))
+
+  it('sends the words still waiting to save, as published', async () => {
+    render(<BlogEditorShell selectedPost={post(7)} />)
+    fireEvent.click(screen.getByText('type'))
+
+    publish()
+
+    await screen.findByRole('button', { name: 'Update Published Post' })
+    expect(sent()).toEqual([expect.objectContaining({ id: 7, publish: true, patch: expect.objectContaining({ title: 'typed in 7' }) })])
+  })
+
+  it('does not call it saved or published when the save fails', async () => {
+    api.mockImplementation(async () => reply({}, 500))
+    render(<BlogEditorShell selectedPost={post(7)} />)
+
+    publish()
+
+    expect(await screen.findByText('Failed to save')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Publish Post' })).toBeTruthy()
+  })
+})
+
 describe('post settings', () => {
   const changeSlug = (value: string) => {
     fireEvent.click(screen.getByRole('button', { name: 'Post Settings' }))

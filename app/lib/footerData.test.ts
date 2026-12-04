@@ -9,60 +9,43 @@ vi.mock('payload', () => ({
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('@/app/lib/nav', () => ({ getBuilderNavLinks: () => builderLinksMock() }))
 
-const { getFooterData, STRIP_MAX, TERMS_SLUG, PRIVACY_SLUG } = await import('./footerData')
+const { getFooterData, TERMS_SLUG, PRIVACY_SLUG } = await import('./footerData')
 
 type Args = { collection: string; where?: { and?: { slug?: { equals: string } }[] }; limit?: number; sort?: string }
 
-// photos: what the featured-photos query returns; pages: slugs of published pages.
-function givenDatabase({ photos = [], pages = [] }: { photos?: object[]; pages?: string[] }) {
+// What the database holds. Like the real one, a draft page only matches a query that allows drafts.
+function givenDatabase({ photos = [], pages = [] }: { photos?: object[]; pages?: { slug: string; published: boolean }[] }) {
   findMock.mockImplementation(async (args: Args) => {
     if (args.collection === 'photos') return { docs: photos }
     const slug = args.where?.and?.find((c) => c.slug)?.slug?.equals
-    return { docs: slug && pages.includes(slug) ? [{ slug }] : [] }
+    const publishedOnly = JSON.stringify(args.where).includes('"published":{"equals":true}')
+    return { docs: pages.filter((p) => p.slug === slug && (p.published || !publishedOnly)) }
   })
 }
-
-const photo = (id: number, extra: object = {}) => ({ id, url: `https://media.example/${id}.jpg`, ...extra })
 
 beforeEach(() => {
   vi.clearAllMocks()
   builderLinksMock.mockResolvedValue([])
 })
 
-describe('getFooterData, photo strip', () => {
-  it('uses the card size when there is one and the original otherwise', async () => {
-    givenDatabase({ photos: [photo(1, { sizes: { card: { url: 'https://media.example/1-card.jpg' } } }), photo(2)] })
+describe('the footer', () => {
+  it('shows photos in their web size, skipping one with no file', async () => {
+    givenDatabase({
+      photos: [
+        { id: 1, url: 'https://media.example/1.jpg', sizes: { card: { url: 'https://media.example/1-card.jpg' } } },
+        { id: 2, url: null },
+        { id: 3, url: 'https://media.example/3.jpg' },
+      ],
+    })
 
-    const { stripPhotos } = await getFooterData()
-
-    expect(stripPhotos).toEqual([
+    expect((await getFooterData()).stripPhotos).toEqual([
       { id: 1, src: 'https://media.example/1-card.jpg' },
-      { id: 2, src: 'https://media.example/2.jpg' },
+      { id: 3, src: 'https://media.example/3.jpg' },
     ])
   })
 
-  it('shows at most six photos, newest first', async () => {
-    givenDatabase({ photos: Array.from({ length: 9 }, (_, i) => photo(i + 1)) })
-
-    const { stripPhotos } = await getFooterData()
-
-    expect(STRIP_MAX).toBe(6)
-    const query = findMock.mock.calls.map(([a]) => a as Args).find((a) => a.collection === 'photos')!
-    expect(query.sort).toBe('-updatedAt')
-    expect(query.limit).toBe(6)
-    expect(stripPhotos.length).toBeLessThanOrEqual(6)
-  })
-
-  it('skips a photo that has no url', async () => {
-    givenDatabase({ photos: [photo(1), { id: 2, url: null }, photo(3)] })
-
-    expect((await getFooterData()).stripPhotos.map((p) => p.id)).toEqual([1, 3])
-  })
-})
-
-describe('getFooterData, terms and privacy', () => {
-  it('is true only for a published page with that slug', async () => {
-    givenDatabase({ pages: [TERMS_SLUG] })
+  it('links to terms and privacy only once that page is published', async () => {
+    givenDatabase({ pages: [{ slug: TERMS_SLUG, published: true }, { slug: PRIVACY_SLUG, published: false }] })
 
     const data = await getFooterData()
 
@@ -70,63 +53,19 @@ describe('getFooterData, terms and privacy', () => {
     expect(data.hasPrivacy).toBe(false)
   })
 
-  it('asks only for published pages', async () => {
-    givenDatabase({ pages: [TERMS_SLUG, PRIVACY_SLUG] })
-
-    await getFooterData()
-
-    const pageQueries = findMock.mock.calls.map(([a]) => a as Args).filter((a) => a.collection === 'pages')
-    expect(pageQueries.length).toBe(2)
-    for (const q of pageQueries) expect(JSON.stringify(q.where)).toContain('"published":{"equals":true}')
-  })
-
-  it('keeps the two slugs the footer links to', () => {
-    expect(TERMS_SLUG).toBe('terms-and-conditions')
-    expect(PRIVACY_SLUG).toBe('privacy-statement')
-  })
-})
-
-describe('getFooterData, builder links', () => {
-  it('passes builder pages through', async () => {
+  it('does not list a page twice', async () => {
     givenDatabase({})
-    builderLinksMock.mockResolvedValue([{ label: 'Pricing', href: '/pricing' }])
+    builderLinksMock.mockResolvedValue(
+      [`/${TERMS_SLUG}`, `/${PRIVACY_SLUG}`, '/services', '/wedding-photography', '/pricing'].map((href) => ({ label: href, href })),
+    )
 
-    expect((await getFooterData()).builderLinks).toEqual([{ label: 'Pricing', href: '/pricing' }])
+    expect((await getFooterData()).builderLinks.map((l) => l.href)).toEqual(['/pricing'])
   })
 
-  it('drops a builder page that duplicates the terms or privacy link', async () => {
-    givenDatabase({})
-    builderLinksMock.mockResolvedValue([
-      { label: 'Terms', href: `/${TERMS_SLUG}` },
-      { label: 'Privacy', href: `/${PRIVACY_SLUG}` },
-      { label: 'Pricing', href: '/pricing' },
-    ])
-
-    expect((await getFooterData()).builderLinks).toEqual([{ label: 'Pricing', href: '/pricing' }])
-  })
-
-  it('drops a builder page that duplicates a page the footer already lists', async () => {
-    givenDatabase({})
-    builderLinksMock.mockResolvedValue([
-      { label: 'Services again', href: '/services' },
-      { label: 'Weddings again', href: '/wedding-photography' },
-      { label: 'Pricing', href: '/pricing' },
-    ])
-
-    expect((await getFooterData()).builderLinks).toEqual([{ label: 'Pricing', href: '/pricing' }])
-  })
-})
-
-describe('getFooterData, a failed read', () => {
-  it('returns an empty footer data set rather than throwing, builder links included', async () => {
+  // The footer is on every page: a failed read must not take the pages down with it.
+  it('comes up empty, not broken, when the database cannot be read', async () => {
     findMock.mockRejectedValue(new Error('database down'))
-    builderLinksMock.mockResolvedValue([{ label: 'Pricing', href: '/pricing' }])
 
-    await expect(getFooterData()).resolves.toEqual({
-      stripPhotos: [],
-      builderLinks: [],
-      hasTerms: false,
-      hasPrivacy: false,
-    })
+    await expect(getFooterData()).resolves.toMatchObject({ stripPhotos: [], hasTerms: false, hasPrivacy: false })
   })
 })

@@ -22,16 +22,11 @@ function parse(file: string) {
 const files = readdirSync(path.join(root, 'patches')).filter((f) => f.endsWith('.patch'))
 
 describe('patches/', () => {
-  it('has at least one patch to check', () => {
+  it('names every patch for the exact version package.json pins', () => {
     expect(files.length).toBeGreaterThan(0)
-  })
-
-  it.each(files)('%s is named for a package and version', (file) => {
-    expect(parse(file), file).not.toBeNull()
-  })
-
-  it.each(files)('%s matches the version package.json pins', (file) => {
-    const { name, version } = parse(file)!
-    expect(declared[name], `${name} is not a direct dependency`).toBe(version)
+    for (const file of files) {
+      const patch = parse(file)
+      expect.soft(patch && declared[patch.name], file).toBe(patch?.version)
+    }
   })
 })

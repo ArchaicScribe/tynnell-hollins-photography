@@ -47,19 +47,14 @@ describe.each([
     expect(onChange).toHaveBeenCalledOnce()
   })
 
-  it('changes nothing when the picker was closed before the upload finished', async () => {
+  it('changes nothing when closed, or gone from the screen, before the upload finished', async () => {
     const onChange = vi.fn()
     render(field(onChange))
     await press(opener)
     await upload()
     await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }) })
     await finish()
-
-    expect(onChange).not.toHaveBeenCalled()
-  })
-
-  it('changes nothing when it has left the screen before the upload finished', async () => {
-    const onChange = vi.fn()
+    cleanup()
     const view = render(field(onChange))
     await press(opener)
     await upload()

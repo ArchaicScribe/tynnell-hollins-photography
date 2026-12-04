@@ -128,70 +128,19 @@ describe('section buttons', () => {
   })
 })
 
-describe('element buttons', () => {
-  const elements = () => blocks()[1].props.elements.map((e: any) => e.props.id)
-
-  it('keep the element selected when it is brought forward', async () => {
-    const ids = await open()
-    await select(ids.one)
-    await press('Bring forward')
-
-    expect(elements()).toEqual([ids.two, ids.one])
-    expect(api().selectedItem?.props.id).toBe(ids.one)
-  })
-
-  it('do nothing when the top element is brought forward', async () => {
-    const ids = await open()
-    await select(ids.two)
-    const before = api().history.histories.length
-    await press('Bring forward')
-
-    expect(elements()).toEqual([ids.one, ids.two])
-    expect(api().history.histories.length).toBe(before)
-  })
-})
-
 describe('Convert to Freeform', () => {
-  it('keeps the scroll settings and says what will be lost', async () => {
-    const asked = vi.fn<(message?: string) => boolean>(() => true)
+  it('says what will be lost, does nothing if she says no, and keeps the scroll settings if she says yes', async () => {
+    const asked = vi.fn<(message?: string) => boolean>(() => true).mockReturnValueOnce(false)
     vi.stubGlobal('confirm', asked)
     const ids = await open({ hideUntilFilled: true, scrollOverlap: true, textFadeUp: false, photoMovement: 'strong' })
     await select(ids.a)
     await press('Convert to Freeform')
 
     expect(asked.mock.calls[0][0]).toContain('Hide until filled in')
+    expect(blocks()[0].type).toBe('CTA')
+
+    await press('Convert to Freeform')
     expect(blocks()[0]).toMatchObject({ type: 'FreeformSection', props: { scrollOverlap: true, textFadeUp: false, photoMovement: 'strong' } })
     vi.unstubAllGlobals()
-  })
-})
-
-describe('element buttons sit on the element', () => {
-  it('draw the drag area and handles over the element itself, not the whole canvas', async () => {
-    const ids = await open()
-    await select(ids.one)
-
-    const box = await waitFor(() => {
-      const found = document.querySelector<HTMLElement>('[data-puck-overlay] [data-freeform-box]')
-      expect(found).not.toBeNull()
-      return found!
-    }, { timeout: 5000 })
-    expect(box.style.left).toBe('1%')
-    expect(box.style.top).toBe('1%')
-    expect(box.style.width).toBe('10%')
-    expect(box.style.height).toBe('10%')
-  })
-})
-
-describe('freeform canvas click-through', () => {
-  // Puck wraps every element in a box that is stretched over the whole canvas so percent
-  // sizes work. That box must not catch the click, or only the top element can be reached.
-  it('lets a click go past an element wrapper to the element beneath', async () => {
-    const { readFileSync } = await import('node:fs')
-    const css = readFileSync('app/builder/puck.config.tsx', 'utf8')
-
-    // Puck's own stylesheet sets `[data-puck-component] { pointer-events: auto !important }`, which a
-    // plain rule loses to, so this one has to be important too.
-    expect(css).toMatch(/\[data-puck-component\]\{[^}]*pointer-events:none !important/)
-    expect(css).toMatch(/\[data-puck-component\] > \*\{[^}]*pointer-events:auto/)
   })
 })

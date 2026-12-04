@@ -11,6 +11,27 @@
 
 ---
 
+## Testing standard
+
+Agreed with Alex on 2026-12-04. **A test exists to answer one question: "what would go wrong for someone if this stopped working?"** No clear answer, no test.
+
+**What gets tested**
+1. **Scenarios**, things people actually do: a visitor sends an inquiry and it reaches Tynnell; a client pays a deposit and is charged the right amount; a client opens a private album with the right password and nobody else gets in; Tynnell saves a draft and visitors do not see it.
+2. **Cases**, variations that really happen and behave differently: she pastes a YouTube Shorts link; a date falls inside her time off or past the booking window; a section has no photos or words yet. Two inputs that go through the same logic are one case, not two.
+3. **Assumptions** the code relies on that could stop being true: the password length rule only runs when a password is set (it once ran at sign-in and refused older passwords); "today" is the same day on the server as in New Mexico; replacing a photo keeps its address.
+
+**What does not get a test:** colours, sizes, spacing, animation timing and layout (look in the browser, see `docs/visual-checks.md`); searching a file's text for a line of code or a style; something the language, the typecheck or a library already guarantees; a second test of a rule covered elsewhere; a test added only because code changed.
+
+**How a good test is written:** the name says the scenario in plain words; it checks the outcome (sent, charged, shown, refused), not how it was done; it has been seen to fail when the behaviour is broken; outside services are faked, the logic being tested is not.
+
+**Where effort goes, most to least:** money; sign-in, privacy and client galleries; inquiries reaching Tynnell; her content saving and publishing correctly; everything else only where a failure would be hard to notice by looking.
+
+**Before adding or keeping a test:** what goes wrong and for whom, is it already covered, and would this actually catch it? A "no" or a vague answer means it does not go in.
+
+This standard overrides any skill or habit that says every change or every function needs a test.
+
+---
+
 ## Stack
 
 | Layer | Technology |

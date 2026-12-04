@@ -8,8 +8,6 @@ import BlogClient from './BlogClient'
 
 afterEach(cleanup)
 
-const post = { id: 1, title: 'First story', slug: 'first-story', publishedAt: null, category: 'weddings', excerpt: null, coverImage: null }
-
 describe('the journal list', () => {
   it('says stories are coming when there are none yet, with no filters to press', () => {
     render(<BlogClient posts={[]} categories={[]} />)
@@ -18,9 +16,4 @@ describe('the journal list', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
-  it('offers only buttons that do something', () => {
-    render(<BlogClient posts={[post]} categories={['weddings']} />)
-
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'Weddings'])
-  })
 })

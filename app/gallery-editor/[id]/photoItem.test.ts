@@ -14,21 +14,13 @@ const doc = {
 }
 
 describe('photoItemFromDoc', () => {
-  it('keeps both the stored and the original file name', () => {
+  it('keeps the small copies to show, and both file names', () => {
     const item = photoItemFromDoc(doc)
 
     expect(item.filename).toBe('RAW - 6 of 19-1.jpg')
     expect(item.originalFilename).toBe('RAW - 6 of 19.jpg')
-  })
-
-  it('maps the usual fields', () => {
-    expect(photoItemFromDoc(doc)).toMatchObject({
-      id: 7,
-      url: 'https://media.example/card.jpg',
-      thumbUrl: 'https://media.example/thumb.jpg',
-      alt: 'A photo',
-      category: 'weddings',
-    })
+    expect(item.url).toBe('https://media.example/card.jpg')
+    expect(item.thumbUrl).toBe('https://media.example/thumb.jpg')
   })
 
   it('copes with a photo uploaded before the original name was kept', () => {

@@ -10,36 +10,27 @@ const setup = (result: unknown = { data: { id: 'x' }, error: null }) => {
   return { send, error, run: (message: Record<string, unknown>) => sendPayloadEmail({ emails: { send } }, message, { error }) }
 }
 
-describe('sendPayloadEmail', () => {
-  it('sends from the site address on the verified domain', async () => {
+describe('password reset mail', () => {
+  it('is sent from the verified address to whoever it is for', async () => {
     const { send, run } = setup()
 
-    await run({ to: 'a@example.com', subject: 'Reset', html: '<p>x</p>' })
+    await run({ to: [{ address: 'a@example.com' }, 'b@example.com'], subject: 'Reset', html: '<p>x</p>' })
 
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ from: `Tynnell Hollins Photography <${CONTACT_EMAIL}>`, to: 'a@example.com', subject: 'Reset' }))
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      from: `Tynnell Hollins Photography <${CONTACT_EMAIL}>`,
+      to: ['a@example.com', 'b@example.com'],
+      subject: 'Reset',
+    }))
   })
 
-  it('logs a send the mail service refused', async () => {
-    const { error, run } = setup({ data: null, error: { message: 'domain not verified' } })
+  it('is logged when it is refused or throws, without failing the caller', async () => {
+    const refused = setup({ data: null, error: { message: 'domain not verified' } })
+    await refused.run({ to: 'a@example.com' })
+    expect(refused.error).toHaveBeenCalledWith(expect.objectContaining({ err: { message: 'domain not verified' } }))
 
-    await run({ to: 'a@example.com', subject: 'Reset' })
-
-    expect(error).toHaveBeenCalledWith(expect.objectContaining({ err: { message: 'domain not verified' } }))
-  })
-
-  it('logs a send that threw, without failing the caller', async () => {
     const error = vi.fn()
     const send = vi.fn().mockRejectedValue(new Error('network'))
-
     await expect(sendPayloadEmail({ emails: { send } }, { to: 'a@example.com' }, { error })).resolves.toBeUndefined()
     expect(error).toHaveBeenCalled()
-  })
-
-  it('accepts address objects', async () => {
-    const { send, run } = setup()
-
-    await run({ to: [{ address: 'a@example.com' }, 'b@example.com'], from: { name: 'Studio', address: 'x@example.com' } })
-
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: ['a@example.com', 'b@example.com'], from: 'Studio <x@example.com>' }))
   })
 })

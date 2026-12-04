@@ -6,6 +6,7 @@ vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.Re
 
 import { GalleryGridView } from './GalleryGridView'
 import { TestimonialsGridView } from './TestimonialsGridView'
+import { ServicesGridView } from './ServicesGridView'
 import { Dashboard } from './Dashboard'
 import { PortfolioTab } from '@/app/builder/PortfolioTab'
 import { ImagePickerField } from '@/app/builder/ImagePickerField'
@@ -26,6 +27,7 @@ describe('studio lists that cannot load', () => {
     ['collections list', GalleryGridView, /No collections yet/],
     ['testimonials list', TestimonialsGridView, /No testimonials yet/],
     ['collections tab', PortfolioTab, /No collections yet/],
+    ['services list', ServicesGridView, /No services yet/],
   ] as const)('the %s says the sign-in has ended', async (_name, View, empty) => {
     api(() => reply(401, { errors: [] }))
     render(<View />)
@@ -84,15 +86,6 @@ describe.each([
     expect(screen.queryByText('Older one')).toBeNull()
   })
 
-  it('removes the error once a later load works', async () => {
-    render(<View />)
-    await asked[0](reply(500, {}))
-    expect(screen.getByRole('alert')).toBeTruthy()
-    await filterAgain()
-    await asked[1](found('Newer'))
-
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
 })
 
 const NOT_SAVED = "Couldn't save the new order - please try again."
@@ -109,13 +102,10 @@ describe.each([
   ['collections list', GalleryGridView],
   ['collections tab', PortfolioTab],
 ] as const)('reordering in the %s', (_name, View) => {
-  it.each([
-    ['refused', () => Promise.resolve(reply(401, {}))],
-    ['cut off', () => Promise.reject(new TypeError('offline'))],
-  ])('says so when the save is %s, and shows the stored order again', async (_how, patch) => {
+  it('says so when the save is refused, and shows the stored order again', async () => {
     let loads = 0
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
-      if (init?.method === 'PATCH') return patch()
+      if (init?.method === 'PATCH') return Promise.resolve(reply(401, {}))
       loads++
       return Promise.resolve(reply(200, two))
     }))

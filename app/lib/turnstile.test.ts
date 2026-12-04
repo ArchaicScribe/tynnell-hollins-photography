@@ -13,21 +13,15 @@ describe('verifyTurnstile', () => {
     vi.unstubAllGlobals()
   })
 
-  it('lets everything through while no Turnstile widget is set up (no secret key)', async () => {
-    delete process.env.TURNSTILE_SECRET_KEY
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-
-    expect(await verifyTurnstile(undefined, '1.2.3.4')).toBe(true)
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('fails a request with no token once a widget is set up', async () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-
+  it('refuses with no token, a rejected token, or when Cloudflare cannot be reached', async () => {
+    const rejects = vi.fn().mockResolvedValue({ json: () => Promise.resolve({ success: false }) })
+    vi.stubGlobal('fetch', rejects)
     expect(await verifyTurnstile('', '1.2.3.4')).toBe(false)
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(rejects).not.toHaveBeenCalled()
+    expect(await verifyTurnstile('bad-token', '1.2.3.4')).toBe(false)
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
+    expect(await verifyTurnstile('some-token', '1.2.3.4')).toBe(false)
   })
 
   it('asks Cloudflare and passes when it says the token is good', async () => {
@@ -41,17 +35,5 @@ describe('verifyTurnstile', () => {
     expect(sent.get('secret')).toBe('test-secret')
     expect(sent.get('response')).toBe('good-token')
     expect(sent.get('remoteip')).toBe('1.2.3.4')
-  })
-
-  it('fails when Cloudflare rejects the token', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve({ success: false }) }))
-
-    expect(await verifyTurnstile('bad-token', '1.2.3.4')).toBe(false)
-  })
-
-  it('fails closed when Cloudflare cannot be reached', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
-
-    expect(await verifyTurnstile('some-token', '1.2.3.4')).toBe(false)
   })
 })

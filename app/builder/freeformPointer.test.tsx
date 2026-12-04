@@ -20,68 +20,33 @@ function setup() {
 
 const touch = (clientX: number, clientY: number, pointerId = 7) => ({ clientX, clientY, pointerId, pointerType: 'touch', button: 0, isPrimary: true })
 
-describe('placing a photo on the freeform canvas', () => {
-  it('moves with a finger', () => {
-    const { onChange, tile } = setup()
+describe('placing a photo on the freeform canvas with a finger', () => {
+  it('moves and resizes it', () => {
+    const { onChange, tile, handle } = setup()
     fireEvent.pointerDown(tile, touch(100, 100))
     fireEvent.pointerMove(document, touch(200, 150))
-    fireEvent.pointerUp(document, touch(200, 150))
-
     // 100px of 1000 is 10%, 50px of 500 is 10%.
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ x: 20, y: 20 })])
-  })
+    fireEvent.pointerUp(document, touch(200, 150))
 
-  it('resizes with a finger', () => {
-    const { onChange, handle } = setup()
     fireEvent.pointerDown(handle, touch(300, 150))
     fireEvent.pointerMove(document, touch(400, 200))
-
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ width: 30, height: 30 })])
   })
 
-  it('stops following the finger once it is lifted', () => {
+  it('lets go when the touch ends or is taken over, and ignores another finger', () => {
     const { onChange, tile } = setup()
-    fireEvent.pointerDown(tile, touch(100, 100))
-    fireEvent.pointerUp(document, touch(100, 100))
-    onChange.mockClear()
-    fireEvent.pointerMove(document, touch(500, 500))
+    for (const end of [fireEvent.pointerUp, fireEvent.pointerCancel]) {
+      fireEvent.pointerDown(tile, touch(100, 100, 7))
+      end(document, touch(100, 100, 7))
+      onChange.mockClear()
+      fireEvent.pointerMove(document, touch(500, 500, 7))
+      expect(onChange).not.toHaveBeenCalled()
+    }
 
-    expect(onChange).not.toHaveBeenCalled()
-  })
-
-  it('stops when the browser takes the touch over, for instance to scroll', () => {
-    const { onChange, tile } = setup()
-    fireEvent.pointerDown(tile, touch(100, 100))
-    fireEvent.pointerCancel(document, touch(100, 100))
-    onChange.mockClear()
-    fireEvent.pointerMove(document, touch(500, 500))
-
-    expect(onChange).not.toHaveBeenCalled()
-  })
-
-  it('ignores a second finger', () => {
-    const { onChange, tile } = setup()
     fireEvent.pointerDown(tile, touch(100, 100, 7))
     onChange.mockClear()
     fireEvent.pointerMove(document, touch(900, 400, 8))
-
     expect(onChange).not.toHaveBeenCalled()
-  })
-
-  it('does not start a drag from the remove button', () => {
-    const { onChange } = setup()
-    const remove = document.querySelector<HTMLElement>('[aria-label="Remove photo"]')!
-    fireEvent.pointerDown(remove, touch(0, 0))
-    fireEvent.pointerMove(document, touch(300, 300))
-
-    expect(onChange).not.toHaveBeenCalled()
-  })
-
-  it('still works with a mouse', () => {
-    const { onChange, tile } = setup()
-    fireEvent.pointerDown(tile, { clientX: 100, clientY: 100, pointerId: 1, pointerType: 'mouse', button: 0 })
-    fireEvent.pointerMove(document, { clientX: 200, clientY: 100, pointerId: 1, pointerType: 'mouse' })
-
-    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ x: 20, y: 10 })])
   })
 })
