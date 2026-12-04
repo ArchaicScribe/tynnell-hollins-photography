@@ -42,6 +42,8 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 ## Page builder blocks
 
 - Canvas: a selected element's drag area and handles sit on that element, and an element underneath another can still be clicked.
+- Canvas: the editor wears the site's colours and fonts (from Design), as visitors see them.
+- Ready-made Rising Roots pages: sections in the reference order, short heroes until there is a photo, still heroes with side-by-side photos drifting.
 
 - On a phone, photo galleries and image grids drop to two columns.
 - Free-form section: "Text fades up" off leaves the words still, a moving background photo moves, and "Scroll overlap" lets the next section slide over it.
