@@ -84,6 +84,17 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
 
   useEffect(() => () => flushWaiting(), [flushWaiting])
 
+  // Closing the tab stops the page before a waiting change can be saved.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (status === 'saved' && !waiting.current) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [status])
+
   const save = useCallback(async (edits: BlogPostEdits, publish = false) => {
     if (!post) return
     setStatus('saving')

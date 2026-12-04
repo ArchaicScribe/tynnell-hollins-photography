@@ -51,6 +51,10 @@ const logDelete: CollectionAfterDeleteHook = ({ req, id, collection }) => {
 }
 
 const logSignIn: CollectionAfterLoginHook = ({ req, user }) => {
+  // Payload signs the person in as the last step of a password reset.
+  if (req.pathname?.endsWith('/reset-password')) {
+    logSecurity('password-reset-completed', { account: user.id, ip: clientIp(req.headers) })
+  }
   logSecurity('signed-in', { userId: user.id, ip: clientIp(req.headers) })
 }
 

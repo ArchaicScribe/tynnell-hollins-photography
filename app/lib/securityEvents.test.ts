@@ -43,8 +43,12 @@ describe('rate limits', () => {
   })
 
   // The counter lives in an outside service that can be down or deleted.
-  it('let inquiries through, but not password guessing, when the counter cannot be reached', async () => {
-    limit.mockRejectedValue(new Error('redis down'))
+  // After five seconds without a reply the counter library answers "allowed" on its own.
+  it.each([
+    ['cannot be reached', () => limit.mockRejectedValue(new Error('redis down'))],
+    ['does not answer in time', () => limit.mockResolvedValue({ success: true, reason: 'timeout' })],
+  ])('let inquiries through, but not password guessing, when the counter %s', async (_case, breakCounter) => {
+    breakCounter()
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
     expect(await safeLimit(contactRatelimit, '203.0.113.9')).toEqual({ success: true })

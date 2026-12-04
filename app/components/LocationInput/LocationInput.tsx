@@ -10,11 +10,12 @@ type Props = {
   onBlur?: () => void
   className?: string
   placeholder?: string
+  maxLength?: number
 }
 
 let initialized = false
 
-export default function LocationInput({ id, value, onChange, onBlur, className, placeholder }: Props) {
+export default function LocationInput({ id, value, onChange, onBlur, className, placeholder, maxLength }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function LocationInput({ id, value, onChange, onBlur, className, 
       onBlur={onBlur}
       className={className}
       placeholder={placeholder}
+      maxLength={maxLength}
       autoComplete="off"
     />
   )

@@ -158,10 +158,12 @@ describe("a visitor's inquiry", () => {
   it('tells the visitor she is away, in her own words and safely', async () => {
     herSettings({ blockedRanges: [{ startDate: payloadDate(-2), endDate: payloadDate(2), applyReturnBuffer: false, customerMessage: 'Back soon <3 <a href="https://x.example">here</a>' }] })
 
-    await POST(makeRequest(validBody()))
+    const res = await POST(makeRequest(validBody()))
 
     expect(confirmation().html).toContain('Back soon &lt;3')
     expect(confirmation().html).not.toContain('<a href="https://x.example"')
+    // For the thank-you screen, which shows it as plain text.
+    expect((await res.json()).awayMessage).toBe('Back soon <3 <a href="https://x.example">here</a>')
   })
 
   it('is confirmed with the business name and contact email saved in Site Settings', async () => {

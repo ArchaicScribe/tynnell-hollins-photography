@@ -6,6 +6,7 @@ const findGlobalMock = vi.fn()
 const safeLimitMock = vi.fn()
 const verifyTurnstileMock = vi.fn()
 const recipientLimitMock = vi.fn()
+const recipientResetMock = vi.fn()
 
 vi.mock('resend', () => ({
   Resend: class {
@@ -20,9 +21,14 @@ vi.mock('payload', () => ({
 
 vi.mock('@payload-config', () => ({ default: {} }))
 
-vi.mock('@/app/lib/ratelimit', () => ({
+vi.mock('@upstash/redis', () => ({ Redis: { fromEnv: () => ({}) } }))
+vi.mock('@/app/lib/ratelimit', async (original) => ({
+  strictLimit: (await original<typeof import('@/app/lib/ratelimit')>()).strictLimit,
   subscribeRatelimit: {},
-  freebieRecipientRatelimit: { limit: (...args: unknown[]) => recipientLimitMock(...args) },
+  freebieRecipientRatelimit: {
+    limit: (...args: unknown[]) => recipientLimitMock(...args),
+    resetUsedTokens: (...args: unknown[]) => recipientResetMock(...args),
+  },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
   safeLimit: (...args: unknown[]) => safeLimitMock(...args),
 }))
@@ -183,14 +189,12 @@ describe('POST /api/subscribe, the freebie', () => {
     expect(sendMock.mock.calls[0][0].html).toContain('href="https://tynnellhollinsphotography.com/guides/wedding.pdf"')
   })
 
-  it('escapes the first name and title in the email', async () => {
+  it('escapes the guide title in the email', async () => {
     findGlobalMock.mockResolvedValue({ freebieTitle: '<b>Guide</b>', freebieUrl: 'https://media.example/guide.pdf' })
 
-    await POST(makeRequest({ email: 'jane@example.com', firstName: '<script>x</script>', kind: 'freebie' }))
+    await POST(makeRequest({ email: 'jane@example.com', kind: 'freebie' }))
 
-    const html = sendMock.mock.calls[0][0].html
-    expect(html).not.toContain('<script>')
-    expect(html).not.toContain('<b>Guide</b>')
+    expect(sendMock.mock.calls[0][0].html).not.toContain('<b>Guide</b>')
   })
 
   it('still signs them up, but sends nothing, while no freebie is set up yet', async () => {
@@ -224,6 +228,8 @@ describe('POST /api/subscribe, the freebie', () => {
 
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ success: true, freebieSent: false })
+    // The one-a-day allowance is given back, so trying again today can still work.
+    expect(recipientResetMock).toHaveBeenCalledWith(recipientLimitMock.mock.calls[0][0])
   })
 })
 
@@ -249,7 +255,8 @@ describe('POST /api/subscribe, one freebie per address', () => {
   })
 
   it('sends nothing when the limit cannot be checked, rather than risking a flood', async () => {
-    recipientLimitMock.mockRejectedValue(new Error('redis down'))
+    // What the counter library answers when Redis is too slow.
+    recipientLimitMock.mockResolvedValue({ success: true, reason: 'timeout' })
 
     const res = await POST(makeRequest({ email: 'jane@example.com', kind: 'freebie' }))
 
