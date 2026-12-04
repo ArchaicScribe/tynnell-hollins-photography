@@ -5,6 +5,7 @@ import { isValidEmail, anyFieldTooLong, SHARE_MAX_LENGTHS } from '@/app/lib/vali
 import { interpolateHtml, interpolateText } from '@/app/lib/templateInterpolation'
 import { templatedCtaEmailHtml } from '@/app/lib/emails'
 import { getEmailBrand } from '@/app/lib/emailBrand'
+import { isGalleryExpired } from '@/app/lib/galleryExpiry'
 import { EMAIL_FROM, SITE_URL } from '@/app/lib/constants'
 
 export const dynamic = 'force-dynamic'
@@ -42,13 +43,10 @@ export async function POST(request: Request, { params }: Props) {
     return NextResponse.json({ error: 'Client name is too long' }, { status: 400 })
   }
   if (expiresAt) {
-    const parsed = new Date(expiresAt)
-    if (isNaN(parsed.getTime())) {
+    if (isNaN(new Date(expiresAt).getTime())) {
       return NextResponse.json({ error: 'Invalid expiration date' }, { status: 400 })
     }
-    const endOfExpiryDay = new Date(parsed)
-    endOfExpiryDay.setUTCHours(23, 59, 59, 999)
-    if (endOfExpiryDay.getTime() < Date.now()) {
+    if (isGalleryExpired(expiresAt)) {
       return NextResponse.json({ error: 'Expiration date must be in the future' }, { status: 400 })
     }
   }

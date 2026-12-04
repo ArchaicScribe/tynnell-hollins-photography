@@ -3,6 +3,7 @@ import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3
 import { getSiteDesign } from './siteDesign'
 import { photoSaturation, type SiteTheme } from './siteTheme'
 import { streamToBuffer } from './r2Stream'
+import { isStoredFileUrl } from './r2'
 
 // Finishes a photo's web renditions (thumbnail, card, hero) after Payload has
 // generated and stored them: colour treatment, then sharpening, then the watermark.
@@ -161,9 +162,11 @@ export async function loadFinishPlan(theme?: SiteTheme): Promise<FinishPlan> {
   theme = theme ?? (await getSiteDesign())
 
   let watermark: Buffer | null = null
-  if (theme.watermarkEnabled && theme.watermarkUrl) {
+  if (theme.watermarkEnabled && theme.watermarkUrl && !isStoredFileUrl(theme.watermarkUrl)) {
+    console.warn('[photo-finish] the watermark is not one of our own files, finishing without it:', theme.watermarkUrl)
+  } else if (theme.watermarkEnabled && theme.watermarkUrl) {
     try {
-      const res = await fetch(theme.watermarkUrl)
+      const res = await fetch(theme.watermarkUrl, { redirect: 'error' })
       if (res.ok) watermark = Buffer.from(await res.arrayBuffer())
       else console.warn(`[photo-finish] failed to fetch watermark image (${res.status}): ${theme.watermarkUrl}`)
     } catch (err) {

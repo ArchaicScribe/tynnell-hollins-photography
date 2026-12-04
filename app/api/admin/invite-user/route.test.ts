@@ -24,10 +24,11 @@ beforeEach(() => {
 })
 
 describe('POST /api/admin/invite-user', () => {
-  it('succeeds when the invite email was accepted', async () => {
+  it('creates an editor, not an admin, who must choose a new password', async () => {
     send.mockResolvedValue({ data: { id: 'x' }, error: null })
 
     expect((await invite()).status).toBe(200)
+    expect(create.mock.calls[0][0].data).toMatchObject({ email: 'sam@example.com', role: 'editor', mustChangePassword: true })
   })
 
   // The mail service answers a refusal with an error value, not an exception.
@@ -37,6 +38,10 @@ describe('POST /api/admin/invite-user', () => {
     const res = await invite()
 
     expect(res.status).toBe(502)
-    expect((await res.json()).error).toMatch(/invite email failed/i)
+    const { error } = await res.json()
+    expect(error).toMatch(/invite email failed/i)
+    // Nobody is shown the temporary password, so the advice must not depend on knowing it.
+    expect(error).toMatch(/Forgot password/)
+    expect(error).not.toMatch(/share the login/i)
   })
 })

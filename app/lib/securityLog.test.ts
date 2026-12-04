@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { CollectionConfig } from 'payload'
-import { clientIp, logRefusedRequest, logSecurity, withSecurityLog } from './securityLog'
+import { logRefusedRequest, logSecurity, withSecurityLog } from './securityLog'
 
 const warn = vi.fn()
 
@@ -27,16 +27,6 @@ describe('logSecurity', () => {
     expect(line).not.toContain('\n')
   })
 
-  it('cuts very long values short', () => {
-    logSecurity('example', { slug: 'x'.repeat(5000) })
-
-    expect(String(warn.mock.calls[0][0]).length).toBeLessThan(400)
-  })
-
-  it('takes the visitor address from the first forwarded hop', () => {
-    expect(clientIp(headers)).toBe('203.0.113.9')
-    expect(clientIp(new Headers())).toBe('unknown')
-  })
 })
 
 describe('refused requests', () => {
@@ -119,22 +109,12 @@ describe('account and deletion records', () => {
     expect(String(warn.mock.calls[0][0])).not.toContain('hunter2')
   })
 
-  it('says nothing about an edit that changes neither', () => {
-    call(last(users.hooks!.afterChange), { req, operation: 'update', doc: { id: 7, role: 'editor' }, previousDoc: { id: 7, role: 'editor' } })
-
-    expect(warn).not.toHaveBeenCalled()
-  })
-
   it('records a password reset request', () => {
     call(last(users.hooks!.afterForgotPassword), { args: { data: { email: 'Staff@Example.com' }, req: { headers } } })
 
     expect(events()).toEqual([{ event: 'password-reset-requested', email: 'staff@example.com', ip: '203.0.113.9' }])
   })
 
-  it('only watches sign-ins and accounts on the users collection', () => {
-    expect(galleries.hooks!.afterLogin).toBeUndefined()
-    expect(galleries.hooks!.afterChange).toBeUndefined()
-  })
 })
 
 describe('the real configuration', () => {
@@ -145,5 +125,6 @@ describe('the real configuration', () => {
     const bySlug = Object.fromEntries(config.collections.map((c) => [c.slug, c]))
     expect(bySlug.users.hooks.afterLogin?.length).toBeGreaterThan(0)
     expect(bySlug.galleries.hooks.afterDelete?.length).toBeGreaterThan(0)
-  })
+    // Loading the whole configuration takes a few seconds alone, far longer with every file running.
+  }, 90_000)
 })

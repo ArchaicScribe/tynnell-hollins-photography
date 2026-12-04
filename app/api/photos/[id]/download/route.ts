@@ -3,24 +3,10 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import type { Photo } from '@/payload-types'
 import { cookies } from 'next/headers'
-import { createHmac, timingSafeEqual } from 'crypto'
 import { isGalleryExpired } from '@/app/lib/galleryExpiry'
 import { r2OriginalsStore } from '@/app/lib/privateOriginals'
 import { attachmentHeader } from '@/app/lib/contentDisposition'
-
-// Verify the gallery auth cookie for password-protected galleries.
-function verifyToken(slug: string, passwordHash: string, token: string): boolean {
-  const secret = process.env.PAYLOAD_SECRET
-  if (!secret) return false
-  try {
-    const expected = createHmac('sha256', secret).update(`${slug}:${passwordHash}`).digest('hex')
-    const a = Buffer.from(token)
-    const b = Buffer.from(expected)
-    return a.length === b.length && timingSafeEqual(a, b)
-  } catch {
-    return false
-  }
-}
+import { checkGalleryToken, galleryCookieName } from '@/app/lib/galleryAccess'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -58,8 +44,8 @@ export async function GET(req: NextRequest, { params }: Props) {
   // Password-protected gallery: check cookie. With no password set it stays locked.
   if (gallery.isPasswordProtected) {
     const cookieStore = await cookies()
-    const token = cookieStore.get(`gauth_${slug}`)?.value
-    if (!gallery.password || !token || !verifyToken(slug, gallery.password, token)) {
+    const token = cookieStore.get(galleryCookieName(slug))?.value
+    if (!gallery.password || !checkGalleryToken(slug, gallery.password, token)) {
       return new NextResponse('Unauthorized', { status: 401 })
     }
   }

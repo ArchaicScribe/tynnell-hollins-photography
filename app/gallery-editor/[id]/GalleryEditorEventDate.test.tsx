@@ -61,14 +61,6 @@ afterEach(() => {
 
 // TYN-311: the event date set when a collection is created can be changed here.
 describe('gallery editor: event date', () => {
-  it('shows the saved event date in Settings', async () => {
-    const user = userEvent.setup()
-    renderEditor({ initialEventDate: '2026-06-14' })
-    await openSettings(user)
-
-    expect(screen.getByLabelText('Event date')).toHaveValue('2026-06-14')
-  })
-
   it('saves a changed event date', async () => {
     const user = userEvent.setup()
     renderEditor()
@@ -80,10 +72,12 @@ describe('gallery editor: event date', () => {
     await waitFor(() => expect(lastSave()).toMatchObject({ eventDate: '2026-09-05' }))
   })
 
-  it('clears the event date when it is emptied', async () => {
+  it('shows the saved date, and clears it when she empties it', async () => {
     const user = userEvent.setup()
     renderEditor({ initialEventDate: '2026-06-14' })
     await openSettings(user)
+
+    expect(screen.getByLabelText('Event date')).toHaveValue('2026-06-14')
 
     await user.clear(screen.getByLabelText('Event date'))
     await user.keyboard('{Control>}s{/Control}')

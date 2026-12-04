@@ -117,7 +117,7 @@ export default async function BlogPage() {
           />
         )}
         <div className={styles.heroOverlay} aria-hidden="true" />
-        <span className={styles.blogLabel} aria-hidden="true">B L O G</span>
+        <h1 className={styles.blogLabel}>Blog</h1>
       </section>
 
       {/* Filter + Grid + Load More (client) */}

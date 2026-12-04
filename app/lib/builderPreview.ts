@@ -1,4 +1,6 @@
-import { draftMode } from 'next/headers'
+import { draftMode, headers } from 'next/headers'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 import type { Data } from '@measured/puck'
 import { markNavHero } from '@/app/lib/navHero'
 import { hidePlaceholders } from '@/app/builder/hidePlaceholders'
@@ -14,9 +16,15 @@ import { markPageHeading } from '@/app/lib/pageHeading'
 // preventDuplicatePromotion (collections/Pages.ts) already guarantees at
 // most one page can claim a given route, so this can't leak a different
 // page's draft.
+//
+// The Draft Mode cookie stays in the browser after signing out, so the sign-in is checked too.
+// Only in Draft Mode: reading the headers for visitors would stop public pages being cached.
 export async function isPreviewMode(): Promise<boolean> {
   try {
-    return (await draftMode()).isEnabled
+    if (!(await draftMode()).isEnabled) return false
+    const payload = await getPayload({ config })
+    const { user } = await payload.auth({ headers: await headers() })
+    return Boolean(user)
   } catch {
     return false
   }

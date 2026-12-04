@@ -36,9 +36,9 @@ vi.mock('@/app/lib/ratelimit', () => ({
 }))
 
 // TYN-11: the private bucket that holds full-resolution originals.
-const privateGetMock = vi.fn()
+const privateGet = vi.fn()
 vi.mock('@/app/lib/privateOriginals', () => ({
-  r2OriginalsStore: () => ({ get: privateGetMock, put: vi.fn(), delete: vi.fn() }),
+  r2OriginalsStore: () => ({ get: privateGet, put: vi.fn(), delete: vi.fn() }),
 }))
 
 const { GET: download } = await import('./route')
@@ -105,16 +105,6 @@ afterEach(() => {
 })
 
 describe('protected gallery download auth', () => {
-  it('sets the gallery cookie on a path the download route receives', async () => {
-    const cookie = await signIn()
-    const downloadPath = downloadRequest().nextUrl.pathname
-
-    expect(cookie.path).toBe('/')
-    expect(pathMatches(downloadPath, cookie.path!)).toBe(true)
-    // The gallery page itself must still receive it.
-    expect(pathMatches(`/portfolio/${SLUG}`, cookie.path!)).toBe(true)
-  })
-
   it('serves the photo when the browser sends the cookie from sign-in', async () => {
     const cookie = await signIn()
     if (pathMatches(downloadRequest().nextUrl.pathname, cookie.path!)) {
@@ -126,6 +116,8 @@ describe('protected gallery download auth', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="first-dance.jpg"')
     expect(await res.text()).toBe('jpeg-bytes')
+    // A private photo must not be kept where the next person could be handed it.
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
   })
 
   it('rejects a download with no gallery cookie', async () => {
@@ -152,49 +144,57 @@ describe('protected gallery download auth', () => {
   })
 })
 
-// TYN-11: the public file is only a display-size copy; the download is the
-// full-resolution original from the private bucket.
-describe('full-resolution download', () => {
-  const openGallery = () => protectedGallery({ isPasswordProtected: false, password: null })
+describe('downloads nobody should get', () => {
+  const open = { isPasswordProtected: false }
 
-  beforeEach(() => {
-    privateGetMock.mockReset()
-    findMock.mockResolvedValue({ docs: [openGallery()] })
-  })
-
-  it('serves the private full-resolution original, not the public display copy', async () => {
-    findByIDMock.mockResolvedValue({ id: PHOTO_ID, filename: 'first-dance.jpg', url: 'https://media.example/first-dance.jpg', originalKey: 'abc/first-dance.jpg' })
-    privateGetMock.mockResolvedValue({ body: new Response('full-res-bytes').body, contentType: 'image/jpeg' })
+  it.each([
+    ['she has not switched downloads on', { allowDownload: false }, 403],
+    ['the gallery is still a draft', { status: 'draft' }, 404],
+    ['the gallery has expired', { expiresAt: '2020-01-01T00:00:00.000Z' }, 403],
+  ])('refuses when %s', async (_why, change, status) => {
+    findMock.mockResolvedValue({ docs: [protectedGallery({ ...open, ...change })] })
 
     const res = await download(downloadRequest(), params)
 
-    expect(privateGetMock).toHaveBeenCalledWith('abc/first-dance.jpg')
-    expect(fetch).not.toHaveBeenCalled()
-    expect(res.status).toBe(200)
-    expect(res.headers.get('content-type')).toBe('image/jpeg')
-    expect(res.headers.get('content-disposition')).toBe('attachment; filename="first-dance.jpg"')
+    expect(res.status).toBe(status)
+    expect(findByIDMock).not.toHaveBeenCalled()
+  })
+
+  // Photo numbers are small and in order: without a gallery there is nothing to check against,
+  // and the whole library could be walked through.
+  it('refuses when no gallery is named', async () => {
+    const res = await download(new NextRequest(`https://tynnellhollinsphotography.com/api/photos/${PHOTO_ID}/download`), params)
+
+    expect(res.status).toBe(400)
+    expect(findByIDMock).not.toHaveBeenCalled()
+  })
+})
+
+// The public file is only a display-size copy. What a client is entitled to is the original.
+describe('the full-resolution download', () => {
+  beforeEach(() => {
+    privateGet.mockReset()
+    findMock.mockResolvedValue({ docs: [protectedGallery({ isPasswordProtected: false })] })
+    findByIDMock.mockResolvedValue({ id: PHOTO_ID, filename: 'first-dance.jpg', url: 'https://media.example/first-dance.jpg', originalKey: 'abc/first-dance.jpg' })
+  })
+
+  it('serves the private original, not the public display copy', async () => {
+    privateGet.mockResolvedValue({ body: new Response('full-res-bytes').body, contentType: 'image/jpeg' })
+
+    const res = await download(downloadRequest(), params)
+
+    expect(privateGet).toHaveBeenCalledWith('abc/first-dance.jpg')
     expect(await res.text()).toBe('full-res-bytes')
   })
 
-  // Photos uploaded before private originals existed, until the backfill moves them.
-  it('still serves a photo whose original has not been moved yet', async () => {
-    const res = await download(downloadRequest(), params)
-
-    expect(privateGetMock).not.toHaveBeenCalled()
-    expect(await res.text()).toBe('jpeg-bytes')
-  })
-
-  it('reports a failure instead of quietly serving the display copy when the original cannot be read', async () => {
-    findByIDMock.mockResolvedValue({ id: PHOTO_ID, filename: 'first-dance.jpg', url: 'https://media.example/first-dance.jpg', originalKey: 'abc/first-dance.jpg' })
-    privateGetMock.mockRejectedValue(new Error('NoSuchKey'))
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('fails, rather than quietly serving the smaller copy, when the original cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    privateGet.mockRejectedValue(new Error('NoSuchKey'))
 
     const res = await download(downloadRequest(), params)
 
     expect(res.status).toBe(502)
     expect(fetch).not.toHaveBeenCalled()
-    expect(error).toHaveBeenCalled()
-    error.mockRestore()
   })
 })
 

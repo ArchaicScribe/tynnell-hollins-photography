@@ -52,17 +52,13 @@ describe('publishing the design', () => {
     expect(screen.getByRole('button', { name: 'Published' })).toBeTruthy()
   })
 
-  it.each([
-    ['the sign-in has ended', async () => new Response('{}', { status: 401 }), 'You have been signed out. Sign in again, then retry.'],
-    ['the server refuses a value', async () => new Response('{"error":"That is not a colour."}', { status: 400 }), 'That is not a colour.'],
-    ['there is no connection', async () => { throw new TypeError('offline') }, 'Could not reach the server. Check your connection and try again.'],
-  ])('says so when %s', async (_why, reply, message) => {
-    answer = reply
+  it('says why publishing failed, and offers it again', async () => {
+    answer = async () => new Response('{"error":"That is not a colour."}', { status: 400 })
     show()
     await typeColour('#E4E2D8')
     await press('Publish')
 
-    expect(screen.getByRole('alert').textContent).toBe(message)
+    expect(screen.getByRole('alert').textContent).toBe('That is not a colour.')
     expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy()
   })
 

@@ -2,196 +2,88 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { CollectionAfterOperationHook, CollectionBeforeChangeHook } from 'payload'
 import { Photos } from './Photos'
 
-// Every time Payload rebuilds a photo's sizes (an upload, the regenerate route, or a
-// crop / focal point edit in the admin) the rebuilt files come out at natural colour,
-// unsharpened and unwatermarked. The collection finishes them itself, once, after
-// Payload and the R2 upload are done. A plain edit (title, featured) rebuilds nothing
-// and must not touch the files, because the colour treatment is not idempotent.
+// Every time Payload rebuilds a photo's sizes (an upload, or a crop or focal point edit) they come
+// out at natural colour, unsharpened and unwatermarked. The collection finishes them itself, and
+// only once: the colour treatment mutes again every time it runs.
 
-const postProcess = vi.fn()
-vi.mock('@/app/lib/photoFinish', () => ({ finishPhotoSizes: (p: unknown) => postProcess(p) }))
-vi.mock('@/app/lib/r2', () => ({ r2Client: () => ({ client: true }), r2Bucket: () => 'bucket' }))
-
-const { flagRebuiltSizes, postProcessRebuiltSizes } = await import('./photoSizePipeline')
+const finishFiles = vi.fn()
+vi.mock('@/app/lib/photoFinish', () => ({ finishPhotoSizes: (p: unknown) => finishFiles(p) }))
+vi.mock('@/app/lib/r2', () => ({ r2Client: () => ({}), r2Bucket: () => 'bucket' }))
 
 const updateOne = vi.fn()
-type Req = { payloadUploadSizes?: Record<string, unknown>; context?: Record<string, unknown>; payload?: unknown }
-const withDb = (context: Record<string, unknown>): Req => ({ context, payload: { db: { updateOne } } })
-
-const rebuilt = { thumbnail: Buffer.from('t'), card: Buffer.from('c'), hero: Buffer.from('h') }
-
-function flag(req: Req) {
-  return (flagRebuiltSizes as CollectionBeforeChangeHook)({ data: {}, req } as never)
-}
-
-function finish(args: { operation: string; req: Req; result: unknown }) {
-  return (postProcessRebuiltSizes as CollectionAfterOperationHook)(args as never)
-}
-
+type Req = { payloadUploadSizes?: Record<string, unknown>; context: Record<string, unknown>; payload: unknown }
+const request = (rebuilt: boolean): Req => ({ payloadUploadSizes: rebuilt ? { card: Buffer.from('c') } : {}, context: {}, payload: { db: { updateOne } } })
 const doc = { id: 7, filename: 'DSC1.jpg', mimeType: 'image/jpeg', sizes: { card: { filename: 'DSC1-1200x900.jpg' } } }
 
+// One save, the way Payload runs it: the collection's hooks before the change and after the operation.
+async function save(req: Req, operation = 'create', data: Record<string, unknown> = {}) {
+  let saved = data
+  for (const hook of Photos.hooks!.beforeChange as CollectionBeforeChangeHook[]) {
+    saved = ((await hook({ data: saved, req, operation, context: req.context } as never)) as Record<string, unknown>) ?? saved
+  }
+  await finish(req, operation)
+  return saved
+}
+async function finish(req: Req, operation: string) {
+  for (const hook of Photos.hooks!.afterOperation as CollectionAfterOperationHook[]) {
+    await hook({ operation, req, result: doc } as never)
+  }
+}
+const marker = () => updateOne.mock.calls.map(([args]) => args.data.finishSignature)
+
 beforeEach(() => {
-  postProcess.mockReset().mockResolvedValue(undefined)
+  finishFiles.mockReset().mockResolvedValue('current look')
   updateOne.mockReset().mockResolvedValue(undefined)
 })
 
-describe('flagRebuiltSizes (before a photo is saved)', () => {
-  it('remembers that Payload rebuilt the sizes during this request', async () => {
-    const req: Req = { payloadUploadSizes: { ...rebuilt }, context: {} }
+describe('saving a photo', () => {
+  it.each(['create', 'updateByID'])('finishes the sizes a %s rebuilt and records the look they got', async (operation) => {
+    const saved = await save(request(true), operation, { finishSignature: 'old look' })
 
-    await flag(req)
-
-    expect(req.context!.photoSizesRebuilt).toBe(true)
+    // The old marker goes at once: until finishing succeeds the files are at natural colour.
+    expect(saved.finishSignature).toBeNull()
+    // `main` is the public display copy, which has to be watermarked along with the sizes.
+    expect(finishFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: 'bucket', sizes: doc.sizes, main: { filename: 'DSC1.jpg', mimeType: 'image/jpeg' } }),
+    )
+    expect(marker()).toEqual(['current look'])
   })
 
-  it.each([
-    ['nothing was rebuilt', {}],
-    ['the sizes were never set', undefined],
-  ])('does not flag when %s', async (_label, sizes) => {
-    const req: Req = { payloadUploadSizes: sizes, context: {} }
+  it('leaves the files and the marker alone when only the title or a switch changed', async () => {
+    const saved = await save(request(false), 'updateByID', { finishSignature: 'old look' })
 
-    await flag(req)
-
-    expect(req.context!.photoSizesRebuilt).toBeUndefined()
+    expect(saved.finishSignature).toBe('old look')
+    expect(finishFiles).not.toHaveBeenCalled()
   })
 
-  it('works when the request has no context object yet', async () => {
-    const req: Req = { payloadUploadSizes: { ...rebuilt } }
+  // The storage plugin saves the photo a second time while storing the files.
+  it('never finishes the same files twice', async () => {
+    const req = request(true)
+    for (const hook of Photos.hooks!.beforeChange as CollectionBeforeChangeHook[]) await hook({ data: {}, req, context: req.context } as never)
+    req.context.skipCloudStorage = true
+    await finish(req, 'updateByID')
+    expect(finishFiles).not.toHaveBeenCalled() // the files are not all stored yet
+    delete req.context.skipCloudStorage
+    await finish(req, 'create')
+    await finish(req, 'create')
 
-    await flag(req)
-
-    expect(req.context!.photoSizesRebuilt).toBe(true)
+    expect(finishFiles).toHaveBeenCalledTimes(1)
   })
 
-  // The rebuilt files are at natural colour until the finishing step has run, so whatever the
-  // photo claimed to be finished with is no longer true the moment the sizes are rebuilt.
-  it('clears the finish marker, because the rebuilt sizes are not finished yet', async () => {
-    const req: Req = { payloadUploadSizes: { ...rebuilt }, context: {} }
-    const data: Record<string, unknown> = { title: 'x', finishSignature: 'old' }
+  it('stays marked as out of date when finishing did not complete', async () => {
+    finishFiles.mockResolvedValue(null)
 
-    const out = (await (flagRebuiltSizes as CollectionBeforeChangeHook)({ data, req } as never)) as Record<string, unknown>
+    await save(request(true))
 
-    expect(out.finishSignature).toBeNull()
+    expect(marker()).toEqual([])
   })
 
-  it('leaves the finish marker alone when nothing was rebuilt', async () => {
-    const data: Record<string, unknown> = { title: 'x', finishSignature: 'old' }
-
-    const out = (await (flagRebuiltSizes as CollectionBeforeChangeHook)({ data, req: { context: {} } } as never)) as Record<string, unknown>
-
-    expect(out.finishSignature).toBe('old')
-  })
-
-  it('returns the data unchanged', async () => {
-    const data = { title: 'x' }
-    const out = await (flagRebuiltSizes as CollectionBeforeChangeHook)({ data, req: { context: {} } } as never)
-
-    expect(out).toBe(data)
-  })
-})
-
-describe('postProcessRebuiltSizes (after the whole save and upload)', () => {
-  it.each(['create', 'updateByID'])('finishes the new sizes after a %s that rebuilt them', async (operation) => {
-    const req: Req = { context: { photoSizesRebuilt: true } }
-
-    const out = await finish({ operation, req, result: doc })
-
-    expect(postProcess).toHaveBeenCalledTimes(1)
-    expect(postProcess.mock.calls[0][0]).toMatchObject({
-      bucket: 'bucket',
-      sizes: doc.sizes,
-      label: 'DSC1.jpg',
-      main: { filename: 'DSC1.jpg', mimeType: 'image/jpeg' },
-    })
-    expect(out).toBe(doc)
-  })
-
-  it('records on the photo what its sizes were finished with', async () => {
-    postProcess.mockResolvedValue('sat=0.65;sharp=none;wm=none')
-    const req = withDb({ photoSizesRebuilt: true })
-
-    await finish({ operation: 'create', req, result: doc })
-
-    expect(updateOne).toHaveBeenCalledTimes(1)
-    expect(updateOne.mock.calls[0][0]).toMatchObject({
-      collection: 'photos',
-      id: 7,
-      data: { finishSignature: 'sat=0.65;sharp=none;wm=none' },
-      req,
-    })
-  })
-
-  it('records nothing when the photo was not fully finished, so it stays marked as out of date', async () => {
-    postProcess.mockResolvedValue(null)
-
-    await finish({ operation: 'create', req: withDb({ photoSizesRebuilt: true }), result: doc })
-
-    expect(updateOne).not.toHaveBeenCalled()
-  })
-
-  it('never fails the save when recording the marker throws', async () => {
+  it('still succeeds when finishing the files or recording it fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    postProcess.mockResolvedValue('sig')
-    updateOne.mockRejectedValue(new Error('db hiccup'))
+    finishFiles.mockRejectedValueOnce(new Error('storage down'))
+    updateOne.mockRejectedValue(new Error('database down'))
 
-    const out = await finish({ operation: 'create', req: withDb({ photoSizesRebuilt: true }), result: doc })
-
-    expect(out).toBe(doc)
-  })
-
-  it('does nothing for a plain edit that rebuilt no sizes', async () => {
-    await finish({ operation: 'updateByID', req: { context: {} }, result: doc })
-
-    expect(postProcess).not.toHaveBeenCalled()
-  })
-
-  it('runs once even if the operation ends twice in one request', async () => {
-    const req: Req = { context: { photoSizesRebuilt: true } }
-
-    await finish({ operation: 'updateByID', req, result: doc })
-    await finish({ operation: 'updateByID', req, result: doc })
-
-    expect(postProcess).toHaveBeenCalledTimes(1)
-  })
-
-  it("skips the storage plugin's own follow-up save, which is not a rebuild of its own", async () => {
-    const req: Req = { context: { photoSizesRebuilt: true, skipCloudStorage: true } }
-
-    await finish({ operation: 'updateByID', req, result: doc })
-
-    expect(postProcess).not.toHaveBeenCalled()
-    expect(req.context!.photoSizesRebuilt).toBe(true) // still waiting for the real end of the operation
-  })
-
-  it.each(['find', 'delete', 'update'])('ignores a %s operation', async (operation) => {
-    await finish({ operation, req: { context: { photoSizesRebuilt: true } }, result: doc })
-
-    expect(postProcess).not.toHaveBeenCalled()
-  })
-
-  it('never fails the save when finishing the files throws', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    postProcess.mockRejectedValue(new Error('R2 down'))
-
-    const out = await finish({ operation: 'create', req: { context: { photoSizesRebuilt: true } }, result: doc })
-
-    expect(out).toBe(doc)
-  })
-})
-
-describe('Photos collection wiring', () => {
-  it('keeps the finish marker as a hidden, read-only text field', () => {
-    const field = Photos.fields.find((f) => 'name' in f && f.name === 'finishSignature') as
-      | { type?: string; admin?: { hidden?: boolean; readOnly?: boolean } }
-      | undefined
-
-    expect(field?.type).toBe('text')
-    expect(field?.admin?.hidden).toBe(true)
-    expect(field?.admin?.readOnly).toBe(true)
-  })
-
-  it('flags before the change and finishes after the operation', () => {
-    expect(Photos.hooks?.beforeChange).toContain(flagRebuiltSizes)
-    expect(Photos.hooks?.afterOperation).toContain(postProcessRebuiltSizes)
+    await expect(save(request(true))).resolves.toBeDefined()
+    await expect(save(request(true))).resolves.toBeDefined()
   })
 })

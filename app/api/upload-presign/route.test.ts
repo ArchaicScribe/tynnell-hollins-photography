@@ -7,6 +7,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 
 const { POST } = await import('./route')
+const { isUploadKey } = await import('@/app/lib/uploadKey')
 
 const env = { ...process.env }
 beforeAll(() => {
@@ -26,15 +27,12 @@ describe('POST /api/upload-presign', () => {
     expect(new URL(uploadUrl).searchParams.get('X-Amz-SignedHeaders')!.split(';')).toContain('content-type')
   })
 
-  it.each([
-    ['page.html', 'image/jpeg', 'jpg'],
-    ['drawing.svg', 'image/png', 'png'],
-    ['no-extension', 'image/webp', 'webp'],
-    ['anim.GIF', 'image/gif', 'gif'],
-  ])('names the stored file after its type, not after %s', async (filename, contentType, ext) => {
-    const { key } = await presign({ filename, contentType })
+  it('names the stored file after its type, not after the name it was sent with', async () => {
+    const { key } = await presign({ filename: 'page.html', contentType: 'image/jpeg' })
 
     expect(key.startsWith('temp/')).toBe(true)
-    expect(key.split('.').slice(1)).toEqual([ext])
+    expect(key.split('.').slice(1)).toEqual(['jpg'])
+    // The ingest step accepts only keys of this shape.
+    expect(isUploadKey(key)).toBe(true)
   })
 })

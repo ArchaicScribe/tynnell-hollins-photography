@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { loadJson, loadMessage } from '@/app/lib/loadList'
 
 type FeatureItem = {
   id?: string | null
@@ -151,16 +152,19 @@ export function ServicesGridView() {
   const [services, setServices] = useState<ServiceDoc[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    fetch('/api/services?limit=100&depth=0&sort=displayOrder', { credentials: 'include' })
-      .then(r => r.json())
+    loadJson<{ docs?: ServiceDoc[]; totalDocs?: number }>('/api/services?limit=100&depth=0&sort=displayOrder')
       .then(data => {
         setServices(data.docs ?? [])
         setTotal(data.totalDocs ?? 0)
         setLoading(false)
       })
-      .catch(() => setLoading(false))
+      .catch((err) => {
+        setLoading(false)
+        setLoadError(loadMessage(err))
+      })
   }, [])
 
   return (
@@ -175,12 +179,18 @@ export function ServicesGridView() {
         <Link href="/admin/collections/services/create" style={css.newBtn}>
           + New Service
         </Link>
-        {!loading && (
+        {!loading && !loadError && (
           <span style={css.count}>
             {total} {total === 1 ? 'service' : 'services'}
           </span>
         )}
       </div>
+
+      {loadError && (
+        <div role="alert" style={{ marginBottom: '0.75rem', padding: '0.55rem 0.75rem', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 4, fontSize: '0.8rem', color: '#f0a3a3' }}>
+          {loadError}
+        </div>
+      )}
 
       {/* Grid */}
       {loading ? (
@@ -189,7 +199,7 @@ export function ServicesGridView() {
             <div key={i} style={css.skeleton} />
           ))}
         </div>
-      ) : services.length === 0 ? (
+      ) : loadError ? null : services.length === 0 ? (
         <div style={css.empty}>
           No services yet. Click New Service above to add your first one.
         </div>

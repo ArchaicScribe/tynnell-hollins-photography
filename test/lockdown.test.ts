@@ -102,8 +102,27 @@ describe('Coming Soon', () => {
     expect(await visit('/about', await cookie())).toBe('curtain')
   })
 
-  it('still lets the sign-in page and the studio through', async () => {
-    expect(await visit('/admin/login')).toBe('site')
-    expect(await visit('/studio')).toBe('site')
+  it.each(['/admin/login', '/studio', '/studio-manager', '/builder/home', '/blog-editor', '/api/coming-soon-inquiry', '/api/webhooks/stripe', '/coming-soon'])(
+    'still lets %s through',
+    async (path) => {
+      expect(await visit(path)).toBe('site')
+    },
+  )
+
+  // Before launch a visitor gets the landing page and its inquiry form, nothing more.
+  // The last three only start with the name of an open folder.
+  it.each(['/book', '/book/success', '/book/cancel', '/bookkeeping', '/studio-tips', '/availability-calendar'])('keeps the curtain on %s', async (path) => {
+    expect(await visit(path)).toBe('curtain')
+  })
+
+  it('takes no payments from visitors, but lets a signed-in person try booking', async () => {
+    vi.stubEnv('COMING_SOON', 'true')
+    vi.stubEnv('PAYLOAD_SECRET', 'the-real-secret')
+    const checkout = (cookie?: string) =>
+      proxy(new NextRequest(`${LIVE}/api/checkout`, { method: 'POST', headers: cookie ? { cookie: `payload-token=${cookie}` } : {} }))
+
+    expect((await checkout()).status).toBe(403)
+    expect((await checkout(await token('the-real-secret'))).status).toBe(200)
+    expect(await visit('/book', await token('the-real-secret'))).toBe('site')
   })
 })

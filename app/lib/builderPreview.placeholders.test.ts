@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const preview = vi.hoisted(() => ({ on: false }))
-vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: preview.on }) }))
+vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: preview.on }), headers: async () => new Headers() }))
+vi.mock('payload', () => ({ getPayload: async () => ({ auth: async () => ({ user: { id: 1 } }) }) }))
+vi.mock('@payload-config', () => ({ default: {} }))
 
 import { pageRenderData } from './builderPreview'
 
@@ -36,11 +38,8 @@ describe('pageRenderData placeholder guard', () => {
     expect(props.items).toEqual([{ title: 'Do you travel?', body: 'Yes.' }])
   })
 
-  it('shows the page name where the top headline is still a placeholder', async () => {
+  it('shows the page name where the top headline is still a placeholder, not where it was left blank', async () => {
     expect((await propsOf(page([block('Hero', { heading: '[Placeholder] Get in touch' })]))).heading).toBe('Contact')
-  })
-
-  it('leaves a top headline that was simply left blank', async () => {
     expect((await propsOf(page([block('Hero', { heading: '' })]))).heading).toBe('')
   })
 

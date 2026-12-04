@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { requireAdminUser } from '@/app/lib/builderAuth'
 import { isCssColor } from '@/app/lib/themeValue'
+import { isStoredFileUrl } from '@/app/lib/r2'
 
 // Persist the site-wide Design theme (TYN-314). Admin-only. The (site) root
 // layout reads this global fresh on every request, so publishing here takes
@@ -55,7 +56,7 @@ function colourProblem(data: Record<string, unknown>): string | null {
   for (const [key, value] of Object.entries(data)) {
     if (!/color/i.test(key)) continue
     if (typeof value === 'string' && (isCssColor(value) || (MAY_BE_EMPTY.has(key) && value.trim() === ''))) continue
-    const what = typeof value === 'string' && value.trim() ? `"${value.slice(0, 60)}" is not a complete colour` : 'A colour is empty'
+    const what = typeof value === 'string' && value.trim() ? `"${value.slice(0, 60)}" is not a complete color` : 'A color is empty'
     return `${what}, so nothing was published. Use a value like #6F6950 or rgba(0, 0, 0, 0.5).`
   }
   return null
@@ -79,6 +80,12 @@ export async function POST(request: Request) {
   }
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: 'No valid fields provided' }, { status: 400 })
+  }
+
+  // The server downloads the watermark, so it must be one of our own files.
+  if (typeof data.watermarkUrl === 'string' && data.watermarkUrl && !isStoredFileUrl(data.watermarkUrl)) {
+    const error = 'The watermark must come from your photo library or an upload, so nothing was published.'
+    return NextResponse.json({ error }, { status: 400 })
   }
 
   const problem = colourProblem(data)

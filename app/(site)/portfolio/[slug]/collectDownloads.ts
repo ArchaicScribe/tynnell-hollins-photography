@@ -47,7 +47,15 @@ export async function collectDownloads(
       continue
     }
 
-    const buf = await res.arrayBuffer()
+    let buf: ArrayBuffer
+    try {
+      buf = await res.arrayBuffer()
+    } catch {
+      // The connection dropped part way: this photo is missing, the rest still count.
+      failed++
+      onProgress(i + 1)
+      continue
+    }
 
     // Ensure unique filename within the zip.
     let base = photo.filename ?? `photo-${photo.id}.jpg`

@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, type CSSProperties } from 'react'
+import { motionAllowed } from '@/app/hooks/parallax'
 
 // TYN-355: auto-advancing crossfade slideshow - the freeform builder's
 // ImageSlideshowElement, distinct from ImageCarouselElement (PhotoCarouselBlock
@@ -7,9 +8,12 @@ import { useEffect, useState, type CSSProperties } from 'react'
 // TYN-347: also drives the Image element's optional photo rotation, which
 // passes `imgStyle` so its opacity and focal point apply to every photo (a
 // photo's own `objectPosition` wins), and `pauseForReducedMotion` because
-// there the photos are a backdrop rather than content.
+// there the photos are a backdrop rather than content. Split Image + Text uses
+// it the same way for its extra photos. `pauseForReducedMotion` also covers the
+// /design "Enable animations" switch.
 
-const FADE_MS = 800
+// Short on purpose: both photos show during the fade, which reads as them merging.
+const FADE_MS = 400
 
 export function ImageSlideshowBlock({
   images,
@@ -31,8 +35,11 @@ export function ImageSlideshowBlock({
 
   useEffect(() => {
     if (images.length < 2) return
-    if (pauseForReducedMotion && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => setSlide((s) => ({ index: (s.index + 1) % images.length, prev: s.index })), intervalMs)
+    // Asked on every tick, so switching animations off stops a running rotation.
+    const id = setInterval(() => {
+      if (pauseForReducedMotion && !motionAllowed(window, document)) return
+      setSlide((s) => ({ index: (s.index + 1) % images.length, prev: s.index }))
+    }, intervalMs)
     return () => clearInterval(id)
   }, [images.length, intervalMs, pauseForReducedMotion])
 

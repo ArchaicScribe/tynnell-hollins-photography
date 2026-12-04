@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server'
 import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
 import { cookies } from 'next/headers'
-import { createHmac, timingSafeEqual } from 'crypto'
 import type { FavoriteList, Gallery, Photo } from '@/payload-types'
 import { isGalleryExpired } from '@/app/lib/galleryExpiry'
+import { checkGalleryToken, galleryCookieName } from '@/app/lib/galleryAccess'
 import { favCookieName, listStatus, readFavCookie, signFavCookie } from '@/app/lib/favorites'
 
 // Server side of client favorites (TYN-13), shared by the /api/favorites
@@ -32,16 +32,6 @@ function fail(error: string, status: number): NextResponse {
   return NextResponse.json({ error }, { status })
 }
 
-// Same token the password gate issues (app/api/gallery-auth/route.ts).
-function passwordEntered(slug: string, passwordHash: string, token: string | undefined): boolean {
-  const secret = process.env.PAYLOAD_SECRET
-  if (!secret || !token) return false
-  const expected = createHmac('sha256', secret).update(`${slug}:${passwordHash}`).digest('hex')
-  const a = Buffer.from(token)
-  const b = Buffer.from(expected)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
-
 export async function openFavoritesGallery(slug: unknown, depth = 0): Promise<FavoritesContext | NextResponse> {
   if (!isGallerySlug(slug)) return fail('Gallery not found', 404)
 
@@ -58,8 +48,8 @@ export async function openFavoritesGallery(slug: unknown, depth = 0): Promise<Fa
 
   // With protection on and no password set it stays locked.
   if (gallery.isPasswordProtected) {
-    const token = (await cookies()).get(`gauth_${slug}`)?.value
-    if (!gallery.password || !passwordEntered(slug, gallery.password, token)) return fail('Unauthorized', 401)
+    const token = (await cookies()).get(galleryCookieName(slug))?.value
+    if (!gallery.password || !checkGalleryToken(slug, gallery.password, token)) return fail('Unauthorized', 401)
   }
   // Checked after the password, so a locked gallery gives nothing away.
   if (!gallery.favoritesEnabled) return fail('Favorites are not available for this gallery', 403)

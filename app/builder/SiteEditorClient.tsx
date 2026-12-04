@@ -403,6 +403,11 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote }: {
       <span style={{ flex: 1, fontSize: '0.875rem', fontFamily: ui, color: '#c0bcb8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
         {page.title ?? 'Untitled'}
       </span>
+      {page.showInNav && (
+        <span style={{ flexShrink: 0, fontSize: '0.62rem', fontFamily: mono, color: '#9b9a9a', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 4, padding: '0.1rem 0.35rem' }}>
+          In menu
+        </span>
+      )}
       {page.promotedRoute && (
         <span
           title={`Live at /${page.promotedRoute} instead of its own URL`}
@@ -464,7 +469,7 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote }: {
 // New page modal
 // ---------------------------------------------------------------------------
 
-function NewPageModal({ onClose }: { onClose: () => void }) {
+function NewPageModal({ onClose, taken }: { onClose: () => void; taken: string[] }) {
   const [title, setTitle] = useState('')
   const [template, setTemplate] = useState('blank')
   const [creating, setCreating] = useState(false)
@@ -474,8 +479,13 @@ function NewPageModal({ onClose }: { onClose: () => void }) {
 
   const create = async () => {
     if (!title.trim()) return
-    setCreating(true); setError('')
     const slug = toSlug(title) || `page-${Date.now()}`
+    // The booking page is built in, so a page of that name would never be shown.
+    if (slug === 'book' || taken.includes(slug)) {
+      setError(`"${title.trim()}" is already used by another page. Choose a different title.`)
+      return
+    }
+    setCreating(true); setError('')
     try {
       const res = await fetch('/api/pages', {
         method: 'POST', credentials: 'include',
@@ -729,7 +739,10 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
   const publishAll = async () => {
     setPublishing(true)
     try {
-      const problem = await publishAllPages()
+      // Unfinished pages are in this too, so they are named before anything goes live.
+      const problem = await publishAllPages((lines) =>
+        confirm(`These pages will go live:\n\n${lines.join('\n')}\n\nPublish them?`),
+      )
       if (problem) alert(problem)
     } finally {
       reload()
@@ -737,11 +750,9 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
     }
   }
 
-  // Genuinely standalone custom pages - anything backing a SITE_NAV row
-  // (isHomepage, or promotedRoute) is already represented by that row above,
-  // so excluding those here is what collapses the old duplicate "Site Menu" /
-  // "Not in Menu" split into one unified list (TYN-348).
-  const customPages = pages.filter(p => !p.showInNav && !p.isHomepage && !p.promotedRoute)
+  // Pages of her own. Home and promoted pages open from their SITE_NAV row above. A page put in
+  // the site menu has no such row, so it stays here: this is the only way back to it.
+  const customPages = pages.filter(p => !p.isHomepage && !p.promotedRoute)
 
   const tabs: { id: Tab; icon: React.ReactNode; label: string }[] = [
     { id: 'pages',    icon: <IconPages />,   label: 'Pages'    },
@@ -755,7 +766,7 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#141414', color: '#d4d0cc', fontFamily: ui }}>
 
-      {showModal && <NewPageModal onClose={() => setShowModal(false)} />}
+      {showModal && <NewPageModal onClose={() => setShowModal(false)} taken={pages.map(p => p.slug ?? '')} />}
       {showSwitcher && <ProductSwitcher onClose={() => setShowSwitcher(false)} anchorRef={switcherBtnRef} />}
 
       {/* ---- Top bar ---- */}

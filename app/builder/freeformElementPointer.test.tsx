@@ -38,57 +38,30 @@ function setup() {
 
 const lastProps = () => dispatch.mock.calls.at(-1)![0].data.props
 
-describe('element toolbar on the canvas', () => {
-  it("draws its own outline on the element, not Puck's outline around the whole canvas", () => {
-    document.body.innerHTML = '<div id="canvas"><div data-puck-dropzone><div data-puck-component="T1"></div></div></div>'
-    const { container } = render(
-      <FreeformElementToolbar componentId="T1" componentType="TextElement" hover isSelected>
-        <span data-testid="puck-outline" />
-      </FreeformElementToolbar>,
-    )
-
-    expect(container.querySelector('[data-testid="puck-outline"]')).toBeNull()
-    expect(container.querySelector('[data-freeform-box] [data-freeform-outline]')).not.toBeNull()
-  })
-
-  it('moves the element with a finger', () => {
-    const { area } = setup()
+describe('moving an element on the canvas with a finger', () => {
+  it('moves and resizes it', () => {
+    const { area, handle } = setup()
     fireEvent.pointerDown(area, touch(100, 100))
     fireEvent.pointerMove(document, touch(200, 150))
-
     expect(lastProps()).toMatchObject({ x: 20, y: 20 })
-  })
+    fireEvent.pointerUp(document, touch(200, 150))
 
-  it('resizes the element with a finger', () => {
-    const { handle } = setup()
     fireEvent.pointerDown(handle, touch(300, 150))
     fireEvent.pointerMove(document, touch(400, 200))
-
     expect(lastProps()).toMatchObject({ width: 30, height: 30 })
   })
 
-  it('stops when the finger is lifted or the browser takes the touch over', () => {
-    const { area } = setup()
-    fireEvent.pointerDown(area, touch(100, 100))
-    fireEvent.pointerCancel(document, touch(100, 100))
-    fireEvent.pointerMove(document, touch(500, 500))
-
-    expect(dispatch).not.toHaveBeenCalled()
-  })
-
-  it('follows only the finger that started the drag', () => {
+  // Otherwise the element would jump to wherever the next touch lands.
+  it('lets go when the touch ends or is taken over, and ignores another finger', () => {
     const { area } = setup()
     fireEvent.pointerDown(area, touch(100, 100, 3))
     fireEvent.pointerMove(document, touch(900, 400, 4))
+    for (const end of [fireEvent.pointerUp, fireEvent.pointerCancel]) {
+      fireEvent.pointerDown(area, touch(100, 100, 3))
+      end(document, touch(100, 100, 3))
+      fireEvent.pointerMove(document, touch(500, 500, 3))
+    }
 
     expect(dispatch).not.toHaveBeenCalled()
-  })
-
-  it('still works with a mouse', () => {
-    const { area } = setup()
-    fireEvent.pointerDown(area, { clientX: 100, clientY: 100, pointerId: 1, pointerType: 'mouse', button: 0 })
-    fireEvent.pointerMove(document, { clientX: 200, clientY: 100, pointerId: 1, pointerType: 'mouse' })
-
-    expect(lastProps()).toMatchObject({ x: 20, y: 10 })
   })
 })

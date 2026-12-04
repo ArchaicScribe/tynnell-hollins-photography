@@ -46,6 +46,9 @@ export default function Navbar({
     const isPastOpening = () => {
       const hero = document.querySelector('[data-nav-hero]')
       if (!hero) return window.scrollY > 50
+      // A pinned photo never scrolls away; the section sliding over it is what reaches the bar.
+      const next = hero.hasAttribute('data-pin') ? hero.nextElementSibling : null
+      if (next) return next.getBoundingClientRect().top <= SOLID_AT_PX
       return hero.getBoundingClientRect().bottom <= SOLID_AT_PX
     }
     const update = () => {

@@ -25,3 +25,16 @@ export function studioToday(now: Date = new Date()): Date {
   const [year, month, day] = studioDateString(now).split('-').map(Number)
   return new Date(year, month - 1, day)
 }
+
+/**
+ * A moment as the studio's date in words, "June 1, 2026". Blog dates use it, so a post published
+ * in the evening is not dated the next day, and server and browser agree.
+ */
+export function studioLongDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    timeZone: STUDIO_TIME_ZONE,
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}

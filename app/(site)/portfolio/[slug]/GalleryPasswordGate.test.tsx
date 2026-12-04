@@ -23,6 +23,13 @@ async function submit(status: number) {
 
 // A right password must not be called wrong because the site could not check it.
 describe('entering an album password', () => {
+  it('opens the album when the password is right', async () => {
+    await submit(200)
+
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(screen.queryByText(/incorrect password/i)).toBeNull()
+  })
+
   it('says it is incorrect when it is', async () => {
     await submit(401)
 

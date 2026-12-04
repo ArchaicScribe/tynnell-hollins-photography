@@ -11,6 +11,27 @@
 
 ---
 
+## Testing standard
+
+Agreed with Alex on 2026-12-04. **A test exists to answer one question: "what would go wrong for someone if this stopped working?"** No clear answer, no test.
+
+**What gets tested**
+1. **Scenarios**, things people actually do: a visitor sends an inquiry and it reaches Tynnell; a client pays a deposit and is charged the right amount; a client opens a private album with the right password and nobody else gets in; Tynnell saves a draft and visitors do not see it.
+2. **Cases**, variations that really happen and behave differently: she pastes a YouTube Shorts link; a date falls inside her time off or past the booking window; a section has no photos or words yet. Two inputs that go through the same logic are one case, not two.
+3. **Assumptions** the code relies on that could stop being true: the password length rule only runs when a password is set (it once ran at sign-in and refused older passwords); "today" is the same day on the server as in New Mexico; replacing a photo keeps its address.
+
+**What does not get a test:** colours, sizes, spacing, animation timing and layout (look in the browser, see `docs/visual-checks.md`); searching a file's text for a line of code or a style; something the language, the typecheck or a library already guarantees; a second test of a rule covered elsewhere; a test added only because code changed.
+
+**How a good test is written:** the name says the scenario in plain words; it checks the outcome (sent, charged, shown, refused), not how it was done; it has been seen to fail when the behaviour is broken; outside services are faked, the logic being tested is not.
+
+**Where effort goes, most to least:** money; sign-in, privacy and client galleries; inquiries reaching Tynnell; her content saving and publishing correctly; everything else only where a failure would be hard to notice by looking.
+
+**Before adding or keeping a test:** what goes wrong and for whom, is it already covered, and would this actually catch it? A "no" or a vague answer means it does not go in.
+
+This standard overrides any skill or habit that says every change or every function needs a test.
+
+---
+
 ## Stack
 
 | Layer | Technology |
@@ -75,7 +96,9 @@ git checkout staging && git merge main && git push
 git checkout main
 ```
 
-See Vercel webhook rules below — simultaneous multi-branch pushes drop the production build.
+See Vercel webhook rules below: simultaneous multi-branch pushes drop the production build.
+
+Vercel does not build `dev`, `qa` or `staging` (`git.deploymentEnabled` in `vercel.json`), so they have no preview addresses. Their copies of `main` were half of each day's builds, and the Hobby plan stops all deploys, production included, at about 100 a day.
 
 ---
 
@@ -137,14 +160,14 @@ Two confirmed rules for reliable production deploys:
 - Editor: `/builder` (page list, create/rename/delete/duplicate/reorder, plus In-menu / Homepage toggles) and `/builder/[slug]` (the Puck editor, auth-gated). The editor lazy-loads Puck (`next/dynamic`, `ssr:false`).
 - Public render: `app/(site)/[...slug]/page.tsx` catch-all renders published pages via `@measured/puck/rsc`. It only fills slugs not owned by an explicit route; unknown or unpublished slugs `notFound()`. `app/(site)/page.tsx` renders an `isHomepage` page at `/`; `app/lib/nav.ts` merges `showInNav` pages into the site menu (Navbar + MobileMenu, fed from the `(site)` layout).
 - Block library + config: `app/builder/puck.config.tsx` (Hero, SectionHeading, Text, SplitImageText, Services, Testimonials, CTA, PhotoGallery, FullWidthImage, Spacer, and the Rising Roots blocks Statement, StatsRow, PathChoice, Packages, Steps, FeatureColumns, InquiryForm, Accordion; the Rising Roots blocks carry a per-block "Hide until filled in" switch, see `app/builder/emptyRules.ts`). The Rising Roots inner pages (`/wedding-photography`, `/portraits`, About, My work, Contact) are pure layouts in `app/builder/*Layout.ts` registered in `pageLayouts.ts`, written to the `pages` table by `scripts/write-page-drafts.ts`; `scripts/publish-placeholder-pages.ts` published them with `[Placeholder]` words. Per-section Background/Spacing, per-device visibility (`.pk-hide-mobile` / `.pk-hide-desktop` injected at root), and a Photo Gallery "Taped" style. Image fields use `ImagePickerField` (pick from library or upload). Starter templates in `app/builder/templates.ts`.
-- Launch guard: `pageRenderData` (the one path every public builder page goes through) treats any text starting `[Placeholder]` as blank (`app/builder/hidePlaceholders.ts`): marked-only list items are dropped, blocks then hide by their own empty rules, and a placeholder Hero headline shows the page title. Draft Mode preview and the editor still show the placeholders. A new public render of builder content must go through `pageRenderData` too.
+- Launch guard: `pageRenderData` (the one path every public builder page goes through) treats any text starting `[Placeholder]` as blank (`app/builder/hidePlaceholders.ts`): marked-only list items are dropped, blocks then hide by their own empty rules, and a placeholder Hero headline shows the page title. Draft Mode preview and the editor still show the placeholders. `isPreviewMode` needs a signed-in user as well as the Draft Mode cookie, so signing out ends preview. A new public render of builder content must go through `pageRenderData` too.
 - Live data: public pages fill data-bound blocks with `resolveBlockData` (`app/builder/resolveBlockData.ts`), which reads the database through `app/lib/publicData.ts`; a failed read throws so Next keeps the last good page. The `resolveData` hooks in `puck.config.tsx` are for the editor only and call the `/api/public-*` and `/api/portfolio-*` routes (signed-in only), which use the same readers. A new data-bound block needs a loader in both places (a test checks).
 - Search listing: canonical links, sitemap and `app/robots.ts` use `CANONICAL_URL` (www). A route's search description lives in `app/constants/pageDescriptions.ts` (add an entry for a new page). The home and promoted builder pages redirect from their builder address to their real one, and are listed once in the sitemap. A page that opens on a freeform canvas gets its first Heading text as the h1 (`app/lib/pageHeading.ts`).
 - Save vs publish: `POST /api/builder/save` honors a `publish` flag. Default false saves a DRAFT (leaves `published` untouched); true publishes. Other routes: `/api/builder/{delete,rename,duplicate,reorder,settings}`.
 - KEY GOTCHAS: Puck's preview iframe drops the session cookie on the save fetch (401), so MUST keep `iframe={{ enabled: false }}`. Render props are typed `any` with a file-level eslint-disable (Puck's generic Config carries no per-block prop types). Cross-root-layout links (`/builder` <-> `/admin`) cannot soft-navigate, use plain `<a>` with an eslint-disable.
 
 ### Forced password change
-An invited user is flagged `mustChangePassword` (stored in the sign-in token with `saveToJWT`). While the token says so, `proxy.ts` sends studio pages to `/admin/account` (where `ForcePasswordChange` prompts) and answers every `/api` route except their own account, sign-out and refresh with 403. `ForcePasswordChange` then calls `/api/users/refresh-token` to re-issue the token. A `beforeChange` hook on Users only clears the flag for the account's owner when a new password is sent in the same request, so a request cannot clear it alone. A person flagged while already signed in is held back at their next sign-in, not before.
+An invited user is flagged `mustChangePassword` (stored in the sign-in token with `saveToJWT`). While the token says so, `proxy.ts` sends studio pages to `/admin/account` (where `ForcePasswordChange` prompts) and answers every `/api` route except their own account, sign-out and refresh with 403. The gate reads the sign-in from the cookie and from an `Authorization: JWT` or `Bearer` header, since Payload accepts both. `ForcePasswordChange` then calls `/api/users/refresh-token` to re-issue the token. A `beforeChange` hook on Users only clears the flag for the account's owner when a new password is sent in the same request, so a request cannot clear it alone. A person flagged while already signed in is held back at their next sign-in, not before.
 
 ### Payload admin components
 Any time a custom component is added to a collection or global config (Cell, Field, custom view, RowLabel, etc.):
@@ -222,6 +245,8 @@ to do the loading.
 | `app/lib/publicPosts.ts` | `publicPostsWhere()`: every public read of blog posts goes through it (published, and the publish date has arrived) |
 | `app/lib/constants.ts` | `CONTACT_EMAIL`, `EMAIL_FROM` (single source of truth) |
 | `app/lib/validation.ts` | Form validation helpers |
+| `app/lib/galleryAccess.ts` | The protected album cookie (`gauth_<slug>`): `makeGalleryToken` / `checkGalleryToken`. Signed with the album's password hash and an end date (30 days), checked on the server. Every place that lets someone into a protected album uses it |
+| `app/lib/signInLimit.ts` | Per-address limit on sign-in (10 per 15 minutes) and password reset requests (5 per hour), a `beforeOperation` hook on Users. Lets attempts through if Redis is down; the account lock still applies |
 | `app/lib/securityLog.ts` | `logSecurity()` writes one `[security] {json}` line (search Vercel logs for it): failed and successful sign-ins, refused requests, account changes, deletions, album password misses, rate limits, bot check refusals, cron refusals. Applied to every collection in `payload.config.ts` with `withSecurityLog`. Never pass passwords, tokens or visitor email addresses |
 | `app/lib/emails.ts` | Email HTML templates |
 | `app/lib/ratelimit.ts` | Rate limiting via Upstash |

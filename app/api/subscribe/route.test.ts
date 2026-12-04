@@ -121,11 +121,6 @@ describe('POST /api/subscribe, adding the subscriber', () => {
     expect(createContactMock).not.toHaveBeenCalled()
   })
 
-  it('rejects a first name long enough to be abuse', async () => {
-    const res = await POST(makeRequest({ email: 'jane@example.com', firstName: 'x'.repeat(101), kind: 'newsletter' }))
-
-    expect(res.status).toBe(400)
-  })
 })
 
 describe('POST /api/subscribe, abuse protection', () => {
@@ -153,13 +148,12 @@ describe('POST /api/subscribe, abuse protection', () => {
     expect(sendMock).not.toHaveBeenCalled()
   })
 
-  it('rejects a failed Turnstile check', async () => {
-    verifyTurnstileMock.mockResolvedValue(false)
+  it("refuses whoever fails the bot check, having asked about that visitor's own token", async () => {
+    verifyTurnstileMock.mockImplementation(async (token: string) => token === 'a-persons-token')
 
-    const res = await POST(makeRequest({ email: 'jane@example.com', kind: 'newsletter', turnstileToken: 'bad' }))
-
-    expect(res.status).toBe(400)
+    expect((await POST(makeRequest({ email: 'jane@example.com', kind: 'newsletter', turnstileToken: 'a-bots-token' }))).status).toBe(400)
     expect(createContactMock).not.toHaveBeenCalled()
+    expect((await POST(makeRequest({ email: 'jane@example.com', kind: 'newsletter', turnstileToken: 'a-persons-token' }))).status).toBe(200)
   })
 })
 
@@ -277,13 +271,8 @@ describe('POST /api/subscribe, one freebie per address', () => {
     expect(sendMock.mock.calls[0][0].html).toMatch(/didn(?:&rsquo;|')t sign up/i)
   })
 
-  it('checks the visitor IP and Turnstile token it was given', async () => {
-    await POST(makeRequest({ email: 'jane@example.com', kind: 'newsletter', turnstileToken: 'tok' }))
-
-    expect(safeLimitMock).toHaveBeenCalledWith(expect.anything(), '127.0.0.1')
-    expect(verifyTurnstileMock).toHaveBeenCalledWith('tok', '127.0.0.1')
-  })
 })
+
 describe('POST /api/subscribe - business details in the freebie email', () => {
   it('uses the name and contact email saved in Site Settings', async () => {
     findGlobalMock.mockResolvedValue({

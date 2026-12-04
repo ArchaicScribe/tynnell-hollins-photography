@@ -86,15 +86,6 @@
   overflow: hidden;
 }
 
-.placeholderLabel {
-  font-family: var(--font-body);
-  font-size: 0.7rem;
-  color: var(--color-detail);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  opacity: 0.5;
-}
-
 .caption {
   font-family: var(--font-body);
   font-size: 0.7rem;

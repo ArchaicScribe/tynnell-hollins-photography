@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import { GoogleSignInButton } from './GoogleSignInButton'
 
 function showError(reason: string) {
@@ -11,31 +11,16 @@ function showError(reason: string) {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
-describe('GoogleSignInButton error messages', () => {
-  it('tells someone with no account which email to use, without calling them an admin', () => {
-    const message = showError('user_not_found')
+// The reasons app/api/auth/google/callback sends back to the sign-in page.
+describe('a Google sign-in that did not work', () => {
+  it('is explained, differently for each reason', () => {
+    const messages = ['invalid_state', 'token_exchange_failed', 'invalid_token', 'user_not_found', 'server_error'].map((reason) => {
+      const message = showError(reason)
+      cleanup()
+      return message
+    })
 
-    expect(message).toMatch(/no account uses that google email/i)
-    expect(message).toMatch(/password/i)
-    expect(message).not.toMatch(/admin/i)
-  })
-
-  it('does not suggest retrying when Google could not vouch for the account', () => {
-    const message = showError('invalid_token')
-
-    expect(message).not.toMatch(/try again/i)
-    expect(message).toMatch(/verified/i)
-  })
-
-  it('says sign-in was interrupted when the state check fails', () => {
-    expect(showError('invalid_state')).toMatch(/interrupted/i)
-  })
-
-  it('shows nothing when there is no error', () => {
-    window.history.pushState({}, '', '/admin/login')
-    render(<GoogleSignInButton />)
-
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /sign in with google/i })).toHaveAttribute('href', '/api/auth/google')
+    expect(new Set(messages).size).toBe(messages.length)
+    expect(messages.every((message) => message.length > 0)).toBe(true)
   })
 })

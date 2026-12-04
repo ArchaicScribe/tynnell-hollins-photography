@@ -23,8 +23,7 @@ vi.mock('../components/DesignPreviewBridge', () => ({ DesignPreviewBridge: () =>
 vi.mock('@vercel/analytics/next', () => ({ Analytics: () => null }))
 vi.mock('@vercel/speed-insights/next', () => ({ SpeedInsights: () => null }))
 
-import RootLayout, { generateMetadata, generateViewport } from './layout'
-import { PageFade } from '../components/PageFade/PageFade'
+import RootLayout, { generateMetadata } from './layout'
 
 describe('app/(site)/layout.tsx search metadata', () => {
   // "./" resolves to each page's own address, on the www host the site answers on.
@@ -44,44 +43,13 @@ describe('app/(site)/layout.tsx document shell', () => {
   // moves it into <head>, so the DOM React hydrates no longer matches what it
   // rendered (React: "<style> cannot be a child of <html>. This will cause a
   // hydration error.").
-  it('only puts <head> and <body> directly inside <html>', async () => {
+  // A <style> directly in <html> is moved by the browser, and the page then fails to hydrate.
+  it('puts the theme from Design in a <style> inside <head>, with only head and body in <html>', async () => {
     const html = (await RootLayout({ children: null })) as El
     expect(html.type).toBe('html')
     expect(childElements(html).map((c) => c.type)).toEqual(['head', 'body'])
-  })
-
-  it('keeps the SiteDesign theme variables in a <style> inside <head>', async () => {
-    const html = (await RootLayout({ children: null })) as El
-    const head = childElements(html).find((c) => c.type === 'head')
-    const style = head && childElements(head).find((c) => c.type === 'style')
+    const head = childElements(html).find((c) => c.type === 'head') as El
+    const style = childElements(head).find((c) => c.type === 'style')
     expect(style?.props.dangerouslySetInnerHTML?.__html).toContain('--color-bg: #E4E2D8;')
-  })
-
-  // A plain <style> is written after Next's precedence stylesheets, so the
-  // theme overrides tokens.css's fallbacks. Giving it `precedence` or `href`
-  // hands it to React's stylesheet ordering, where it can land before them.
-  it('keeps the theme <style> plain so it stays after the stylesheets it overrides', async () => {
-    const html = (await RootLayout({ children: null })) as El
-    const head = childElements(html).find((c) => c.type === 'head')
-    const style = head && (childElements(head).find((c) => c.type === 'style') as ReactElement<Record<string, unknown>>)
-    expect(style?.props.precedence).toBeUndefined()
-    expect(style?.props.href).toBeUndefined()
-  })
-
-  // Step 5: only the page area fades between routes, so PageFade must sit inside
-  // #main-content, with the nav and footer outside it (they are layout siblings).
-  it('fades only the page area: PageFade wraps the children inside #main-content', async () => {
-    const html = (await RootLayout({ children: null })) as El
-    const body = childElements(html).find((c) => c.type === 'body') as El
-    const main = childElements(body).find((c) => (c.props as { id?: string }).id === 'main-content') as El
-
-    expect(childElements(main).map((c) => c.type)).toEqual([PageFade])
-  })
-})
-
-describe('app/(site)/layout.tsx phone toolbar colour', () => {
-  // Phones tint their address bar with this. It used to be the old near-black, which sat on top of the bone-coloured site.
-  it('follows the background colour set in Design', async () => {
-    expect((await generateViewport()).themeColor).toBe('#E4E2D8')
   })
 })

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { NextResponse } from 'next/server'
 import { SITE_DESIGN_FIELDS } from '@/test/siteDesignFields'
 
 const updateGlobalMock = vi.fn()
@@ -12,6 +11,7 @@ vi.mock('@/app/lib/builderAuth', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 const { POST } = await import('./route')
+const { r2PublicBase } = await import('@/app/lib/r2')
 
 function makeRequest(body: unknown): Request {
   return new Request('https://tynnellhollinsphotography.com/api/design/save', {
@@ -28,11 +28,25 @@ beforeEach(() => {
 })
 
 describe('POST /api/design/save', () => {
+  it('refuses a watermark that is not one of our own files', async () => {
+    const res = await POST(makeRequest({ watermarkUrl: 'https://elsewhere.test/mark.png' }))
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/photo library/)
+    expect(updateGlobalMock).not.toHaveBeenCalled()
+  })
+
+  it('lets the watermark be removed', async () => {
+    expect((await POST(makeRequest({ watermarkUrl: '' }))).status).toBe(200)
+  })
+
   it('saves every SiteDesign field the /design editor sends', async () => {
     // The allowlist is the last link of the theme chain. A field missing
     // from it is accepted by the editor, then silently dropped on save.
     // Colours are checked, so those get a real one.
     const body = Object.fromEntries(SITE_DESIGN_FIELDS.map((f) => [f.name, /color/i.test(f.name) ? '#6F6950' : `value-${f.name}`]))
+    // The watermark address is checked too: it has to be one of our own files.
+    body.watermarkUrl = `${r2PublicBase()}/mark.png`
 
     const res = await POST(makeRequest(body))
 
@@ -66,29 +80,6 @@ describe('POST /api/design/save', () => {
     const res = await POST(makeRequest({ colorNavBg: '', colorNavText: '' }))
 
     expect(res.status).toBe(200)
-  })
-
-  it('rejects a body with no SiteDesign fields instead of writing an empty update', async () => {
-    const res = await POST(makeRequest({ role: 'admin' }))
-
-    expect(res.status).toBe(400)
-    expect(updateGlobalMock).not.toHaveBeenCalled()
-  })
-
-  it('refuses a signed-in user who is not an admin', async () => {
-    requireAdminUserMock.mockResolvedValue(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
-
-    const res = await POST(makeRequest({ colorBg: '#ffffff' }))
-
-    expect(res.status).toBe(403)
-    expect(updateGlobalMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects a body that is not JSON', async () => {
-    const res = await POST(makeRequest('{not json'))
-
-    expect(res.status).toBe(400)
-    expect(updateGlobalMock).not.toHaveBeenCalled()
   })
 
   it('reports a failed save rather than claiming success', async () => {

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ProtectedImage } from '@/app/components/ProtectedImage/ProtectedImage'
 import styles from './CategoryPhotoGrid.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { useSwipe, wrapTab } from '@/app/lib/lightbox'
 
 export type CategoryPhoto = {
   id: string
@@ -41,7 +42,9 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const [imgLoading, setImgLoading] = useState(false)
-  const touchStartX = useRef<number | null>(null)
+  // The photo that failed to load, so the viewer can say so instead of spinning.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -49,8 +52,9 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
   const hasMore = visibleCount < photos.length
 
   const closeLightbox = useCallback(() => setLightboxIdx(null), [])
-  const prevPhoto = useCallback(() => { setImgLoading(true); setLightboxIdx(i => i !== null ? (i - 1 + visiblePhotos.length) % visiblePhotos.length : null) }, [visiblePhotos.length])
-  const nextPhoto = useCallback(() => { setImgLoading(true); setLightboxIdx(i => i !== null ? (i + 1) % visiblePhotos.length : null) }, [visiblePhotos.length])
+  // With one photo there is nowhere to move to, and the same image never reports loading twice.
+  const prevPhoto = useCallback(() => { if (visiblePhotos.length < 2) return; setImgLoading(true); setLightboxIdx(i => i !== null ? (i - 1 + visiblePhotos.length) % visiblePhotos.length : null) }, [visiblePhotos.length])
+  const nextPhoto = useCallback(() => { if (visiblePhotos.length < 2) return; setImgLoading(true); setLightboxIdx(i => i !== null ? (i + 1) % visiblePhotos.length : null) }, [visiblePhotos.length])
 
   const openPhoto = useCallback((i: number) => {
     previousFocusRef.current = document.activeElement as HTMLElement
@@ -69,6 +73,7 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
       if (e.key === 'Escape') closeLightbox()
       else if (e.key === 'ArrowLeft') prevPhoto()
       else if (e.key === 'ArrowRight') nextPhoto()
+      else if (e.key === 'Tab') wrapTab(e, dialogRef.current)
     }
     window.addEventListener('keydown', handler)
     document.body.style.overflow = 'hidden'
@@ -85,6 +90,8 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
   }, [lightboxIdx, visiblePhotos])
 
   const currentPhoto = lightboxIdx !== null ? visiblePhotos[lightboxIdx] : null
+  const currentSrc = currentPhoto?.fullUrl ?? currentPhoto?.imageUrl ?? ''
+  const swipe = useSwipe(prevPhoto, nextPhoto)
 
   if (!photos.length) {
     return (
@@ -140,20 +147,13 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
 
       {currentPhoto !== null && lightboxIdx !== null && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={`Photo ${lightboxIdx + 1} of ${visiblePhotos.length}`}
           style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.96)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           onClick={closeLightbox}
-          onTouchStart={e => { touchStartX.current = e.touches[0].clientX }}
-          onTouchEnd={e => {
-            if (touchStartX.current === null) return
-            const delta = e.changedTouches[0].clientX - touchStartX.current
-            touchStartX.current = null
-            if (Math.abs(delta) < 50) return
-            e.stopPropagation()
-            if (delta < 0) nextPhoto(); else prevPhoto()
-          }}
+          {...swipe}
         >
           {visiblePhotos.length > 1 && (
             <button type="button" onClick={e => { e.stopPropagation(); prevPhoto() }} aria-label="Previous photo" style={{ ...NAV_BTN, left: '1rem' }}>&#8592;</button>
@@ -164,15 +164,22 @@ export default function CategoryPhotoGrid({ photos }: { photos: CategoryPhoto[] 
               <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
             </div>
           )}
+          {!imgLoading && failedSrc === currentSrc && (
+            <p role="alert" style={{ position: 'absolute', color: '#d6d1ce', fontFamily: 'var(--font-body)', fontSize: '0.85rem', textAlign: 'center', padding: '0 2rem', pointerEvents: 'none' }}>
+              This photo could not be loaded.
+            </p>
+          )}
+
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', maxWidth: '90vw', maxHeight: '90vh' }} onClick={e => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={currentPhoto.fullUrl ?? currentPhoto.imageUrl ?? ''}
+              src={currentSrc}
               alt={usableAlt(currentPhoto.alt) ?? usableAlt(currentPhoto.title) ?? ''}
               draggable={false}
-              onLoad={() => setImgLoading(false)}
+              onLoad={() => { setImgLoading(false); setFailedSrc(null) }}
+              onError={() => { setImgLoading(false); setFailedSrc(currentSrc) }}
               onContextMenu={e => e.preventDefault()}
-              style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', display: 'block', userSelect: 'none', opacity: imgLoading ? 0 : 1, transition: 'opacity 0.2s' }}
+              style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', display: 'block', userSelect: 'none', opacity: imgLoading || failedSrc === currentSrc ? 0 : 1, transition: 'opacity 0.2s' }}
             />
           </div>
           {visiblePhotos.length > 1 && (

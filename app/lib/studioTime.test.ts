@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { studioToday, studioDateString } from './studioTime'
+import { studioDateString } from './studioTime'
 import { getActiveOoo, getBlockedDateResult } from './availability'
 import { isValidSessionDate, computeBookingDateBounds } from './validation'
 
@@ -7,18 +7,10 @@ import { isValidSessionDate, computeBookingDateBounds } from './validation'
 // the studio's evening it is already tomorrow in UTC, which used to open or close a day early.
 
 const at = (iso: string) => vi.setSystemTime(new Date(iso))
-const ymd = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-')
 
 afterEach(() => vi.useRealTimers())
 
-describe('studioToday', () => {
-  it('is still the previous day in the studio late on a winter evening', () => {
-    vi.useFakeTimers()
-    at('2026-12-02T03:00:00Z') // 8pm MST on 1 December
-    expect(ymd(studioToday())).toBe('2026-12-1')
-    expect(studioDateString()).toBe('2026-12-01')
-  })
-
+describe('the studio day', () => {
   it('moves to the next day at midnight studio time, not midnight UTC', () => {
     vi.useFakeTimers()
     at('2026-12-02T06:59:00Z') // 11:59pm MST

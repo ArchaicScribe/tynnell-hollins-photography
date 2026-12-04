@@ -21,13 +21,20 @@
   object-position: center top;
 }
 
-.placeholderLabel {
-  font-family: var(--font-body);
-  font-size: 0.7rem;
-  color: var(--color-detail);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  opacity: 0.4;
+/* With no headshot the words stand alone, centred. */
+.section.noPhoto {
+  grid-template-columns: 1fr;
+  min-height: 0;
+  justify-items: center;
+  text-align: center;
+}
+
+.noPhoto .cta {
+  align-self: center;
+}
+
+.noPhoto .body {
+  margin-inline: auto;
 }
 
 .content {

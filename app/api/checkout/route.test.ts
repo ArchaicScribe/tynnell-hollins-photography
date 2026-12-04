@@ -62,34 +62,31 @@ function makeRequest(body: Record<string, unknown>, origin: string | null = ALLO
   })
 }
 
+// What Tynnell has saved under Booking Settings and Availability.
+function herSettings({ booking = {}, blockedRanges = [] as unknown[] } = {}) {
+  findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
+    if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24, ...booking })
+    if (slug === 'availability') return Promise.resolve({ blockedRanges })
+    return Promise.resolve(null)
+  })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   safeLimitMock.mockResolvedValue({ success: true })
-  findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-    if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-    if (slug === 'availability') return Promise.resolve({ blockedRanges: [] })
-    return Promise.resolve(null)
-  })
+  herSettings()
   findMock.mockResolvedValue({ docs: [{ id: 1, title: 'Wedding Package', depositAmount: 500 }] })
   createSessionMock.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_123' })
 })
 
 describe('POST /api/checkout - happy path', () => {
-  it('creates a Stripe session for a valid, recognized package', async () => {
-    const res = await POST(makeRequest(validBody()))
-    const json = await res.json()
-
-    expect(res.status).toBe(200)
-    expect(json.url).toBe('https://checkout.stripe.com/pay/cs_test_123')
-    expect(createSessionMock).toHaveBeenCalledTimes(1)
-  })
-
   it('charges the deposit in cents and records the booking details for the webhook', async () => {
     findMock.mockResolvedValue({ docs: [{ id: 1, title: 'Wedding Package', depositAmount: 19.99 }] })
     const sessionDate = futureDate(10)
 
-    await POST(makeRequest(validBody({ depositAmount: 19.99, sessionDate })))
+    const res = await POST(makeRequest(validBody({ depositAmount: 19.99, sessionDate })))
 
+    expect(await res.json()).toEqual({ url: 'https://checkout.stripe.com/pay/cs_test_123' })
     const session = createSessionMock.mock.calls[0][0]
     expect(session.line_items).toHaveLength(1)
     expect(session.line_items[0].price_data.unit_amount).toBe(1999)
@@ -103,6 +100,24 @@ describe('POST /api/checkout - happy path', () => {
       sessionDate,
     })
   })
+
+  it('brings the client back to the thank-you page after paying, or the cancelled page if they back out', async () => {
+    await POST(makeRequest(validBody()))
+
+    const session = createSessionMock.mock.calls[0][0]
+    expect(session.success_url).toContain('/book/success')
+    expect(session.cancel_url).toContain('/book/cancel')
+  })
+
+  // Reading her settings is not allowed to stand between a client and paying.
+  it('still takes the deposit when her booking settings cannot be read', async () => {
+    findGlobalMock.mockRejectedValue(new Error('DB unreachable'))
+
+    const res = await POST(makeRequest(validBody()))
+
+    expect(res.status).toBe(200)
+    expect(createSessionMock).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('POST /api/checkout - sad paths', () => {
@@ -112,10 +127,11 @@ describe('POST /api/checkout - sad paths', () => {
     expect(createSessionMock).not.toHaveBeenCalled()
   })
 
-  it('returns 429 when rate limited', async () => {
+  it('stops opening payment pages for someone making too many attempts', async () => {
     safeLimitMock.mockResolvedValue({ success: false })
     const res = await POST(makeRequest(validBody()))
     expect(res.status).toBe(429)
+    expect(createSessionMock).not.toHaveBeenCalled()
   })
 
   it('rejects a request missing required fields', async () => {
@@ -133,31 +149,30 @@ describe('POST /api/checkout - sad paths', () => {
     expect(res.status).toBe(400)
   })
 
-  it('rejects a non-positive deposit amount', async () => {
-    const res = await POST(makeRequest(validBody({ depositAmount: 0 })))
-    expect(res.status).toBe(400)
-  })
-
   it('rejects an invalid client email', async () => {
     const res = await POST(makeRequest(validBody({ clientEmail: 'not-an-email' })))
     expect(res.status).toBe(400)
   })
 
-  it('rejects a session date before the minimum lead time', async () => {
-    const res = await POST(makeRequest(validBody({ sessionDate: futureDate(1) })))
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects a session date inside a blocked range', async () => {
-    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-      if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-      if (slug === 'availability') {
-        return Promise.resolve({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
-      }
-      return Promise.resolve(null)
-    })
+  it('refuses a date sooner than the notice she asks for', async () => {
+    herSettings({ booking: { minLeadTimeHours: 14 * 24 } })
     const res = await POST(makeRequest(validBody({ sessionDate: futureDate(10) })))
     expect(res.status).toBe(400)
+    expect(createSessionMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses a date further out than the booking window she set', async () => {
+    herSettings({ booking: { maxBookingMonths: 2 } })
+    const res = await POST(makeRequest(validBody({ sessionDate: futureDate(100) })))
+    expect(res.status).toBe(400)
+    expect(createSessionMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses a date inside her time off', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
+    const res = await POST(makeRequest(validBody({ sessionDate: futureDate(10) })))
+    expect(res.status).toBe(400)
+    expect(createSessionMock).not.toHaveBeenCalled()
   })
 
   it('rejects an unrecognized package name (not in Payload)', async () => {

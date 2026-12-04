@@ -20,7 +20,7 @@ type BookingState = {
   sessionDate: string
 }
 
-export default function BookClient({ packages, minDate, maxDate }: { packages: BookingPackage[]; minDate: string; maxDate: string }) {
+export default function BookClient({ packages, hasServices = false, minDate, maxDate }: { packages: BookingPackage[]; hasServices?: boolean; minDate: string; maxDate: string }) {
   const searchParams = useSearchParams()
   const packageParam = searchParams.get('package')
   const matched = packageParam ? packages.find(p => slugifyServiceTitle(p.title) === packageParam) : null
@@ -37,6 +37,13 @@ export default function BookClient({ packages, minDate, maxDate }: { packages: B
     firstInputRef.current?.focus()
     formRef.current?.closest('article')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [activeId])
+
+  // The Back button from Stripe can restore this page from memory, still marked as leaving.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => { if (e.persisted) setLoading(false) }
+    window.addEventListener('pageshow', restored)
+    return () => window.removeEventListener('pageshow', restored)
+  }, [])
 
   const selected = packages.find((p) => p.id === activeId)
 
@@ -90,7 +97,7 @@ export default function BookClient({ packages, minDate, maxDate }: { packages: B
         </p>
         <div className={styles.emptyActions}>
           <Link href="/contact" className={styles.emptyBtn}>Send an Inquiry</Link>
-          <Link href="/services" className={styles.emptyBtnSecondary}>View Services</Link>
+          {hasServices && <Link href="/services" className={styles.emptyBtnSecondary}>View Services</Link>}
         </div>
       </div>
     )

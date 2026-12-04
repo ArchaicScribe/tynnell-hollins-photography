@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildAbout, aboutWordsFromCurrent, BLANK_ABOUT_WORDS } from './aboutLayout'
+import { aboutWordsFromCurrent, BLANK_ABOUT_WORDS } from './aboutLayout'
 import { layoutForSlug } from './pageLayouts'
 
 // The shape of the live About page (page 33): freeform sections of text,
@@ -38,76 +38,27 @@ const liveAbout = {
   ],
 }
 
-describe('aboutWordsFromCurrent', () => {
-  it('carries the live About words and photos over by position', () => {
-    const w = aboutWordsFromCurrent(liveAbout)
+// Rebuilding the About page must not lose what she already wrote.
+describe('rebuilding the About page', () => {
+  it('keeps her words, photos and session types', () => {
+    const page = layoutForSlug('about', liveAbout)!
+    const built = JSON.stringify(page)
 
-    expect(w).toMatchObject({
-      heroImage: '/selfie-3.jpg',
-      heroEyebrow: 'About',
-      heroHeading: 'Tynnell Hollins',
-      heroSubheading: 'The Woman Behind the Lens',
-      storyImage: '/selfie-4.jpg',
-      storyEyebrow: 'My Story',
-      storyHeading: 'Where It All Began',
-      storyBody: 'Based in New Mexico.',
-      beliefEyebrow: 'What I Believe',
-      beliefLead: 'I do not just take photographs',
-      beliefBody: 'I preserve the in-between moments.',
-      shootEyebrow: 'What I Shoot',
-      ctaHeading: 'Ready to Create Something Beautiful?',
-      ctaSubtext: 'I would love to hear your story.',
-      ctaButtonText: 'Book a Session',
-      ctaButtonHref: '/contact',
+    for (const kept of Object.values(aboutWordsFromCurrent(liveAbout)).filter((v) => typeof v === 'string' && v)) {
+      expect.soft(built, String(kept)).toContain(JSON.stringify(kept).slice(1, -1))
+    }
+    expect(aboutWordsFromCurrent(liveAbout)).toMatchObject({
+      heroImage: '/selfie-3.jpg', heroHeading: 'Tynnell Hollins', storyImage: '/selfie-4.jpg', storyBody: 'Based in New Mexico.',
+      beliefBody: 'I preserve the in-between moments.', ctaButtonHref: '/contact',
     })
-  })
-
-  it('keeps the session types block exactly as it was', () => {
-    expect(aboutWordsFromCurrent(liveAbout).specialties).toEqual(specialtiesProps)
+    expect(page.content.find((b) => b.type === 'SpecialtiesReveal')?.props).toEqual(specialtiesProps)
   })
 
   it('gives blanks, not a crash, for empty or odd content', () => {
     for (const odd of [undefined, null, {}, { content: 'nope' }, { content: [null, 3, {}] }]) {
-      const w = aboutWordsFromCurrent(odd)
-      expect(w.specialties).toBeNull()
-      const { specialties, ...words } = w
-      void specialties
+      const { specialties, ...words } = aboutWordsFromCurrent(odd)
+      expect(specialties).toBeNull()
       expect(words).toEqual(BLANK_ABOUT_WORDS)
     }
-  })
-})
-
-describe('buildAbout', () => {
-  it('puts the carried hero photo and words on the Hero', () => {
-    const w = aboutWordsFromCurrent(liveAbout)
-    const hero = buildAbout(w, w.specialties).content[0]
-
-    expect(hero.type).toBe('Hero')
-    expect(hero.props).toMatchObject({ imageUrl: '/selfie-3.jpg', heading: 'Tynnell Hollins', subheading: 'The Woman Behind the Lens' })
-  })
-
-  it('includes the session types and their heading only when they were carried over', () => {
-    const w = aboutWordsFromCurrent(liveAbout)
-    const withIt = buildAbout(w, w.specialties).content.map((b) => b.type)
-    const blank = buildAbout().content.map((b) => b.type)
-
-    expect(withIt).toContain('SpecialtiesReveal')
-    expect(withIt).toContain('SectionHeading')
-    expect(blank).not.toContain('SpecialtiesReveal')
-    expect(blank).not.toContain('SectionHeading')
-  })
-
-  it('gives every block a unique id, with or without carried words', () => {
-    const w = aboutWordsFromCurrent(liveAbout)
-    for (const data of [buildAbout(), buildAbout(w, w.specialties)]) {
-      const ids = data.content.map((b) => (b.props as { id: string }).id)
-      expect(new Set(ids).size).toBe(ids.length)
-    }
-  })
-
-  it('is what the about page address builds from its current content', () => {
-    const w = aboutWordsFromCurrent(liveAbout)
-
-    expect(layoutForSlug('about', liveAbout)).toEqual(buildAbout(w, w.specialties))
   })
 })

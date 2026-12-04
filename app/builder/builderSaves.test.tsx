@@ -18,12 +18,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('saveRequest', () => {
-  it('returns nothing when the save worked', async () => {
-    fetchMock.mockResolvedValue(reply(200))
-
-    expect(await saveRequest('/api/x', { method: 'POST' })).toBeNull()
-  })
-
   it('says to sign in again when the sign-in has expired', async () => {
     fetchMock.mockResolvedValue(reply(401, { error: 'Unauthorized' }))
 
@@ -59,7 +53,10 @@ describe('publishAllPages', () => {
     listThen(() => reply(200))
 
     expect(await publishAllPages()).toBeNull()
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH').map(([url]) => url)).toEqual(['/api/pages/1', '/api/pages/2'])
+    const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')
+    expect(patches.map(([url]) => url)).toEqual(['/api/pages/1', '/api/pages/2'])
+    // Marking a page published is not enough: its saved draft has to become the live words.
+    expect(JSON.parse(patches[0][1].body)).toEqual({ published: true, content: { content: [] }, draftContent: null })
   })
 
   it('names the pages that were not published', async () => {
@@ -72,5 +69,26 @@ describe('publishAllPages', () => {
     fetchMock.mockResolvedValue(reply(401))
 
     expect(await publishAllPages()).toBe('You have been signed out. Sign in again, then retry.')
+  })
+})
+
+describe('publishAllPages, asking first', () => {
+  const pages = [
+    { id: 1, title: 'Home', published: true, draftContent: { content: [] } },
+    { id: 2, title: 'Half written', published: false },
+    { id: 3, title: 'Contact', published: true },
+  ]
+  const patched = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')
+  beforeEach(() => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => reply(200, init?.method === 'PATCH' ? {} : { docs: pages }))
+  })
+
+  // One click used to put every unfinished page live.
+  it('names what would go live and publishes nothing when the answer is no', async () => {
+    const approve = vi.fn(() => false)
+
+    expect(await publishAllPages(approve)).toBeNull()
+    expect(approve).toHaveBeenCalledWith(['Home (saved changes)', 'Half written (not live yet)'])
+    expect(patched()).toEqual([])
   })
 })

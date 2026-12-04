@@ -73,61 +73,53 @@ async function waitForLiveData() {
   await new Promise((r) => setTimeout(r, 300))
 }
 
-describe('EditorClient site theme', () => {
-  it('puts the site theme on the page canvas', async () => {
-    const { container } = render(
-      <EditorClient slug="home-builder" title="Home" published hasDraft={false} initialData={savedHome()} promotedRoute={null} themeCss="[data-puck-preview] { --color-bg: #E4E2D8; }" />,
-    )
-    await waitForLiveData()
-
-    const styles = [...document.querySelectorAll('style')].map((el) => el.textContent ?? '')
-    expect(styles.some((css) => css.includes('--color-bg: #E4E2D8;'))).toBe(true)
-    expect(container).toBeTruthy()
-  })
-})
-
 describe('EditorClient unsaved-changes tracking', () => {
-  it('opening a page without editing it does not report unsaved changes', async () => {
+  it('does not report unsaved changes, or warn on leaving, when a page is only opened', async () => {
+    const addListener = vi.spyOn(window, 'addEventListener')
     openEditor()
     await waitForLiveData()
 
     expect(screen.queryByText('Unsaved changes')).toBeNull()
     expect(screen.getByText('Live on site')).toBeTruthy()
-  })
-
-  it('opening a page without editing it does not arm the leave-site warning', async () => {
-    const addListener = vi.spyOn(window, 'addEventListener')
-    openEditor()
-    await waitForLiveData()
-
     expect(addListener.mock.calls.filter(([type]) => type === 'beforeunload')).toEqual([])
     addListener.mockRestore()
   })
 })
 
 describe('EditorClient preview', () => {
+  // The tab has to be opened by the click itself. Safari refuses one opened after the save.
   const openPreview = async (saveStatus: number) => {
-    const opened = vi.fn()
+    const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() }
+    const opened = vi.fn(() => tab)
+    let openedBeforeSaving = false
     vi.stubGlobal('open', opened)
-    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
-      String(url).includes('/api/builder/save') ? new Response('{}', { status: saveStatus }) : liveApi(),
-    ))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (!String(url).includes('/api/builder/save')) return liveApi()
+      openedBeforeSaving = opened.mock.calls.length > 0
+      return new Response('{}', { status: saveStatus })
+    }))
     openEditor()
     await waitForLiveData()
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     await new Promise((r) => setTimeout(r, 300))
-    return opened
+    return { tab, openedBeforeSaving: () => openedBeforeSaving }
   }
 
-  it('opens the preview once the draft is saved', async () => {
-    expect(await openPreview(200)).toHaveBeenCalledWith('/api/builder-preview?slug=home-builder', '_blank', 'noopener,noreferrer')
+  it('opens the tab at the click and sends it to the preview once the draft is saved', async () => {
+    const { tab, openedBeforeSaving } = await openPreview(200)
+
+    expect(openedBeforeSaving()).toBe(true)
+    expect(tab.location.href).toBe('/api/builder-preview?slug=home-builder')
+    expect(tab.opener).toBeNull()
+    expect(tab.close).not.toHaveBeenCalled()
   })
 
   // Otherwise the older saved draft opens and looks like the current page.
-  it('does not open an old version when the draft could not be saved', async () => {
-    const opened = await openPreview(401)
+  it('does not open an old version when the draft could not be saved, and says why', async () => {
+    const { tab } = await openPreview(401)
 
-    expect(opened).not.toHaveBeenCalled()
-    expect(screen.getByText('Save failed - try again')).toBeTruthy()
+    expect(tab.close).toHaveBeenCalled()
+    expect(tab.location.href).toBe('')
+    expect(screen.getByText('You have been signed out. Sign in again, then retry.')).toBeTruthy()
   })
 })

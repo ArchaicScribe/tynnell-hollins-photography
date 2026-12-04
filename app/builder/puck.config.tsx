@@ -17,18 +17,19 @@ import { ImagePickerField } from './ImagePickerField'
 import { FreeformPhotoCanvasField } from './FreeformPhotoCanvasField'
 import { ScrollFadeImage } from './ScrollFadeImage'
 import { ParallaxLayer } from './ParallaxLayer'
-import { ScrollCrossfade } from './ScrollCrossfade'
 import { FadeUp } from './FadeUp'
 import { STAGGER_CSS, staggerItem } from './stagger'
 import type { PhotoMovement } from '@/app/hooks/parallax'
 import { SpecialtiesRevealBlock } from './SpecialtiesRevealBlock'
 import { PhotoCarouselBlock } from './PhotoCarouselBlock'
 import { ImageSlideshowBlock } from './ImageSlideshowBlock'
+import { PinOffset } from './PinOffset'
 import CategoryPhotoGrid from '@/app/(site)/portfolio/_components/CategoryPhotoGrid'
 import AlbumGridComponent from '@/app/(site)/portfolio/_components/AlbumGrid'
 import ServicesGridComponent from '@/app/(site)/services/_components/ServicesGrid'
 import TestimonialsListComponent from '@/app/(site)/testimonials/_components/TestimonialsList'
 import StickyPanelsComponent from '@/app/components/StickyPanels/StickyPanels'
+import PaneWindow from '@/app/components/StickyPanels/PaneWindow'
 import EmailSignupFormComponent from '@/app/components/EmailSignup/EmailSignupForm'
 import BlogClientComponent from '@/app/(site)/blog/BlogClient'
 import { AccordionBlock } from './AccordionBlock'
@@ -92,6 +93,8 @@ function bandText(background?: string): React.CSSProperties {
   return {
     '--color-heading': 'var(--band-cream)',
     '--color-body': 'var(--band-cream)',
+    // The page's error red is mixed from its dark text colour, unreadable on a band.
+    '--color-error': 'var(--band-cream)',
     '--color-detail': 'color-mix(in srgb, var(--band-cream) 78%, transparent)',
     '--color-btn-bg': 'var(--band-cream)',
     '--color-btn-text': 'var(--color-bg)',
@@ -102,15 +105,20 @@ function bandText(background?: string): React.CSSProperties {
 // The dark wash over a photograph: the palette overlay colour (deep olive on
 // the live theme) scaled to the alpha the design wants, never neutral black.
 // The percentage is capped at 100, and every wash carries a plain rgba fallback
-// underneath for browsers without color-mix (a declaration they cannot parse is
-// dropped, which would otherwise remove the wash altogether). Note the alpha
-// follows the overlay colour's own alpha, set in /design.
+// for browsers without color-mix (a declaration they cannot parse is dropped,
+// which would otherwise remove the wash altogether). The fallback has to be a
+// background image too, so the color-mix image replaces it: a fallback colour
+// stays underneath and the wash is painted twice. Note the alpha follows the
+// overlay colour's own alpha, set in /design.
 const SCRIM_FALLBACK = '46,42,25'
 const scrimColor = (alpha: number) =>
   `color-mix(in srgb, var(--color-bg-overlay, rgba(${SCRIM_FALLBACK},0.76)) ${Math.min(100, Math.round((alpha / 0.76) * 100))}%, transparent)`
 const plainScrim = (alpha: number) => `rgba(${SCRIM_FALLBACK},${Math.min(1, alpha)})`
 function scrimStyle(alpha: number): React.CSSProperties {
-  return { background: plainScrim(alpha), backgroundImage: `linear-gradient(${scrimColor(alpha)}, ${scrimColor(alpha)})` }
+  return {
+    background: `linear-gradient(${plainScrim(alpha)}, ${plainScrim(alpha)})`,
+    backgroundImage: `linear-gradient(${scrimColor(alpha)}, ${scrimColor(alpha)})`,
+  }
 }
 function scrimGradient(from: number, to: number): React.CSSProperties {
   return {
@@ -125,6 +133,8 @@ const SPACING: Record<string, string> = {
   compact: 'clamp(1.5rem, 3vw, 2.75rem)',
   normal: 'clamp(2.75rem, 6vw, 5.5rem)',
   spacious: 'clamp(4.5rem, 9vw, 8.5rem)',
+  // Room for a background photo to read as a picture, not a strip (Rising Roots closing section).
+  tall: 'clamp(7rem, 18.5vw, 15rem)',
 }
 
 // Responsive visibility (TYN-229). Blocks already reflow (flex-wrap + grid
@@ -148,6 +158,24 @@ const RESPONSIVE_CSS = `
 // also fires on keyboard focus. The small lift and the ease only run where hover
 // exists, when the visitor has not asked for less motion, and when the /design
 // "Enable animations" switch is on; otherwise the colour simply changes at once.
+// "Scroll overlap": everything after a pinned section has to be positioned, or the
+// pinned section paints over it, and needs a ground, or its words show through.
+// :where keeps this weaker than any block's own background. A pinned section is
+// also full screen tall (100svh: the screen as first seen on a phone).
+const PANE_CSS = `
+:where([data-pin]~*){position:relative;background-color:var(--color-bg)}
+.pk-pin{min-height:100vh !important}
+@supports (height:100svh){.pk-pin{min-height:100svh !important}}
+.pk-pin-center{display:flex;flex-direction:column;justify-content:center}
+@media (min-width:${MOBILE_MAX + 1}px){.pk-pin-desktop{min-height:100vh !important}@supports (height:100svh){.pk-pin-desktop{min-height:100svh !important}}}
+@media (max-width:${MOBILE_MAX}px){.pk-pin-desktop{position:relative !important;top:auto !important}}
+@supports (height:100svh){.pk-canvas-full{height:100svh !important}}
+`
+// "Desktop only" lets go on a phone, where the section keeps its own height.
+type ScrollOverlap = boolean | 'desktop'
+const pinClass = (scrollOverlap: ScrollOverlap | undefined, ...classes: (string | undefined)[]) =>
+  [...classes, scrollOverlap === 'desktop' ? 'pk-pin-desktop' : scrollOverlap ? 'pk-pin' : undefined].filter(Boolean).join(' ') || undefined
+
 const BUTTON_CSS = `
 .pk-btn:hover,.pk-btn:focus-visible{background:var(--color-btn-hover, #807F7F) !important}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
@@ -342,20 +370,17 @@ const responsiveDefaults = { hideOnMobile: false, hideOnDesktop: false }
 // so every content block has consistent, Pixieset-style design options.
 // backgroundImage/backgroundFade (TYN-305) layer a user-picked, dimmed photo
 // behind the content instead of/under the flat background color.
-function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, stagger, spacing, className, children }: { background?: string; stagger?: boolean; backgroundImage?: string; backgroundFade?: string; scrollFadeIn?: boolean; scrollOverlap?: boolean; photoMovement?: PhotoMovement; textFadeUp?: boolean; spacing?: string; className?: string; children?: ReactNode }) {
+function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, stagger, spacing, bleed, className, children }: { bleed?: boolean; background?: string; stagger?: boolean; backgroundImage?: string; backgroundFade?: string; scrollFadeIn?: boolean; scrollOverlap?: ScrollOverlap; photoMovement?: PhotoMovement; textFadeUp?: boolean; spacing?: string; className?: string; children?: ReactNode }) {
   const padY = SPACING[spacing ?? 'normal'] ?? SPACING.normal
   const bg = background && background !== 'transparent' ? background : undefined
   const fade = backgroundFade ? Number(backgroundFade) : 0.55
   const bgImageStyle: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }
-  // TYN-304: "sticky" sections catch at the top of the viewport and stay put
-  // while the page keeps scrolling - later sections in DOM order naturally
-  // paint over earlier ones in the same stacking context, no z-index math
-  // needed, which is the exact stacked-cover effect the Rising Roots
-  // reference site uses. Only covers content if the section also has an
-  // opaque Background (color or photo) - with Background left "None" the
-  // sticky section is still transparent, so pair the two for the full effect.
+  // TYN-304: a "Scroll overlap" section catches and stays put while the sections
+  // after it slide up over it, the Rising Roots window pane. It takes no z-index:
+  // later sections cover it by coming later (see PANE_CSS).
   return (
-    <section className={className} style={{ position: scrollOverlap ? 'sticky' : 'relative', top: scrollOverlap ? 0 : undefined, zIndex: scrollOverlap ? 1 : undefined, background: bg, overflow: backgroundImage ? 'clip' : undefined, ...bandGround(background) }}>
+    <section className={pinClass(scrollOverlap, className, scrollOverlap ? 'pk-pin-center' : undefined)} data-pin={scrollOverlap ? '' : undefined} style={{ position: scrollOverlap ? 'sticky' : 'relative', top: scrollOverlap ? 0 : undefined, background: bg, overflow: backgroundImage ? 'clip' : undefined, ...bandGround(background) }}>
+      {scrollOverlap && <PinOffset />}
       {backgroundImage && (
         <>
           <ParallaxLayer level={photoMovement}>
@@ -371,7 +396,7 @@ function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, sc
       )}
       {/* TYN-358: blocks saved before the control existed have no value, which
           counts as on; only an explicit "Off" switches the fade-up off. */}
-      <div style={{ position: 'relative', padding: `${padY} ${PAD_X}`, ...bandText(background) }}><FadeUp enabled={textFadeUp !== false} stagger={stagger}>{children}</FadeUp></div>
+      <div style={{ position: 'relative', padding: bleed ? 0 : `${padY} ${PAD_X}`, ...bandText(background) }}><FadeUp enabled={textFadeUp !== false} stagger={stagger}>{children}</FadeUp></div>
     </section>
   )
 }
@@ -546,6 +571,17 @@ const SPLIT_LAYOUT_OPTIONS: LayoutOption[] = [
       </>
     ),
   },
+  {
+    value: 'framed',
+    label: 'Framed photo',
+    preview: (
+      <>
+        <div style={{ position: 'absolute', left: 6, top: 6, bottom: 6, width: '30%', background: '#2a2a2a' }} />
+        <div style={diagramBar({ left: 32, top: 14, width: 24, height: 4 })} />
+        <div style={diagramBar({ left: 32, top: 21, width: 18, height: 4, opacity: 0.6 })} />
+      </>
+    ),
+  },
 ]
 // Fixed column counts for the Masonry/Featured layouts (the Grid layout uses
 // CSS auto-fit instead, which doesn't need a fixed count).
@@ -633,6 +669,7 @@ const scrollOverlapField = {
   options: [
     { label: 'Off', value: false },
     { label: 'On', value: true },
+    { label: 'Desktop only', value: 'desktop' },
   ],
 }
 // TYN-358: Rising Roots parallax - the photo drifts inside its frame as the
@@ -670,6 +707,7 @@ const styleFields = {
       { label: 'Compact', value: 'compact' },
       { label: 'Normal', value: 'normal' },
       { label: 'Spacious', value: 'spacious' },
+      { label: 'Tall (for a background photo)', value: 'tall' },
       { label: 'None', value: 'none' },
     ],
   },
@@ -695,27 +733,38 @@ const styleDefaults = { background: 'transparent', backgroundImage: '', backgrou
 
 // Split Image + Text's three layouts each return their own <section>, so the
 // render body lives here and the block's render wraps it in the hide gate.
-function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, eyebrow, heading, body, buttonText, buttonHref, imageBleed, imageOffset, background, scrollFadeIn, scrollOverlap, photoMovement, hideOnMobile, hideOnDesktop, hideUntilFilled }: any) {
-    // Step 5: with extra photos the frame crossfades through them as it scrolls
-    // past (Rising Roots' signature effect). Blank rows are ignored. This replaces
-    // the single-photo colour-in effect, since the photos already change.
+function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, imagePosition, eyebrow, heading, body, buttonText, buttonHref, imageBleed, imageOffset, background, backgroundImage, scrollFadeIn, scrollOverlap, photoMovement, hideOnMobile, hideOnDesktop, hideUntilFilled }: any) {
+    // With extra photos the frame changes between them by itself with a soft
+    // fade, as on Rising Roots. Blank rows are ignored. This replaces the
+    // single-photo colour-in effect, since the photos already change.
     const extraUrls = (Array.isArray(extraPhotos) ? extraPhotos : [])
       .map((p: { imageUrl?: string } | undefined) => (p?.imageUrl ?? '').trim())
       .filter(Boolean)
-    // Not while "Scroll overlap" pins the section: its position then stops
-    // changing, which would freeze the crossfade half-blended.
-    const fadeImages = imageUrl && extraUrls.length && !scrollOverlap ? [imageUrl, ...extraUrls].map((url) => ({ url })) : null
+    // `isolation` keeps the slideshow's own stacking inside the frame, under the
+    // overlay layout's shading and words.
+    const slideshow = imageUrl && extraUrls.length ? (
+      <div data-slideshow style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
+        <ImageSlideshowBlock
+          images={[imageUrl, ...extraUrls].map((url) => ({ url }))}
+          intervalMs={Math.max(2, Number(photoSeconds) || 3.5) * 1000}
+          pauseForReducedMotion
+        />
+      </div>
+    ) : null
     const bg = background && background !== 'transparent' ? background : undefined
     const cls = visClass(hideOnMobile, hideOnDesktop)
-    const overlapStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0, zIndex: 1 } : {}
+    const overlapStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0 } : {}
+    const pin = scrollOverlap ? '' : undefined
+    const pinOffset = scrollOverlap ? <PinOffset /> : null
 
     if (layout === 'overlay') {
       return (
-        <section className={cls} style={{ position: 'relative', ...overlapStyle, minHeight: '50vh', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+        <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ position: 'relative', ...overlapStyle, minHeight: '50vh', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+          {pinOffset}
           {imageUrl ? (
             <ParallaxLayer level={photoMovement}>
-              {fadeImages ? (
-                <ScrollCrossfade images={fadeImages} />
+              {slideshow ? (
+                slideshow
               ) : scrollFadeIn ? (
                 <ScrollFadeImage src={imageUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
@@ -737,9 +786,42 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
       )
     }
 
+    // Rising Roots "my story": an upright framed photo beside the words, on a
+    // colour with an optional photograph showing faintly through it.
+    if (layout === 'framed') {
+      const frame = (
+        <div data-photo-frame style={{ position: 'relative', flex: '0 1 min(33%, 26rem)', minWidth: 'min(100%, 17rem)', aspectRatio: '2 / 3', maxHeight: '75vh', overflow: 'hidden', background: C.accent }}>
+          {imageUrl &&
+            (slideshow ?? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+            ))}
+        </div>
+      )
+      const words = (
+        <div style={{ position: 'relative', flex: '1 1 340px', maxWidth: '42rem', ...bandText(background) }}>
+          {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
+          {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
+          <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
+          {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
+        </div>
+      )
+      return (
+        <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ position: 'relative', ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'center', gap: 'clamp(2rem,6vw,5rem)', padding: `5.5rem ${PAD_X} 2.5rem`, overflow: 'hidden', background: bg, ...bandGround(background) }}>
+          {pinOffset}
+          {backgroundImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={backgroundImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.15 }} />
+          )}
+          {imagePosition === 'right' ? <>{words}{frame}</> : <>{frame}{words}</>}
+        </section>
+      )
+    }
+
     if (layout === 'stacked') {
       return (
-        <section className={cls} style={{ ...overlapStyle, background: bg, ...bandGround(background) }}>
+        <section className={pinClass(scrollOverlap, cls, scrollOverlap ? 'pk-pin-center' : undefined)} data-pin={pin} style={{ ...overlapStyle, background: bg, ...bandGround(background) }}>
+          {pinOffset}
           <div style={{ minHeight: '280px', position: 'relative', background: C.accent }}>
             {imageUrl && (
               scrollFadeIn ? (
@@ -774,8 +856,8 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
       <div className={imgCls} style={{ flex: '1 1 340px', minHeight: '320px', position: 'relative', overflow: photoMovement && photoMovement !== 'none' ? 'hidden' : undefined, background: C.accent }}>
         {imageUrl && (
           <ParallaxLayer level={photoMovement}>
-            {fadeImages ? (
-              <ScrollCrossfade images={fadeImages} />
+            {slideshow ? (
+              slideshow
             ) : scrollFadeIn ? (
               <ScrollFadeImage src={imageUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             ) : (
@@ -791,7 +873,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
         {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
         {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
         <p style={{ marginTop: '1rem', color: C.body, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{body}</p>
-        {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
+        {buttonText && <a href={buttonHref || '#'} {...btnProps({ alignSelf: 'flex-start' })}>{buttonText}</a>}
       </div>
     )
     const txt = textColumn({})
@@ -800,13 +882,15 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, imagePosition, ey
     // pages that rely on it do not change.
     if (hideUntilFilled && !imageUrl) {
       return (
-        <section className={cls} style={{ ...overlapStyle, display: 'flex', justifyContent: 'center', background: bg, ...bandGround(background) }}>
+        <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ ...overlapStyle, display: 'flex', justifyContent: 'center', background: bg, ...bandGround(background) }}>
+          {pinOffset}
           {textColumn({ flex: '0 1 46rem', alignItems: 'flex-start' })}
         </section>
       )
     }
     return (
-      <section className={cls} style={{ ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', background: bg, ...bandGround(background) }}>
+      <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', background: bg, ...bandGround(background) }}>
+        {pinOffset}
         {imagePosition === 'left' ? <>{img}{txt}</> : <>{txt}{img}</>}
       </section>
     )
@@ -816,7 +900,7 @@ export const config: Config = {
   root: {
     render: ({ children }: { children?: ReactNode }) => (
       <div style={{ background: C.bg, color: C.body, minHeight: '100%', fontFamily: BODY_FONT }}>
-        <style dangerouslySetInnerHTML={{ __html: RESPONSIVE_CSS + BUTTON_CSS + HERO_CSS + STAGGER_CSS + EDITORIAL_CSS + TAPE_CSS + POLAROID_CSS + FREEFORM_CSS }} />
+        <style dangerouslySetInnerHTML={{ __html: RESPONSIVE_CSS + PANE_CSS + BUTTON_CSS +HERO_CSS + STAGGER_CSS + EDITORIAL_CSS + TAPE_CSS + POLAROID_CSS + FREEFORM_CSS }} />
         {children}
       </div>
     ),
@@ -894,6 +978,7 @@ export const config: Config = {
         // becomes the italic tagline. A logo image replaces the wordmark text.
         wordmark: { type: 'text', label: 'Wordmark (Brand + tagline layout)' },
         wordmarkImageUrl: imageField('Wordmark image (Brand + tagline layout, optional)'),
+        scrollOverlap: scrollOverlapField,
         ...responsiveFields,
       },
       defaultProps: {
@@ -912,10 +997,14 @@ export const config: Config = {
         buttonHref: '',
         cornerLeft: '',
         cornerRight: '',
+        scrollOverlap: false,
         ...responsiveDefaults,
       },
-      render: ({ layout, wordmark, wordmarkImageUrl, eyebrow, heading, subheading, imageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, hideOnMobile, hideOnDesktop, navHero }: any) => {
+      render: ({ layout, wordmark, wordmarkImageUrl, eyebrow, heading, subheading, imageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, scrollOverlap, hideOnMobile, hideOnDesktop, navHero }: any) => {
         const cls = visClass(hideOnMobile, hideOnDesktop)
+        const pin = scrollOverlap ? '' : undefined
+        const pinStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0 } : {}
+        const pinOffset = scrollOverlap ? <PinOffset /> : null
         const fullScreen = height === '100vh' ? 'pk-vh-full' : undefined
         const heroCls = [cls, fullScreen].filter(Boolean).join(' ') || undefined
         if (layout === 'split') {
@@ -939,7 +1028,8 @@ export const config: Config = {
             </div>
           )
           return (
-            <section className={cls} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch' }}>
+            <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', ...pinStyle }}>
+              {pinOffset}
               {imageLeft ? <>{img}{txt}</> : <>{txt}{img}</>}
             </section>
           )
@@ -952,7 +1042,8 @@ export const config: Config = {
         const brand = layout === 'brand' && Boolean(wordmarkText || wordmarkImageUrl)
         const centered = layout === 'centered' || layout === 'brand'
         return (
-          <section className={heroCls} data-nav-hero={navHero && imageUrl ? '' : undefined} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden' }}>
+          <section className={pinClass(scrollOverlap, heroCls)} data-nav-hero={navHero && imageUrl ? '' : undefined} data-pin={pin} style={{ position: 'relative', minHeight: height, display: 'flex', alignItems: centered ? 'center' : 'flex-end', justifyContent: centered ? 'center' : (align === 'center' ? 'center' : 'flex-start'), overflow: 'hidden', ...pinStyle }}>
+            {pinOffset}
             {imageUrl ? (
               backgroundBehavior === 'fixed' ? (
                 <div style={{ position: 'absolute', inset: 0, backgroundImage: cssUrl(imageUrl), backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }} />
@@ -965,7 +1056,7 @@ export const config: Config = {
             ) : (
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }} />
             )}
-            <div style={{ position: 'absolute', inset: 0, ...(centered ? scrimStyle(0.45) : scrimGradient(0.7, 0.1)) }} />
+            <div style={{ position: 'absolute', inset: 0, ...(centered ? scrimStyle(0.7) : scrimGradient(0.7, 0.1)) }} />
             <div style={{ position: 'relative', padding: 'clamp(2rem,5vw,4rem) clamp(1.25rem,5vw,5rem)', maxWidth: brand ? '100%' : centered ? '70ch' : '60ch', textAlign: centered ? 'center' : align }}>
               {eyebrow && <p style={{ ...eyebrowStyle, color: HERO_TEXT_SOFT }}>{eyebrow}</p>}
               {brand ? (
@@ -1124,10 +1215,19 @@ export const config: Config = {
     StickyPanels: {
       label: 'Sticky Panels',
       fields: {
-        heading: { type: 'text', label: 'Section heading (optional)' },
+        layout: {
+          type: 'radio' as const,
+          label: 'Layout',
+          options: [
+            { label: 'Photo beside text', value: 'columns' },
+            { label: 'Full screen window pane', value: 'window' },
+          ],
+        },
+        heading: { type: 'text', label: 'Section heading (optional; above the photo in the window pane)' },
+        headingAfter: { type: 'text', label: 'Words under the photo (window pane only)' },
         photoSide: {
           type: 'radio' as const,
-          label: 'Photo side',
+          label: 'Photo side (Photo beside text only)',
           options: [
             { label: 'Left', value: 'left' },
             { label: 'Right', value: 'right' },
@@ -1148,7 +1248,9 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: {
+        layout: 'columns',
         heading: 'A few of my favorite things',
+        headingAfter: '',
         photoSide: 'left',
         panels: [
           { imageUrl: '', heading: 'Something I love', text: 'A line or two about why it matters to you.' },
@@ -1158,11 +1260,16 @@ export const config: Config = {
         ...styleDefaults,
         ...responsiveDefaults,
       },
-      render: ({ heading, photoSide, panels, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
-        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <StickyPanelsComponent heading={heading} panels={panels ?? []} photoSide={photoSide === 'right' ? 'right' : 'left'} />
-        </Section>
-      ),
+      render: ({ layout, heading, headingAfter, photoSide, panels, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) =>
+        // The window pane always pins and brings its own ground, so the
+        // section style controls other than the background photo do not apply.
+        layout === 'window' ? (
+          <PaneWindow heading={heading} headingAfter={headingAfter} backgroundImage={backgroundImage} panels={panels ?? []} textFadeUp={textFadeUp !== false} editing={puck?.isEditing} className={visClass(hideOnMobile, hideOnDesktop)} />
+        ) : (
+          <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
+            <StickyPanelsComponent heading={heading} panels={panels ?? []} photoSide={photoSide === 'right' ? 'right' : 'left'} />
+          </Section>
+        ),
     },
 
     // ------------------------------------------------------------ StatsRow
@@ -1350,19 +1457,21 @@ export const config: Config = {
         // for a single full-width image.
         layout: layoutField(SPLIT_LAYOUT_OPTIONS),
         imageUrl: imageField('Image'),
-        // Step 5: more photos that fade in over the main one as the section
-        // scrolls past. Leave empty for a single still photo. Replaces "Scroll
-        // fade-in" for the photo, and is off while "Scroll overlap" is on.
+        // More photos that take turns with the main one on their own timer, with
+        // a soft fade (as on Rising Roots). Leave empty for a single still photo.
+        // Replaces "Scroll fade-in" for the photo.
         extraPhotos: {
           type: 'array',
-          label: 'Extra photos, fade in as you scroll (Side by side and Image overlay only)',
+          label: 'Extra photos, change by themselves (Side by side, Image overlay and Framed photo)',
           arrayFields: { imageUrl: imageField('Photo') },
           defaultItemProps: { imageUrl: '' },
           getItemSummary: (item: any, i?: number) => (item?.imageUrl ? `Photo ${(i ?? 0) + 2}` : 'Empty photo'),
         },
+        photoSeconds: { type: 'number', label: 'Seconds per photo (with extra photos)', min: 2, max: 30 },
+        backgroundImage: imageField('Faint background photo (Framed photo only)'),
         imagePosition: {
           type: 'radio',
-          label: 'Image position (Side by side only)',
+          label: 'Image position (Side by side and Framed photo)',
           options: [
             { label: 'Left', value: 'left' },
             { label: 'Right', value: 'right' },
@@ -1406,6 +1515,8 @@ export const config: Config = {
         layout: 'side-by-side',
         imageUrl: '',
         extraPhotos: [],
+        photoSeconds: 3.5,
+        backgroundImage: '',
         imagePosition: 'left',
         eyebrow: '',
         heading: 'Where It All Began',
@@ -1614,11 +1725,12 @@ export const config: Config = {
             { label: 'Sticky photo, changes on scroll', value: true },
             { label: 'Slider with numbers (two or more quotes)', value: 'slider' },
             { label: 'Pinned photo, large quotes (Rising Roots)', value: 'pinned' },
+            { label: 'Full screen window pane', value: 'window' },
           ],
         },
-        // Only used by the pinned layout; clear either to leave it out.
-        kindWordsLabel: { type: 'text' as const, label: 'Small label, top left (pinned layout)' },
-        photoCaption: { type: 'text' as const, label: 'Caption under the photo (pinned layout)' },
+        // Used by the pinned and window pane layouts; clear either to leave it out.
+        kindWordsLabel: { type: 'text' as const, label: 'Small label above (pinned and window pane)' },
+        photoCaption: { type: 'text' as const, label: 'Caption under the photo (pinned and window pane)' },
         hideUntilFilled: hideUntilFilledField,
         ...styleFields,
         ...responsiveFields,
@@ -1636,9 +1748,23 @@ export const config: Config = {
       },
       render: ({ resolvedTestimonials, stickyPhotoScroll, kindWordsLabel, photoCaption, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <GateEmpty hide={hideUntilFilled} empty={testimonialsIsEmpty(resolvedTestimonials)} editing={puck?.isEditing} label="testimonials">
-          <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-            <TestimonialsListComponent testimonials={resolvedTestimonials ?? []} stickyPhotoScroll={stickyPhotoScroll} label={kindWordsLabel} caption={photoCaption} onPhoto={Boolean(backgroundImage)} />
-          </Section>
+          {stickyPhotoScroll === 'window' && !testimonialsIsEmpty(resolvedTestimonials) ? (
+            // The pane's stage and quotes are page sections of their own, not inside a Section.
+            <PaneWindow
+              quotes
+              heading={kindWordsLabel}
+              headingAfter={photoCaption}
+              backgroundImage={backgroundImage}
+              panels={resolvedTestimonials.map((t: any) => ({ imageUrl: t.photoUrl ?? '', heading: t.clientName, text: t.quote }))}
+              textFadeUp={textFadeUp !== false}
+              editing={puck?.isEditing}
+              className={visClass(hideOnMobile, hideOnDesktop)}
+            />
+          ) : (
+            <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
+              <TestimonialsListComponent testimonials={resolvedTestimonials ?? []} stickyPhotoScroll={stickyPhotoScroll} label={kindWordsLabel} caption={photoCaption} onPhoto={Boolean(backgroundImage)} />
+            </Section>
+          )}
         </GateEmpty>
       ),
     },
@@ -1782,20 +1908,28 @@ export const config: Config = {
       },
       render: ({ heading, cards, hideUntilFilled, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => {
         const complete = (cards ?? []).filter((c: any) => c?.label?.trim() && c?.href?.trim())
+        // With no photo at all, blank frames look unfinished, so visitors get the links alone. The
+        // editor keeps the frames to show where photos go.
+        const framed = Boolean(puck?.isEditing) || complete.some((c: any) => c.imageUrl)
+        const layout: React.CSSProperties = framed
+          ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'clamp(1rem, 3vw, 2.5rem)' }
+          : { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 'clamp(1.5rem, 5vw, 4rem)' }
         return (
           <GateEmpty hide={hideUntilFilled} empty={pathChoiceIsEmpty({ cards })} editing={puck?.isEditing} label="choice cards">
             <Section stagger background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
               {heading && <h2 {...staggerItem(0, { ...headingStyle(), textAlign: 'center', marginBottom: '2.5rem' })}>{heading}</h2>}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'clamp(1rem, 3vw, 2.5rem)', maxWidth: '1000px', margin: '0 auto' }}>
+              <div style={{ ...layout, maxWidth: '1000px', margin: '0 auto' }}>
                 {complete.map((c: any, i: number) => (
                   <a key={i} href={c.href} {...staggerItem(i + 1, { display: 'block', textDecoration: 'none', color: 'inherit' })}>
-                    <div style={{ aspectRatio: '4 / 5', overflow: 'hidden', background: C.accent }}>
-                      {c.imageUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                      )}
-                    </div>
-                    <p style={{ ...headingStyle('clamp(1.25rem, 2.2vw, 1.75rem)'), marginTop: '1rem' }}>
+                    {framed && (
+                      <div style={{ aspectRatio: '4 / 5', overflow: 'hidden', background: C.accent }}>
+                        {c.imageUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        )}
+                      </div>
+                    )}
+                    <p style={{ ...headingStyle('clamp(1.25rem, 2.2vw, 1.75rem)'), marginTop: framed ? '1rem' : 0 }}>
                       {c.label} <span aria-hidden="true">→</span>
                     </p>
                   </a>
@@ -2528,6 +2662,7 @@ export const config: Config = {
             { label: 'Short', value: '45vh' },
             { label: 'Medium', value: '65vh' },
             { label: 'Tall', value: '90vh' },
+            { label: 'Full screen', value: '100vh' },
           ],
         },
         elements: { type: 'slot' },
@@ -2536,8 +2671,8 @@ export const config: Config = {
       },
       defaultProps: { canvasHeight: '65vh', elements: [], ...styleDefaults, ...responsiveDefaults },
       render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
-        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div className="freeform-canvas" data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
+        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} bleed={canvasHeight === '100vh'} className={visClass(hideOnMobile, hideOnDesktop)}>
+          <div className={canvasHeight === '100vh' ? 'freeform-canvas pk-canvas-full' : 'freeform-canvas'} data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
             <Elements />
           </div>
         </Section>
@@ -2565,11 +2700,11 @@ export const config: Config = {
         align: alignField,
         textColour: {
           type: 'select',
-          label: 'Text colour',
+          label: 'Text color',
           options: [
             { label: 'Automatic (light over a photo)', value: 'auto' },
             { label: 'Light', value: 'light' },
-            { label: 'Theme colours', value: 'theme' },
+            { label: 'Theme colors', value: 'theme' },
           ],
         },
       },

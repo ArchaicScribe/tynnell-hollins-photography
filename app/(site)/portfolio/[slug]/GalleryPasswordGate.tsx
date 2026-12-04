@@ -80,20 +80,21 @@ export function GalleryPasswordGate({ slug }: Props) {
         <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center' }}>
           <input
             type="password"
+            aria-label="Album password"
             value={password}
             onChange={e => setPassword(e.target.value)}
             placeholder="Enter password"
             autoFocus
             required
             style={{
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.15)',
+              background: 'var(--color-bg-accent, #131313)',
+              border: '1px solid var(--color-detail, #9B9A9A)',
               borderRadius: 6,
               padding: '0.75rem 1rem',
               color: 'var(--color-body, #E6E1DE)',
               fontFamily: 'var(--font-body, "Roboto Mono", monospace)',
-              fontSize: '0.9rem',
-              outline: 'none',
+              // 16px or iPhones zoom the page when the field is tapped.
+              fontSize: '1rem',
               width: '100%',
               boxSizing: 'border-box',
               textAlign: 'center',
@@ -105,7 +106,7 @@ export function GalleryPasswordGate({ slug }: Props) {
             <p role="alert" style={{
               fontFamily: 'var(--font-heading, Archivo, sans-serif)',
               fontSize: '0.78rem',
-              color: '#f0a3a3',
+              color: 'var(--color-error, #c87171)',
               margin: 0,
             }}>{error}</p>
           )}
@@ -116,7 +117,7 @@ export function GalleryPasswordGate({ slug }: Props) {
             style={{
               background: 'var(--color-btn-bg, #9B9A9A)',
               border: 'none',
-              color: '#0C0C0C',
+              color: 'var(--color-btn-text, #0C0C0C)',
               borderRadius: 6,
               padding: '0.75rem 2rem',
               fontFamily: 'var(--font-heading, Archivo, sans-serif)',

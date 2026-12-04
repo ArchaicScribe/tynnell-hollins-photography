@@ -327,7 +327,7 @@ export function DesignSections({
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
           Turns off the paper grain texture, the one effect drawn over the whole page on every frame, so scrolling stays
           smooth on slower computers and phones. Your Paper grain choice is kept and comes back when you turn this off.
-          Photo colour is not affected: it is applied to each photo when it is processed. Leave unchecked for the full look.
+          Photo color is not affected: it is applied to each photo when it is processed. Leave unchecked for the full look.
         </p>
       </AccordionRow>
 
@@ -358,7 +358,7 @@ export function DesignSections({
           Soft section edges
         </label>
         <p style={{ color: '#6b6a6a', fontSize: 11, marginTop: 8 }}>
-          Where an olive or deep-olive band meets the section above or below it, it fades into that colour over a short
+          Where an olive or deep-olive band meets the section above or below it, it fades into that color over a short
           stretch instead of ending in a hard line. Uncheck for the hard edge.
         </p>
         <FieldLabel style={{ marginTop: 12 }}>Photo color treatment</FieldLabel>
