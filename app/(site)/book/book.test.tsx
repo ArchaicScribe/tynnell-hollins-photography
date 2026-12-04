@@ -52,6 +52,36 @@ describe('booking', () => {
   })
 })
 
+describe('booking with nothing to book yet', () => {
+  const show = async (docs: Record<string, unknown>[]) => {
+    find.mockResolvedValue({ docs })
+    render(await BookPage())
+  }
+  const deposit = () => screen.queryByText(/A deposit secures your date/)
+  const services = () => screen.queryByRole('link', { name: 'View Services' })
+
+  it('says nothing about a deposit, and does not send people to an empty Services page', async () => {
+    await show([])
+
+    expect(deposit()).toBeNull()
+    expect(services()).toBeNull()
+    expect(screen.getByRole('link', { name: 'Send an Inquiry' })).toBeInTheDocument()
+  })
+
+  it('links to Services when there are some, even with no deposit to pay', async () => {
+    await show([{ id: 1, title: 'Weddings', depositAmount: null }])
+
+    expect(services()).toHaveAttribute('href', '/services')
+    expect(deposit()).toBeNull()
+  })
+
+  it('explains the deposit once there is a package to pay for', async () => {
+    await show([{ id: 2, title: 'Portrait', depositAmount: 100 }])
+
+    expect(deposit()).toBeInTheDocument()
+  })
+})
+
 describe('the booking page title', () => {
   // It sits on a dark photo, where the site's olive heading colour could hardly be read.
   it('is light, like text on photos elsewhere', () => {

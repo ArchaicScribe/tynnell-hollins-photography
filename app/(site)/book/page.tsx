@@ -13,7 +13,7 @@ export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Book a Session',
-  description: 'Reserve your date with a deposit. Choose from weddings, portraits, families, engagements, maternity, and brand sessions.',
+  description: 'Book a photography session. Choose from weddings, portraits, families, engagements, maternity, and brand sessions.',
 }
 
 export default async function BookPage() {
@@ -22,7 +22,6 @@ export default async function BookPage() {
   const [{ docs }, availability, bookingSettings] = await Promise.all([
     payload.find({
       collection: 'services',
-      where: { depositAmount: { exists: true } },
       sort: 'displayOrder',
       depth: 0,
       limit: 50,
@@ -69,16 +68,18 @@ export default async function BookPage() {
         </div>
       )}
 
-      <div className={styles.intro}>
-        <p className={styles.subheading}>
-          A deposit secures your date. The remaining balance is due before your session.
-          Have questions first?{' '}
-          <Link href="/contact" className={styles.subheadingLink}>Send an inquiry.</Link>
-        </p>
-      </div>
+      {packages.length > 0 && (
+        <div className={styles.intro}>
+          <p className={styles.subheading}>
+            A deposit secures your date. The remaining balance is due before your session.
+            Have questions first?{' '}
+            <Link href="/contact" className={styles.subheadingLink}>Send an inquiry.</Link>
+          </p>
+        </div>
+      )}
 
       <Suspense fallback={null}>
-        <BookClient packages={packages} minDate={minDate} maxDate={maxDate} />
+        <BookClient packages={packages} hasServices={docs.length > 0} minDate={minDate} maxDate={maxDate} />
       </Suspense>
     </main>
   )

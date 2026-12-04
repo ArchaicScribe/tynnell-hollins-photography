@@ -34,6 +34,16 @@ describe('band section edge colour', () => {
   })
 })
 
+// The error red is mixed from the page's dark text colour where it is declared, so a band
+// has to name its own: on deep olive a form error could hardly be read.
+describe('form errors in a band', () => {
+  it('turn cream like the rest of the words', () => {
+    const wrapper = draw('var(--color-btn-hover, #2E2A19)').querySelector<HTMLElement>('[style*="--color-body"]')!
+
+    expect(wrapper.style.getPropertyValue('--color-error')).toBe('var(--band-cream)')
+  })
+})
+
 describe('site stylesheet band edges', () => {
   const css = readFileSync(path.resolve(__dirname, '../(site)/globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const tokens = readFileSync(path.resolve(__dirname, '../(site)/styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')

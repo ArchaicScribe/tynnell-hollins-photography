@@ -36,7 +36,7 @@
   --color-border:         rgba(214, 209, 206, 0.08);
   --color-border-subtle:  rgba(214, 209, 206, 0.06);
   --color-border-solid:   #1e1e1e;
-  --color-error:          #c87171;
+  --color-error:          color-mix(in srgb, #d0453a 65%, var(--color-body));
   --btn-radius:           2px;
 
   /* ── Motion (step 5) ──────────────────────────────────────── */

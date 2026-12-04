@@ -93,6 +93,8 @@ function bandText(background?: string): React.CSSProperties {
   return {
     '--color-heading': 'var(--band-cream)',
     '--color-body': 'var(--band-cream)',
+    // The page's error red is mixed from its dark text colour, unreadable on a band.
+    '--color-error': 'var(--band-cream)',
     '--color-detail': 'color-mix(in srgb, var(--band-cream) 78%, transparent)',
     '--color-btn-bg': 'var(--band-cream)',
     '--color-btn-text': 'var(--color-bg)',
