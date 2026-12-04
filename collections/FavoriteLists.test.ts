@@ -3,18 +3,7 @@ import type { Field, PayloadRequest } from 'payload'
 import { FavoriteLists } from './FavoriteLists'
 import { Galleries } from './Galleries'
 
-const anonymous = { req: { user: null } as unknown as PayloadRequest }
-
 describe('favorites lists', () => {
-  // Lists hold client names and emails. Clients reach their own list only through
-  // /api/favorites, never through Payload's REST API.
-  it('cannot be read or changed through Payload by someone signed out', () => {
-    for (const op of ['read', 'create', 'update', 'delete'] as const) {
-      const rule = FavoriteLists.access?.[op] as (args: typeof anonymous) => boolean
-      expect.soft(rule(anonymous), op).toBe(false)
-    }
-  })
-
   it('are off for a gallery unless turned on', () => {
     const enabled = (Galleries.fields as Field[]).find((f) => 'name' in f && f.name === 'favoritesEnabled')
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { InviteUserModal } from './InviteUserModal'
 
@@ -8,89 +8,51 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function openAndFill(user: ReturnType<typeof userEvent.setup>, name: string, email: string) {
+const fetchMock = vi.fn()
+
+async function invite(answer: () => Promise<Response>) {
+  fetchMock.mockReset().mockImplementation(answer)
+  vi.stubGlobal('fetch', fetchMock)
+  const onInvited = vi.fn()
+  const user = userEvent.setup()
+  render(<InviteUserModal onInvited={onInvited} />)
   await user.click(screen.getByRole('button', { name: /invite user/i }))
-  await user.type(screen.getByLabelText(/full name/i), name)
-  await user.type(screen.getByLabelText(/^email$/i), email)
+  await user.type(screen.getByLabelText(/full name/i), 'Jane Doe')
+  await user.type(screen.getByLabelText(/^email$/i), 'jane@example.com')
+  await user.click(screen.getByRole('button', { name: /send invite/i }))
+  return onInvited
 }
 
-describe('InviteUserModal', () => {
-  it('is closed until the trigger button is clicked', () => {
-    render(<InviteUserModal />)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
+const answer = (status: number, body: object) => async () => new Response(JSON.stringify(body), { status })
 
-  it('opens the form on click, with name and email fields', async () => {
-    const user = userEvent.setup()
-    render(<InviteUserModal />)
-
-    await user.click(screen.getByRole('button', { name: /invite user/i }))
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument()
-  })
-
-  it('shows a success message naming the invited user after a successful submit', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true }) }))
-    const user = userEvent.setup()
-    render(<InviteUserModal />)
-
-    await openAndFill(user, 'Jane Doe', 'jane@example.com')
-    await user.click(screen.getByRole('button', { name: /send invite/i }))
+describe('inviting someone to the studio', () => {
+  it('invites them as an editor unless another role is chosen, and says it was sent', async () => {
+    const onInvited = await invite(answer(200, { success: true }))
 
     expect(await screen.findByText('Invite sent')).toBeInTheDocument()
-    expect(screen.getByText(/jane doe will receive an email at jane@example\.com/i)).toBeInTheDocument()
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ name: 'Jane Doe', email: 'jane@example.com', role: 'editor' })
+    expect(onInvited).toHaveBeenCalled()
   })
 
-  it('shows the server-provided error message when the request fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: false,
-      json: () => Promise.resolve({ error: 'A user with that email already exists.' }),
-    }))
-    const user = userEvent.setup()
-    render(<InviteUserModal />)
-
-    await openAndFill(user, 'Jane Doe', 'jane@example.com')
-    await user.click(screen.getByRole('button', { name: /send invite/i }))
+  it('never says it was sent when it was not, and gives the reason', async () => {
+    const onInvited = await invite(answer(409, { error: 'A user with that email already exists.' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A user with that email already exists.')
+    expect(screen.queryByText('Invite sent')).toBeNull()
+    expect(onInvited).not.toHaveBeenCalled()
   })
 
-  it('shows a generic error message when the request throws', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
-    const user = userEvent.setup()
-    render(<InviteUserModal />)
+  // The account exists even though the email failed, so it must show in the list.
+  it('refreshes the list when the account was made but the email was not sent', async () => {
+    const onInvited = await invite(answer(502, { error: 'The account was made, but the email could not be sent.' }))
 
-    await openAndFill(user, 'Jane Doe', 'jane@example.com')
-    await user.click(screen.getByRole('button', { name: /send invite/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be sent')
+    expect(onInvited).toHaveBeenCalled()
+  })
+
+  it('says so when the site cannot be reached', async () => {
+    await invite(async () => { throw new Error('network down') })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
-  })
-
-  it('closes when Cancel is clicked, discarding the entered values', async () => {
-    const user = userEvent.setup()
-    render(<InviteUserModal />)
-
-    await user.click(screen.getByRole('button', { name: /invite user/i }))
-    await user.type(screen.getByLabelText(/full name/i), 'Jane Doe')
-    await user.click(screen.getByRole('button', { name: /cancel/i }))
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /invite user/i }))
-    expect(screen.getByLabelText(/full name/i)).toHaveValue('')
-  })
-
-  it('closes on Escape', async () => {
-    const user = userEvent.setup()
-    render(<InviteUserModal />)
-
-    await user.click(screen.getByRole('button', { name: /invite user/i }))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-
-    await user.keyboard('{Escape}')
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })

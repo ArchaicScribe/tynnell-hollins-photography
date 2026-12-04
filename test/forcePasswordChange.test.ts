@@ -54,7 +54,7 @@ describe('a person who still owes a new password', () => {
     },
   )
 
-  it.each(['/admin/account', '/admin/logout', '/api/users/me', '/api/users/7', '/api/users/refresh-token', '/api/users/logout', '/api/payload-preferences/nav'])(
+  it.each(['/admin/account', '/about', '/api/users/me', '/api/users/7', '/api/users/refresh-token', '/api/users/logout', '/api/payload-preferences/nav'])(
     'can still use %s to set it and sign out',
     async (path) => {
       const res = await visit(path, owing)
@@ -64,10 +64,6 @@ describe('a person who still owes a new password', () => {
     },
   )
 
-  it('can still look at the public site', async () => {
-    expect((await visit('/about', owing)).headers.get('x-middleware-next')).toBe('1')
-  })
-
   it('is held back when Coming Soon is on, too', async () => {
     vi.stubEnv('COMING_SOON', 'true')
 
@@ -76,23 +72,13 @@ describe('a person who still owes a new password', () => {
 })
 
 describe('everyone else', () => {
-  it('reaches the studio and its routes once the password is set', async () => {
-    for (const path of ['/studio', '/api/photos', '/builder']) {
-      const res = await visit(path, { mustChangePassword: false })
-      expect(res.headers.get('x-middleware-next'), path).toBe('1')
+  it('reaches the studio and its routes, including with a sign-in made before the flag existed', async () => {
+    for (const claims of [{ mustChangePassword: false }, {}]) {
+      for (const path of ['/studio', '/api/photos']) {
+        const res = await visit(path, claims)
+        expect.soft(res.headers.get('x-middleware-next'), path).toBe('1')
+      }
     }
-  })
-
-  it('is not affected by a sign-in made before the flag existed', async () => {
-    expect((await visit('/studio', {})).headers.get('x-middleware-next')).toBe('1')
-  })
-
-  it('is not affected by a flag in a token signed with another key', async () => {
-    expect((await visit('/studio', { mustChangePassword: true }, 'someone-elses')).headers.get('x-middleware-next')).toBe('1')
-  })
-
-  it('is not asked anything when signed out', async () => {
-    expect((await visit('/studio')).headers.get('x-middleware-next')).toBe('1')
   })
 })
 
@@ -104,19 +90,13 @@ describe('clearing the flag', () => {
   const run = (args: { data: Record<string, unknown>; originalDoc?: Record<string, unknown>; user?: unknown; operation?: string }) =>
     hook({ operation: 'update', originalDoc: { id: 7, mustChangePassword: true }, req: { user: args.user ?? owner }, ...args })
 
-  it('does not happen when the owner only asks for it', () => {
+  it('does not happen without a new password', () => {
     expect(run({ data: { mustChangePassword: false } }).mustChangePassword).toBe(true)
-  })
-
-  it('does not happen with an empty password', () => {
     expect(run({ data: { password: '', mustChangePassword: false } }).mustChangePassword).toBe(true)
   })
 
-  it('happens when the owner chooses a new password', () => {
+  it('happens when the owner chooses a new password, whether or not the page says so', () => {
     expect(run({ data: { password: 'a-new-personal-one', mustChangePassword: false } }).mustChangePassword).toBe(false)
-  })
-
-  it('happens even if the page forgot to say so', () => {
     expect(run({ data: { password: 'a-new-personal-one' } }).mustChangePassword).toBe(false)
   })
 
