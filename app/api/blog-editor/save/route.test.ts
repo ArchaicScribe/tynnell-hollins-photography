@@ -3,6 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const updateMock = vi.fn()
 const requireBuilderUserMock = vi.fn()
 
+// The one post in the database, and the addresses other posts already use.
+let row: Record<string, unknown>
+const takenByOthers = ['taken-address']
+const findByID = async () => ({ ...row })
+const find = async ({ where }: { where: { and: [{ slug: { equals: string } }, unknown] } }) => ({
+  docs: takenByOthers.includes(where.and[0].slug.equals) ? [{ id: 2 }] : [],
+})
+
 vi.mock('@/app/lib/builderAuth', () => ({
   requireBuilderUser: (...args: unknown[]) => requireBuilderUserMock(...args),
 }))
@@ -19,8 +27,9 @@ function makeRequest(body: unknown): Request {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  requireBuilderUserMock.mockResolvedValue({ payload: { update: updateMock } })
-  updateMock.mockResolvedValue({ id: 1, slug: 'a-post' })
+  requireBuilderUserMock.mockResolvedValue({ payload: { update: updateMock, findByID, find } })
+  row = { id: 1, slug: 'a-post', status: 'draft' }
+  updateMock.mockImplementation(async ({ data }) => (row = { ...row, ...data }))
 })
 
 describe('POST /api/blog-editor/save - post body', () => {
@@ -120,6 +129,31 @@ describe('POST /api/blog-editor/save - web address', () => {
 
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBe('A post needs a web address. Type at least one letter or number.')
+    expect(updateMock).not.toHaveBeenCalled()
+  })
+})
+
+// Autosave runs while she types, so on a post visitors can see it must not change the post itself.
+describe('POST /api/blog-editor/save - a post already on the site', () => {
+  beforeEach(() => {
+    row = { id: 1, slug: 'a-post', status: 'published', title: 'Live title', excerpt: 'Live summary' }
+  })
+
+  it('keeps her changes off the site until she presses Update', async () => {
+    await POST(makeRequest({ id: 1, patch: { title: 'Half a tho' } }))
+    await POST(makeRequest({ id: 1, patch: { excerpt: 'New summary' } }))
+    expect(row).toMatchObject({ title: 'Live title', excerpt: 'Live summary' })
+
+    await POST(makeRequest({ id: 1, patch: { title: 'New title' }, publish: true }))
+
+    expect(row).toMatchObject({ title: 'New title', excerpt: 'New summary', draftEdits: null })
+  })
+
+  // Accepted now, it would make every later Update fail.
+  it('refuses a web address another post already has', async () => {
+    const res = await POST(makeRequest({ id: 1, patch: { slug: 'taken address' } }))
+
+    expect(res.status).toBe(400)
     expect(updateMock).not.toHaveBeenCalled()
   })
 })

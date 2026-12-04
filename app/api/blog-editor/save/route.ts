@@ -5,8 +5,10 @@ import type { Post } from '@/payload-types'
 import { isPageData } from '@/app/builder/isPageData'
 
 // Persist edits from the in-context blog editor (/blog-editor/[slug]).
-// `publish: true` also sets status to 'published'; otherwise only the
-// supplied fields change, so autosave never touches draft/published state.
+// Autosave never changes what visitors see: a draft post takes the changes
+// directly, and a published post keeps them in `draftEdits` until
+// `publish: true` (Publish or Update) puts them on the post. The reply says
+// `waiting: true` while there are changes not on the site yet.
 // Posts.ts's own afterChange hook (revalidatePost) handles revalidation, so
 // no manual revalidatePath call is needed here.
 export const dynamic = 'force-dynamic'
@@ -55,12 +57,35 @@ export async function POST(request: Request) {
   }
 
   try {
+    const post = await payload.findByID({ collection: 'posts', id, depth: 0 })
+    const waiting = (post.draftEdits ?? null) as Patch | null
+
+    if (post.status === 'published' && !publish) {
+      // Checked now: an address that is already taken would make every Update fail.
+      if (patch.slug && patch.slug !== post.slug) {
+        const { docs } = await payload.find({
+          collection: 'posts',
+          where: { and: [{ slug: { equals: patch.slug } }, { id: { not_equals: id } }] },
+          limit: 1,
+          depth: 0,
+        })
+        if (docs.length > 0) {
+          return NextResponse.json({ error: 'Another post already uses that web address.' }, { status: 400 })
+        }
+      }
+      const draftEdits = { ...waiting, ...patch }
+      await payload.update({ collection: 'posts', id, data: { draftEdits } })
+      return NextResponse.json({ ok: true, slug: draftEdits.slug ?? post.slug, waiting: true })
+    }
+
     const updated = await payload.update({
       collection: 'posts',
       id,
-      data: publish ? { ...patch, status: 'published' } : patch,
+      data: publish
+        ? { ...waiting, ...patch, status: 'published', ...(waiting ? { draftEdits: null } : {}) }
+        : patch,
     })
-    return NextResponse.json({ ok: true, slug: updated.slug })
+    return NextResponse.json({ ok: true, slug: updated.slug, waiting: false })
   } catch (err) {
     console.error('[blog-editor/save] failed to save post:', err)
     return NextResponse.json({ error: 'Failed to save post' }, { status: 500 })
