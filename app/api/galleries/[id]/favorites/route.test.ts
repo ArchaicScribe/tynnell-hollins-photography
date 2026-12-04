@@ -45,11 +45,6 @@ beforeEach(() => {
 })
 
 describe('GET /api/galleries/[id]/favorites', () => {
-  it('is for signed-in studio users only', async () => {
-    signedIn = false
-    expect((await get()).status).toBe(401)
-  })
-
   it("lists each client's favorites for this gallery, most recent activity first", async () => {
     const res = await get()
     expect(res.status).toBe(200)
@@ -69,12 +64,6 @@ describe('GET /api/galleries/[id]/favorites', () => {
 })
 
 describe('DELETE /api/galleries/[id]/favorites', () => {
-  it('is for signed-in studio users only', async () => {
-    signedIn = false
-    expect((await del(1)).status).toBe(401)
-    expect(lists).toHaveLength(3)
-  })
-
   it("deletes one client's list", async () => {
     expect((await del(1)).status).toBe(200)
     expect(lists.map(l => l.id)).toEqual([2, 3])

@@ -42,12 +42,13 @@ describe('rate limits', () => {
     expect(events()).toEqual([{ event: 'rate-limited', limit: 'rl:contact', key: '203.0.113.9' }])
   })
 
-  it('say nothing while someone is within the limit', async () => {
-    limit.mockResolvedValue({ success: true })
+  // The counter lives in an outside service that can be down or deleted.
+  it('let inquiries through, but not password guessing, when the counter cannot be reached', async () => {
+    limit.mockRejectedValue(new Error('redis down'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    await safeLimit(contactRatelimit, '203.0.113.9')
-
-    expect(warn).not.toHaveBeenCalled()
+    expect(await safeLimit(contactRatelimit, '203.0.113.9')).toEqual({ success: true })
+    expect(await strictLimit(contactRatelimit, '203.0.113.9')).toEqual({ success: false, unavailable: true })
   })
 })
 

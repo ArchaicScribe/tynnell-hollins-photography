@@ -3,30 +3,22 @@ import { extractSavedRanges } from './savedRanges'
 
 const sent = [{ internalLabel: 'new trip' }]
 
+// After saving, the away dates screen shows what came back. Showing an empty list by mistake
+// would wipe her dates on the next save.
 describe('extractSavedRanges', () => {
-  it('reads ranges from the { message, result } shape Payload returns', () => {
+  it('shows the ranges as the database saved them', () => {
     const saved = [{ id: 'a', internalLabel: 'old trip' }, { id: 'b', internalLabel: 'new trip' }]
-    const response = { message: 'Availability updated successfully.', result: { blockedRanges: saved } }
-    expect(extractSavedRanges(response, sent)).toEqual(saved)
+
+    expect(extractSavedRanges({ message: 'Updated.', result: { blockedRanges: saved } }, sent)).toEqual(saved)
   })
 
-  it('regression: never resets to an empty list when the response has no ranges array', () => {
-    const response = { message: 'Availability updated successfully.', result: {} }
-    expect(extractSavedRanges(response, sent)).toEqual(sent)
+  it('keeps what she typed when the answer cannot be read', () => {
+    for (const answer of [{ message: 'Updated.', result: {} }, null, 'nope']) {
+      expect.soft(extractSavedRanges(answer, sent), JSON.stringify(answer)).toEqual(sent)
+    }
   })
 
-  it('keeps a genuinely empty saved list', () => {
-    const response = { message: 'ok', result: { blockedRanges: [] } }
-    expect(extractSavedRanges(response, sent)).toEqual([])
-  })
-
-  it('accepts a bare document as well', () => {
-    const saved = [{ id: 'a' }]
-    expect(extractSavedRanges({ blockedRanges: saved }, sent)).toEqual(saved)
-  })
-
-  it('falls back on a null or malformed body', () => {
-    expect(extractSavedRanges(null, sent)).toEqual(sent)
-    expect(extractSavedRanges('nope', sent)).toEqual(sent)
+  it('shows an empty list when that is what was saved', () => {
+    expect(extractSavedRanges({ message: 'ok', result: { blockedRanges: [] } }, sent)).toEqual([])
   })
 })

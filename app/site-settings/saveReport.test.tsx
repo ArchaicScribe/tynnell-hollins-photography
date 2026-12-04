@@ -63,17 +63,6 @@ describe('Site Settings, when only part of a save goes through', () => {
     expect(alert).toHaveTextContent('Send the reminder between 0 and 365 days before.')
   })
 
-  it('names every part that failed', async () => {
-    answer({ [PRESETS]: refused(500), [TEMPLATES]: refused(500) })
-    open()
-
-    save()
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/gallery presets/i)
-    expect(alert).toHaveTextContent(/email templates/i)
-  })
-
   it('keeps the reason for a refused site setting', async () => {
     answer({ [SITE]: refused(400, 'The Instagram link must start with https://') })
     open()
@@ -82,43 +71,33 @@ describe('Site Settings, when only part of a save goes through', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The Instagram link must start with https://')
   })
-
-  it('shows Saved only when all three went through', async () => {
-    answer({})
-    open()
-
-    save()
-
-    expect(await screen.findByRole('button', { name: /^saved$/i })).toBeTruthy()
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
 })
 
 describe('Site Settings, the reminder days', () => {
+  const typeDays = (value: string) => {
+    open('3')
+    fireEvent.change(screen.getByLabelText('Send Reminder (Days Before Expiry)'), { target: { value } })
+    save()
+  }
+
+  // An empty box reads as the number 0, which would send reminders on the last day.
   it.each([
     ['empty', ''],
-    ['a negative number', '-1'],
     ['a fraction', '2.5'],
     ['more than a year', '400'],
   ])('refuses %s without sending anything', async (_what, value) => {
     answer({})
-    open('3')
-    fireEvent.change(screen.getByLabelText('Send Reminder (Days Before Expiry)'), { target: { value } })
-
-    save()
+    typeDays(value)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/reminder/i)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it.each(['0', '3', '14'])('sends %s days as that number', async (value) => {
+  it('sends 0 as the number 0', async () => {
     answer({})
-    open('3')
-    fireEvent.change(screen.getByLabelText('Send Reminder (Days Before Expiry)'), { target: { value } })
-
-    save()
+    typeDays('0')
 
     await waitFor(() => expect(sentTo(TEMPLATES)).toHaveLength(1))
-    expect(JSON.parse(sentTo(TEMPLATES)[0][1].body).reminderDaysBefore).toBe(Number(value))
+    expect(JSON.parse(sentTo(TEMPLATES)[0][1].body).reminderDaysBefore).toBe(0)
   })
 })

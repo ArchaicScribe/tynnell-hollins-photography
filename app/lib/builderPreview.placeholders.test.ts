@@ -38,11 +38,8 @@ describe('pageRenderData placeholder guard', () => {
     expect(props.items).toEqual([{ title: 'Do you travel?', body: 'Yes.' }])
   })
 
-  it('shows the page name where the top headline is still a placeholder', async () => {
+  it('shows the page name where the top headline is still a placeholder, not where it was left blank', async () => {
     expect((await propsOf(page([block('Hero', { heading: '[Placeholder] Get in touch' })]))).heading).toBe('Contact')
-  })
-
-  it('leaves a top headline that was simply left blank', async () => {
     expect((await propsOf(page([block('Hero', { heading: '' })]))).heading).toBe('')
   })
 

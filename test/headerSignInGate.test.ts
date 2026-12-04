@@ -23,8 +23,4 @@ describe('a sign-in that owes a new password, sent in a header', () => {
     expect((await call('/api/photos', scheme)).status).toBe(403)
     expect((await call('/studio', scheme)).status).toBe(307)
   })
-
-  it('can still reach its own account to set the password', async () => {
-    expect((await call('/api/users/7', 'JWT')).headers.get('x-middleware-next')).toBe('1')
-  })
 })

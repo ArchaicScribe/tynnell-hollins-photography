@@ -14,16 +14,13 @@ describe('the theme written into the page', () => {
     expect(themeToCssVars({ ...DEFAULT_THEME, colorBg: '#E4E2D8; ' })).toContain('--color-bg: #E4E2D8;\n')
   })
 
-  it.each([
-    ['closes the style tag', '</style><script>alert(1)</script>'],
-    ['adds a declaration', 'red; --color-body: red'],
-    ['closes the rule', 'red} body { display: none'],
-    ['opens a comment', 'red /*'],
-  ])('drops a value that %s, and nothing else', (_what, value) => {
-    const css = themeToCssVars({ ...DEFAULT_THEME, colorBg: value })
+  it('drops a value that could break out of its place, and nothing else', () => {
+    for (const value of ['</style><script>alert(1)</script>', 'red; --color-body: red', 'red} body { display: none', 'red /*']) {
+      const css = themeToCssVars({ ...DEFAULT_THEME, colorBg: value })
 
-    expect(css).not.toContain(value)
-    expect(css).not.toContain('--color-bg:')
-    expect(css).toContain(`--color-body: ${DEFAULT_THEME.colorBody};`)
+      expect.soft(css, value).not.toContain(value)
+      expect.soft(css, value).not.toContain('--color-bg:')
+      expect.soft(css, value).toContain(`--color-body: ${DEFAULT_THEME.colorBody};`)
+    }
   })
 })

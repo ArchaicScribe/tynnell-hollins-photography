@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, cleanup } from '@testing-library/react'
 import type { SiteConfigData } from '@/app/lib/siteConfig'
 import type { FooterData } from '@/app/lib/footerData'
 
@@ -17,7 +17,6 @@ vi.mock('@/app/lib/siteConfig', async (importOriginal) => ({
 vi.mock('@/app/lib/footerData', () => ({ getFooterData: () => footerMock() }))
 
 const { default: Footer } = await import('./Footer')
-const { splitBrand } = await import('@/app/lib/constants')
 
 const baseSite: SiteConfigData = {
   title: 'Tynnell Hollins Photography',
@@ -25,7 +24,7 @@ const baseSite: SiteConfigData = {
   email: 'hello@tynnell.test',
   phone: '',
   instagramUrl: 'https://instagram.com/tynnellhollinsphotography',
-  facebookUrl: '',
+  facebookUrl: 'https://facebook.com/tynnell',
   tiktokUrl: 'https://tiktok.com/@tynnellhollinsphotography',
   pinterestUrl: 'https://pinterest.com/tynnell',
   footerBio: 'Photographing real moments.',
@@ -35,188 +34,76 @@ const baseSite: SiteConfigData = {
 
 const baseFooter: FooterData = { stripPhotos: [], builderLinks: [], hasTerms: false, hasPrivacy: false }
 
-async function renderFooter({
-  site = {},
-  footer = {},
-  logoUrl,
-}: { site?: Partial<SiteConfigData>; footer?: Partial<FooterData>; logoUrl?: string } = {}) {
+async function renderFooter({ site = {}, footer = {} }: { site?: Partial<SiteConfigData>; footer?: Partial<FooterData> } = {}) {
   siteMock.mockResolvedValue({ ...baseSite, ...site })
   footerMock.mockResolvedValue({ ...baseFooter, ...footer })
-  return render(await Footer({ logoUrl }))
+  return render(await Footer({}))
 }
 
-const footerNav = () => screen.getByRole('navigation', { name: 'Footer navigation' })
+const link = (name: string) => screen.queryByRole('link', { name })
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('Footer social links', () => {
-  it('shows the Facebook link when one is saved, which used to be stored but never shown', async () => {
-    await renderFooter({ site: { facebookUrl: 'https://facebook.com/tynnell' } })
-
-    const link = within(screen.getByRole('list', { name: 'Social links' })).getByRole('link', { name: 'Facebook' })
-
-    expect(link).toHaveAttribute('href', 'https://facebook.com/tynnell')
-  })
-
-  it('shows no Facebook icon when none is saved', async () => {
-    await renderFooter({ site: { facebookUrl: '' } })
-
-    expect(screen.queryByRole('link', { name: 'Facebook' })).toBeNull()
-  })
-
-  it('shows the social list for a Facebook link on its own', async () => {
-    await renderFooter({ site: { instagramUrl: '', tiktokUrl: '', pinterestUrl: '', facebookUrl: 'https://facebook.com/tynnell' } })
-
-    expect(screen.getByRole('list', { name: 'Social links' })).toBeTruthy()
-  })
-
-  it('shows no social list when every link was cleared', async () => {
-    await renderFooter({ site: { instagramUrl: '', tiktokUrl: '', pinterestUrl: '', facebookUrl: '' } })
-
-    expect(screen.queryByRole('list', { name: 'Social links' })).toBeNull()
-  })
-})
-
-describe('Footer link list', () => {
-  it('lists every page in the reference order, then builder pages', async () => {
-    await renderFooter({ footer: { builderLinks: [{ label: 'Pricing', href: '/pricing' }] } })
-
-    const labels = within(footerNav()).getAllByRole('link').map((a) => a.textContent)
-
-    expect(labels).toEqual([
-      'Home', 'About me', 'Wedding photography', 'Portraits', 'My work',
-      'Services', 'Testimonials', 'Blog', 'Contact', 'Pricing',
-    ])
-  })
-
-})
-
-describe('Footer columns', () => {
-  it('has the two script headings', async () => {
+describe('the footer', () => {
+  it('shows how to reach her, as saved in Site Settings', async () => {
     await renderFooter()
 
-    expect(screen.getByRole('heading', { name: 'Where to next?' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: "Let's connect" })).toBeInTheDocument()
-  })
-
-  it('shows the email as a mailto link and the location line from Site Settings', async () => {
-    await renderFooter()
-
-    expect(screen.getByRole('link', { name: 'hello@tynnell.test' })).toHaveAttribute('href', 'mailto:hello@tynnell.test')
+    expect(link('hello@tynnell.test')).toHaveAttribute('href', 'mailto:hello@tynnell.test')
     expect(screen.getByText('Albuquerque, New Mexico')).toBeInTheDocument()
-  })
-
-  it('shows the bio when there is one', async () => {
-    await renderFooter()
-
+    expect(link('@tynnellhollinsphotography')).toHaveAttribute('href', 'https://instagram.com/tynnellhollinsphotography')
+    expect(link('Work with me')).toHaveAttribute('href', '/contact')
     expect(screen.getByText('Photographing real moments.')).toBeInTheDocument()
   })
 
-  it('leaves the bio out entirely, with no empty paragraph, when there is none', async () => {
-    const { container } = await renderFooter({ site: { footerBio: '' } })
-
-    expect(container.querySelector('p:empty')).toBeNull()
-    expect(screen.queryByText('Photographing real moments.')).not.toBeInTheDocument()
-  })
-
-  it('has a Work with me button to the contact page', async () => {
+  // Facebook was once saved but never shown.
+  it('links each social profile that is saved', async () => {
     await renderFooter()
 
-    expect(screen.getByRole('link', { name: 'Work with me' })).toHaveAttribute('href', '/contact')
+    const social = within(screen.getByRole('list', { name: 'Social links' }))
+    for (const [name, href] of [
+      ['Instagram', baseSite.instagramUrl],
+      ['Facebook', baseSite.facebookUrl],
+      ['TikTok', baseSite.tiktokUrl],
+      ['Pinterest', baseSite.pinterestUrl],
+    ]) {
+      expect.soft(social.queryByRole('link', { name }), name).toHaveAttribute('href', href)
+    }
   })
 
-  it('shows the Instagram handle as a link', async () => {
-    await renderFooter()
+  it('leaves out whatever she has cleared, with no dead icon or empty space', async () => {
+    await renderFooter({ site: { pinterestUrl: '' } })
+    expect(link('Pinterest')).toBeNull()
+    expect(link('Instagram')).toBeInTheDocument()
+    cleanup()
 
-    expect(screen.getByRole('link', { name: '@tynnellhollinsphotography' })).toHaveAttribute(
-      'href',
-      'https://instagram.com/tynnellhollinsphotography',
-    )
-  })
-
-  it('shows the logo when one is set in /design', async () => {
-    await renderFooter({ logoUrl: 'https://media.example/logo.png' })
-
-    expect(screen.getByRole('img', { name: 'Tynnell Hollins Photography' })).toHaveAttribute('src', 'https://media.example/logo.png')
-  })
-
-  it('falls back to the text wordmark when no logo is set', async () => {
-    await renderFooter()
-
-    expect(screen.queryByRole('img', { name: 'Tynnell Hollins Photography' })).not.toBeInTheDocument()
-    expect(screen.getByText(splitBrand('Tynnell Hollins Photography').mark)).toBeInTheDocument()
-  })
-})
-
-describe('Footer social icons', () => {
-  it('shows an icon for each profile that has a link', async () => {
-    await renderFooter()
-
-    expect(screen.getByRole('link', { name: 'Instagram' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'TikTok' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Pinterest' })).toHaveAttribute('href', 'https://pinterest.com/tynnell')
-  })
-
-  it('leaves out an icon whose link is blank, rather than showing a dead one', async () => {
-    await renderFooter({ site: { pinterestUrl: '', tiktokUrl: '' } })
-
-    expect(screen.getByRole('link', { name: 'Instagram' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'TikTok' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Pinterest' })).not.toBeInTheDocument()
-  })
-
-  it('has no social list at all when every link is blank', async () => {
-    await renderFooter({ site: { instagramUrl: '', tiktokUrl: '', pinterestUrl: '' } })
-
-    expect(screen.queryByRole('list', { name: 'Social links' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /instagram|tiktok|pinterest/i })).not.toBeInTheDocument()
-  })
-})
-
-describe('Footer photo strip', () => {
-  it('shows one picture per featured photo', async () => {
     const { container } = await renderFooter({
-      footer: { stripPhotos: [1, 2, 3].map((id) => ({ id, src: `https://media.example/${id}.jpg` })) },
+      site: { instagramUrl: '', facebookUrl: '', tiktokUrl: '', pinterestUrl: '', footerBio: '' },
     })
-
-    expect(container.querySelectorAll('img').length).toBe(3)
+    expect(screen.queryByRole('list', { name: 'Social links' })).toBeNull()
+    expect(container.querySelector('p:empty')).toBeNull()
   })
 
-  it('shows nothing at all when there are no featured photos', async () => {
-    const { container } = await renderFooter()
+  it('lists the site pages, then builder pages flagged for the menu', async () => {
+    await renderFooter({ footer: { builderLinks: [{ label: 'Pricing', href: '/pricing' }] } })
 
-    expect(container.querySelectorAll('img').length).toBe(0)
-  })
-})
+    const nav = screen.getByRole('navigation', { name: 'Footer navigation' })
 
-describe('Footer bottom row', () => {
-  it('shows the copyright with the business name and no designer credit', async () => {
-    await renderFooter()
-
-    expect(screen.getByText(`© ${new Date().getFullYear()} Tynnell Hollins Photography`)).toBeInTheDocument()
-    expect(screen.queryByText(/designed by|design by|website by|showit/i)).not.toBeInTheDocument()
+    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      '/', '/about', '/wedding-photography', '/portraits', '/portfolio',
+      '/services', '/testimonials', '/blog', '/contact', '/pricing',
+    ])
   })
 
   it('links Terms and Privacy only when those pages are published', async () => {
-    await renderFooter({ footer: { hasTerms: true, hasPrivacy: true } })
+    for (const [hasTerms, hasPrivacy] of [[true, true], [true, false], [false, true], [false, false]]) {
+      await renderFooter({ footer: { hasTerms, hasPrivacy } })
+      const when = `terms ${hasTerms}, privacy ${hasPrivacy}`
 
-    expect(screen.getByRole('link', { name: 'Terms and conditions' })).toHaveAttribute('href', '/terms-and-conditions')
-    expect(screen.getByRole('link', { name: 'Privacy statement' })).toHaveAttribute('href', '/privacy-statement')
-  })
-
-  it('links only the one that exists', async () => {
-    await renderFooter({ footer: { hasTerms: true } })
-
-    expect(screen.getByRole('link', { name: 'Terms and conditions' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Privacy statement' })).not.toBeInTheDocument()
-  })
-
-  it('links neither when neither page is published, so nothing points nowhere', async () => {
-    await renderFooter()
-
-    expect(screen.queryByRole('link', { name: 'Terms and conditions' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Privacy statement' })).not.toBeInTheDocument()
+      expect.soft(link('Terms and conditions')?.getAttribute('href') ?? null, when).toBe(hasTerms ? '/terms-and-conditions' : null)
+      expect.soft(link('Privacy statement')?.getAttribute('href') ?? null, when).toBe(hasPrivacy ? '/privacy-statement' : null)
+      cleanup()
+    }
   })
 })

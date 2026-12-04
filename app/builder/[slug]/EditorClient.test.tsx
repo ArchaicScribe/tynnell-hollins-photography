@@ -73,33 +73,14 @@ async function waitForLiveData() {
   await new Promise((r) => setTimeout(r, 300))
 }
 
-describe('EditorClient site theme', () => {
-  it('puts the site theme on the page canvas', async () => {
-    const { container } = render(
-      <EditorClient slug="home-builder" title="Home" published hasDraft={false} initialData={savedHome()} promotedRoute={null} themeCss="[data-puck-preview] { --color-bg: #E4E2D8; }" />,
-    )
-    await waitForLiveData()
-
-    const styles = [...document.querySelectorAll('style')].map((el) => el.textContent ?? '')
-    expect(styles.some((css) => css.includes('--color-bg: #E4E2D8;'))).toBe(true)
-    expect(container).toBeTruthy()
-  })
-})
-
 describe('EditorClient unsaved-changes tracking', () => {
-  it('opening a page without editing it does not report unsaved changes', async () => {
+  it('does not report unsaved changes, or warn on leaving, when a page is only opened', async () => {
+    const addListener = vi.spyOn(window, 'addEventListener')
     openEditor()
     await waitForLiveData()
 
     expect(screen.queryByText('Unsaved changes')).toBeNull()
     expect(screen.getByText('Live on site')).toBeTruthy()
-  })
-
-  it('opening a page without editing it does not arm the leave-site warning', async () => {
-    const addListener = vi.spyOn(window, 'addEventListener')
-    openEditor()
-    await waitForLiveData()
-
     expect(addListener.mock.calls.filter(([type]) => type === 'beforeunload')).toEqual([])
     addListener.mockRestore()
   })

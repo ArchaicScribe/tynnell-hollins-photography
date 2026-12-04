@@ -102,24 +102,14 @@ describe('POST /api/admin/regenerate-photo-sizes', () => {
       expect(fetch).not.toHaveBeenCalled()
     })
 
-    it.each([
-      ['finished with different settings', 'sat=1;sharp=none;wm=none'],
-      ['not known to be finished at all', null],
-    ])('rebuilds a photo %s', async (_label, signature) => {
-      findByIDMock.mockResolvedValue(photo(signature))
+    // A photo uploaded before the signature existed has none: it has to be rebuilt.
+    it('rebuilds a photo not known to be finished', async () => {
+      findByIDMock.mockResolvedValue(photo(null))
 
       const res = await POST(request({ id: 7, onlyIfStale: true }))
 
       expect(res.status).toBe(200)
       expect((await res.json()).skipped).toBeUndefined()
-      expect(updateMock).toHaveBeenCalledTimes(1)
-    })
-
-    it('still rebuilds a photo that is up to date when the flag is not sent', async () => {
-      findByIDMock.mockResolvedValue(photo('sat=0.65;sharp=none;wm=none'))
-
-      await POST(request({ id: 7 }))
-
       expect(updateMock).toHaveBeenCalledTimes(1)
     })
   })

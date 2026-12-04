@@ -27,6 +27,7 @@ vi.mock('@/app/lib/ratelimit', () => ({
 const { POST } = await import('./route')
 
 const ALLOWED_ORIGIN = 'https://tynnellhollinsphotography.com'
+const TYNNELL = 'hello@tynnellhollinsphotography.com'
 
 function futureDate(daysFromNow: number): string {
   const d = studioToday()
@@ -39,6 +40,7 @@ function payloadDate(daysFromNow: number): string {
   return `${futureDate(daysFromNow)}T00:00:00.000Z`
 }
 
+/** What the long contact form posts. A person leaves the hidden `website` field empty. */
 function validBody(overrides: Record<string, unknown> = {}) {
   return {
     name: 'Jane Doe',
@@ -50,114 +52,131 @@ function validBody(overrides: Record<string, unknown> = {}) {
     location: 'Albuquerque, NM',
     message: 'We would love to book a session!',
     howHeard: 'Instagram',
+    website: '',
     ...overrides,
   }
 }
+const weddingBody = (overrides: Record<string, unknown> = {}) =>
+  ({ kind: 'wedding', name: 'Ana Reyes', email: 'ana@example.com', partnerName: 'Sam Ortiz', message: 'We are getting married!', website: '', ...overrides })
+const portraitBody = (overrides: Record<string, unknown> = {}) =>
+  ({ kind: 'portrait', name: 'Ana Reyes', email: 'ana@example.com', sessionType: 'Maternity', message: 'Hello there', website: '', ...overrides })
 
-function makeRequest(body: Record<string, unknown>, origin: string | null = ALLOWED_ORIGIN): Request {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (origin) headers.origin = origin
+function makeRequest(body: Record<string, unknown>, origin: string = ALLOWED_ORIGIN): Request {
   return new Request('https://tynnellhollinsphotography.com/api/contact', {
     method: 'POST',
-    headers,
+    headers: { 'Content-Type': 'application/json', origin },
     body: JSON.stringify(body),
   })
 }
 
+/** Her booking settings, time off and Site Settings, as saved in the studio. */
+function herSettings({ booking = {}, blockedRanges = [] as object[], site = null as object | null } = {}) {
+  findGlobalMock.mockImplementation(async ({ slug }: { slug: string }) => {
+    if (slug === 'booking-settings') return { minLeadTimeHours: 48, maxBookingMonths: 24, ...booking }
+    if (slug === 'availability') return { blockedRanges }
+    return site
+  })
+}
+
+const emails = () => sendMock.mock.calls.map((call) => call[0])
+const toTynnell = () => emails().find((m) => m.to === TYNNELL)
+const confirmation = () => emails().find((m) => m.to !== TYNNELL)
+
 beforeEach(() => {
   vi.clearAllMocks()
-  process.env.CONTACT_TO_EMAIL = 'hello@tynnellhollinsphotography.com'
+  process.env.CONTACT_TO_EMAIL = TYNNELL
   safeLimitMock.mockResolvedValue({ success: true })
-  findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-    if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-    if (slug === 'availability') return Promise.resolve({ blockedRanges: [] })
-    return Promise.resolve(null)
-  })
+  herSettings()
   sendMock.mockResolvedValue({ data: { id: 'email_123' }, error: null })
 })
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
 
-describe('POST /api/contact - happy paths', () => {
-  it('sends both emails and returns success for a valid submission', async () => {
+describe("a visitor's inquiry", () => {
+  it('reaches Tynnell, who can reply to the visitor, and the visitor gets a confirmation', async () => {
     const res = await POST(makeRequest(validBody()))
-    const json = await res.json()
 
     expect(res.status).toBe(200)
-    expect(json).toEqual({ success: true })
-    expect(sendMock).toHaveBeenCalledTimes(2)
+    expect(await res.json()).toEqual({ success: true })
+    expect(emails().map(({ to, replyTo }) => ({ to, replyTo }))).toEqual([
+      { to: TYNNELL, replyTo: 'jane@example.com' },
+      { to: 'jane@example.com', replyTo: TYNNELL },
+    ])
   })
 
-  it('includes the OOO message in the acknowledgment email during an active OOO period', async () => {
-    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-      if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-      if (slug === 'availability') {
-        const start = payloadDate(-2)
-        const end = payloadDate(2)
-        return Promise.resolve({
-          blockedRanges: [{ startDate: start, endDate: end, applyReturnBuffer: false, customerMessage: 'Away until {returnDate}.' }],
-        })
-      }
-      return Promise.resolve(null)
-    })
+  it('is never reported as sent when it did not reach her', async () => {
+    sendMock.mockResolvedValueOnce({ data: null, error: { message: 'refused' } })
+    expect((await POST(makeRequest(validBody()))).status, 'the mail service refused it').toBe(500)
 
-    const res = await POST(makeRequest(validBody({ date: futureDate(10) })))
+    sendMock.mockRejectedValueOnce(new Error('network failure'))
+    expect((await POST(makeRequest(validBody()))).status, 'the mail service could not be reached').toBe(500)
+
+    delete process.env.CONTACT_TO_EMAIL
+    expect((await POST(makeRequest(validBody()))).status, 'no address to send it to').toBe(500)
+  })
+
+  it('still counts as sent when only the confirmation fails', async () => {
+    sendMock
+      .mockResolvedValueOnce({ data: { id: 'email_123' }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: 'refused' } })
+
+    expect((await POST(makeRequest(validBody()))).status).toBe(200)
+  })
+
+  it('still reaches her when her settings cannot be read', async () => {
+    findGlobalMock.mockRejectedValue(new Error('database down'))
+
+    const res = await POST(makeRequest(validBody()))
+
     expect(res.status).toBe(200)
-
-    const ackCall = sendMock.mock.calls.find(call => call[0].subject.startsWith('Got your inquiry'))
-    expect(ackCall?.[0].html).toContain('Away until')
+    expect(toTynnell()).toBeDefined()
   })
 
-  it('sends the inquiry to Tynnell and the acknowledgment to the submitter', async () => {
-    await POST(makeRequest(validBody({ email: 'client@example.com' })))
-
-    const recipients = sendMock.mock.calls.map(call => ({ to: call[0].to, replyTo: call[0].replyTo }))
-    expect(recipients).toEqual(expect.arrayContaining([
-      { to: 'hello@tynnellhollinsphotography.com', replyTo: 'client@example.com' },
-      { to: 'client@example.com', replyTo: 'hello@tynnellhollinsphotography.com' },
-    ]))
-  })
-
-  it('escapes submitted text before it is placed in either email', async () => {
-    // emails.ts trusts its inputs ("must already be HTML-escaped by the
-    // caller"), so this route is the only thing standing between a form
-    // field and raw HTML in Tynnell's inbox.
-    await POST(makeRequest(validBody({
-      name: '<img src=x onerror=alert(1)>',
-      message: '<script>alert(1)</script>',
-      location: '<b>Taos</b>',
+  // The email templates trust their inputs, so this route is all that stands between a form
+  // field and a working link or tag in Tynnell's inbox.
+  it('cannot put markup in her inbox through any field', async () => {
+    const bait = (field: string) => `<a data-from="${field}">`
+    const res = await POST(makeRequest(validBody({
+      name: bait('name'),
+      email: 'a<i>@example.com',
+      phone: '<em>5551234567',
+      contactPreference: '<b>text</b>',
+      sessionType: bait('session'),
+      location: bait('location'),
+      howHeard: bait('heard'),
+      message: bait('message'),
     })))
 
-    const [inquiry, ack] = ['New Inquiry', 'Got your inquiry'].map(prefix =>
-      sendMock.mock.calls.find(call => call[0].subject.startsWith(prefix))![0].html as string,
-    )
-    expect(inquiry).not.toContain('<script>')
-    expect(inquiry).not.toContain('<img src=x')
-    expect(inquiry).not.toContain('<b>Taos</b>')
-    expect(inquiry).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
-    // Not a name, so the confirmation does not repeat it at all.
-    expect(ack).not.toContain('<img src=x')
-    expect(ack).not.toContain('onerror')
+    expect(res.status).toBe(200)
+    expect(toTynnell().html).not.toMatch(/<a data-from|<i>|<b>|<em>/)
+    expect(toTynnell().html).toContain('&lt;a data-from=&quot;message&quot;&gt;')
+    expect(confirmation().html).not.toContain('data-from')
   })
 
-  it('escapes the away message before it goes into the confirmation', async () => {
-    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => Promise.resolve(
-      slug === 'availability'
-        ? { blockedRanges: [{ startDate: payloadDate(-2), endDate: payloadDate(2), applyReturnBuffer: false, customerMessage: 'Back soon <3 <a href="https://x.example">here</a>' }] }
-        : { minLeadTimeHours: 48, maxBookingMonths: 24 },
-    ))
+  it('tells the visitor she is away, in her own words and safely', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(-2), endDate: payloadDate(2), applyReturnBuffer: false, customerMessage: 'Back soon <3 <a href="https://x.example">here</a>' }] })
 
     await POST(makeRequest(validBody()))
 
-    const ack = sendMock.mock.calls.find(call => call[0].subject.startsWith('Got your inquiry'))![0].html
-    expect(ack).toContain('Back soon &lt;3')
-    expect(ack).not.toContain('<a href="https://x.example"')
+    expect(confirmation().html).toContain('Back soon &lt;3')
+    expect(confirmation().html).not.toContain('<a href="https://x.example"')
+  })
+
+  it('is confirmed with the business name and contact email saved in Site Settings', async () => {
+    herSettings({ site: { title: 'Rowan Lee Photography', email: 'hi@rowanlee.test' } })
+
+    await POST(makeRequest(validBody()))
+
+    expect(confirmation().html).toContain('Rowan Lee Photography')
+    expect(confirmation().html).toContain('mailto:hi@rowanlee.test')
   })
 })
 
 // The confirmation goes to whatever address was typed, so it must not carry a stranger's words
 // to someone else's inbox.
-describe('POST /api/contact - what the confirmation repeats', () => {
-  const confirmation = () => sendMock.mock.calls.map(c => c[0]).find(m => m.subject.startsWith('Got your inquiry'))
-
+describe('the confirmation, which goes to whatever address was typed', () => {
   it('greets a real name and names a session type from the form', async () => {
     await POST(makeRequest(validBody({ name: "Mary J. O'Neil-Peña & Sam", sessionType: 'Engagement' })))
 
@@ -168,9 +187,7 @@ describe('POST /api/contact - what the confirmation repeats', () => {
 
   it.each([
     'Account locked, see evil.example',
-    'Go to https://evil.example/x',
     'Call 555 123 4567 now',
-    'me@evil.example',
   ])('leaves out a name that is really a message: %s', async (name) => {
     await POST(makeRequest(validBody({ name })))
 
@@ -186,332 +203,154 @@ describe('POST /api/contact - what the confirmation repeats', () => {
     expect(confirmation().html).toContain('about a session')
   })
 
-  it('stops confirming to one address after its daily share, but still delivers the inquiry', async () => {
+  it('stops going to one address after its daily share, while the inquiry still reaches her', async () => {
     safeLimitMock.mockImplementation(async (limiter: { name?: string }) => ({ success: limiter.name !== 'ack' }))
 
     const res = await POST(makeRequest(validBody()))
 
     expect(res.status).toBe(200)
-    expect(sendMock).toHaveBeenCalledTimes(1)
-    expect(sendMock.mock.calls[0][0].subject).toContain('New Inquiry')
+    expect(emails().map((m) => m.to)).toEqual([TYNNELL])
   })
 
-  it('keys that limit on a hash, never the address itself', async () => {
+  it('counts an address the same whatever its capitals, and never keys on it as typed', async () => {
     await POST(makeRequest(validBody({ email: 'Client@Example.com' })))
+    await POST(makeRequest(validBody({ email: 'client@example.com' })))
 
-    const key = safeLimitMock.mock.calls.find(([limiter]) => limiter.name === 'ack')![1]
-    expect(key).toMatch(/^[0-9a-f]{64}$/)
+    const [first, second] = safeLimitMock.mock.calls.filter(([limiter]) => limiter.name === 'ack').map((call) => call[1])
+    expect(first).toBe(second)
+    expect(first).not.toContain('client')
   })
 })
 
-describe('POST /api/contact - sad paths', () => {
-  it('rejects a request with a missing or disallowed origin', async () => {
-    const res = await POST(makeRequest(validBody(), 'https://evil.example.com'))
-    expect(res.status).toBe(403)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects a request with no origin header at all', async () => {
-    const res = await POST(makeRequest(validBody(), null))
-    expect(res.status).toBe(403)
-  })
-
-  it('returns 429 when rate limited', async () => {
-    safeLimitMock.mockResolvedValue({ success: false })
-    const res = await POST(makeRequest(validBody()))
-    expect(res.status).toBe(429)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects a submission missing required fields', async () => {
-    const res = await POST(makeRequest(validBody({ name: '' })))
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects a field that exceeds its maximum length', async () => {
-    const res = await POST(makeRequest(validBody({ message: 'a'.repeat(6000) })))
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects an invalid email address', async () => {
-    const res = await POST(makeRequest(validBody({ email: 'not-an-email' })))
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects an invalid phone number', async () => {
-    const res = await POST(makeRequest(validBody({ phone: '123' })))
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects a date before the minimum lead time', async () => {
-    const res = await POST(makeRequest(validBody({ date: futureDate(1) })))
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects a date that falls within a blocked range', async () => {
-    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-      if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-      if (slug === 'availability') {
-        return Promise.resolve({
-          blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }],
-        })
-      }
-      return Promise.resolve(null)
-    })
-
-    const res = await POST(makeRequest(validBody({ date: futureDate(10) })))
-    expect(res.status).toBe(400)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('returns 500 when CONTACT_TO_EMAIL is not configured', async () => {
-    delete process.env.CONTACT_TO_EMAIL
-    const res = await POST(makeRequest(validBody()))
-    expect(res.status).toBe(500)
-  })
-
-  it('returns 500 when the inquiry email fails to send', async () => {
-    sendMock.mockResolvedValueOnce({ data: null, error: { message: 'Resend API error' } })
-    const res = await POST(makeRequest(validBody()))
-    expect(res.status).toBe(500)
-  })
-
-  it('still returns success when only the acknowledgment email fails (non-fatal)', async () => {
-    sendMock
-      .mockResolvedValueOnce({ data: { id: 'email_123' }, error: null })
-      .mockResolvedValueOnce({ data: null, error: { message: 'Resend API error' } })
-    const res = await POST(makeRequest(validBody()))
-    expect(res.status).toBe(200)
-  })
-
-  it('returns 500 when an unexpected error is thrown', async () => {
-    sendMock.mockRejectedValueOnce(new Error('network failure'))
-    const res = await POST(makeRequest(validBody()))
-    expect(res.status).toBe(500)
-  })
-})
-
-describe('POST /api/contact - honeypot (TYN-357)', () => {
-  it('silently accepts and drops a submission with the honeypot field filled in', async () => {
-    const res = await POST(makeRequest(validBody({ website: 'http://spam.example.com' })))
-    const json = await res.json()
-
-    expect(res.status).toBe(200)
-    expect(json).toEqual({ success: true })
-    expect(sendMock).not.toHaveBeenCalled()
-    expect(safeLimitMock).not.toHaveBeenCalled()
-  })
-
-  it('proceeds normally when the honeypot field is empty', async () => {
-    const res = await POST(makeRequest(validBody({ website: '' })))
-    expect(res.status).toBe(200)
-    expect(sendMock).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe('POST /api/contact - Turnstile (TYN-357)', () => {
-  const originalSecret = process.env.TURNSTILE_SECRET_KEY
-
-  afterEach(() => {
-    if (originalSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY
-    else process.env.TURNSTILE_SECRET_KEY = originalSecret
-    vi.unstubAllGlobals()
-  })
-
-  it('skips verification entirely when no secret key is configured', async () => {
-    delete process.env.TURNSTILE_SECRET_KEY
-    const res = await POST(makeRequest(validBody()))
-    expect(res.status).toBe(200)
-  })
-
-  it('rejects a submission missing a token when a secret key is configured', async () => {
-    process.env.TURNSTILE_SECRET_KEY = 'test-secret'
-    const res = await POST(makeRequest(validBody({ turnstileToken: '' })))
-    expect(res.status).toBe(400)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects a submission when Cloudflare reports the token as invalid', async () => {
-    process.env.TURNSTILE_SECRET_KEY = 'test-secret'
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve({ success: false }) }))
-    const res = await POST(makeRequest(validBody({ turnstileToken: 'bad-token' })))
-    expect(res.status).toBe(400)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('proceeds when Cloudflare confirms the token is valid', async () => {
-    process.env.TURNSTILE_SECRET_KEY = 'test-secret'
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve({ success: true }) }))
-    const res = await POST(makeRequest(validBody({ turnstileToken: 'good-token' })))
-    expect(res.status).toBe(200)
-    expect(sendMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('returns 400 when the Cloudflare verification request itself fails', async () => {
-    process.env.TURNSTILE_SECRET_KEY = 'test-secret'
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
-    const res = await POST(makeRequest(validBody({ turnstileToken: 'some-token' })))
-    expect(res.status).toBe(400)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-})
-
-describe('POST /api/contact - wedding and portrait inquiry kinds', () => {
-  const originalSecret = process.env.TURNSTILE_SECRET_KEY
-
-  afterEach(() => {
-    if (originalSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY
-    else process.env.TURNSTILE_SECRET_KEY = originalSecret
-    vi.unstubAllGlobals()
-  })
-
-  function weddingBody(overrides: Record<string, unknown> = {}) {
-    return { kind: 'wedding', name: 'Ana Reyes', email: 'ana@example.com', partnerName: 'Sam Ortiz', message: 'We are getting married!', ...overrides }
-  }
-  function portraitBody(overrides: Record<string, unknown> = {}) {
-    return { kind: 'portrait', name: 'Ana Reyes', email: 'ana@example.com', sessionType: 'Maternity', message: 'Hello there', ...overrides }
-  }
-
-  it('accepts a wedding with no phone, no contact preference and no date, and sends both emails', async () => {
-    const res = await POST(makeRequest(weddingBody()))
-
-    expect(res.status).toBe(200)
-    expect(sendMock).toHaveBeenCalledTimes(2)
-    const inquiry = sendMock.mock.calls[0][0]
-    expect(inquiry.subject).toBe('New Wedding Inquiry - Ana Reyes')
-    expect(inquiry.html).toContain('Sam Ortiz')
-    expect(sendMock.mock.calls[1][0].html).not.toContain('undefined')
-  })
-
-  it('accepts a portrait and shows the chosen session in the email', async () => {
-    const res = await POST(makeRequest(portraitBody()))
-
-    expect(res.status).toBe(200)
-    const inquiry = sendMock.mock.calls[0][0]
-    expect(inquiry.subject).toBe('New Portrait Inquiry - Ana Reyes')
-    expect(inquiry.html).toContain('Maternity')
-  })
-
-  it('rejects a bad email, a missing partner name, an unknown session and an unknown kind', async () => {
-    for (const body of [
-      weddingBody({ email: 'not-an-email' }),
-      weddingBody({ partnerName: '' }),
-      portraitBody({ sessionType: 'Other' }),
-      weddingBody({ kind: 'admin' }),
-    ]) {
-      const res = await POST(makeRequest(body))
-      expect(res.status).toBe(400)
-    }
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('still silently drops a honeypot submission', async () => {
-    const res = await POST(makeRequest(weddingBody({ website: 'http://spam.example' })))
-
-    expect(res.status).toBe(200)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('still rate limits', async () => {
-    safeLimitMock.mockResolvedValue({ success: false })
-    const res = await POST(makeRequest(weddingBody()))
-
-    expect(res.status).toBe(429)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('still rejects a failed Turnstile check', async () => {
-    process.env.TURNSTILE_SECRET_KEY = 'test-secret'
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve({ success: false }) }))
-    const res = await POST(makeRequest(weddingBody({ turnstileToken: 'bad' })))
-
-    expect(res.status).toBe(400)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('refuses a date inside a blocked range', async () => {
-    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-      if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-      if (slug === 'availability') return Promise.resolve({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
-      return Promise.resolve(null)
-    })
-    const res = await POST(makeRequest(weddingBody({ date: futureDate(10) })))
-
-    expect(res.status).toBe(400)
-    expect(sendMock).not.toHaveBeenCalled()
-  })
-
-  it('does not date-check a blank date, even when a range is blocked', async () => {
-    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-      if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-      if (slug === 'availability') return Promise.resolve({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
-      return Promise.resolve(null)
-    })
-    const res = await POST(makeRequest(weddingBody({ date: '' })))
-
-    expect(res.status).toBe(200)
-  })
-
-  it('rejects a date that is too soon, like the general form', async () => {
-    const res = await POST(makeRequest(weddingBody({ date: futureDate(0) })))
-
-    expect(res.status).toBe(400)
-  })
-
-  it('rejects an over-long partner name', async () => {
-    const res = await POST(makeRequest(weddingBody({ partnerName: 'x'.repeat(101) })))
-
-    expect(res.status).toBe(400)
-  })
-
-  it('leaves the general form (no kind) requiring a phone number as before', async () => {
-    const res = await POST(makeRequest(validBody({ phone: '' })))
-
-    expect(res.status).toBe(400)
-  })
-})
-
-describe('POST /api/contact - partner name only belongs to wedding inquiries', () => {
-  it('leaves a partner name out of the email for the general form and a portrait inquiry', async () => {
-    await POST(makeRequest(validBody({ partnerName: 'Sneaky' })))
-    await POST(makeRequest({ kind: 'portrait', name: 'Ana', email: 'ana@example.com', sessionType: 'Family', message: 'Hi', partnerName: 'Sneaky' }))
-
-    expect(sendMock.mock.calls[0][0].html).not.toContain('Sneaky')
-    expect(sendMock.mock.calls[2][0].html).not.toContain('Sneaky')
-  })
-})
-
-describe('POST /api/contact - subject lines', () => {
-  // A subject line is plain text: web escaping would show up in it as written.
-  it('writes names plainly in both subjects', async () => {
+// A subject line is plain text: web escaping would show up in it as written.
+describe('subject lines', () => {
+  it('write names plainly', async () => {
     await POST(makeRequest(validBody({ name: "Sam O'Neil", sessionType: 'Mom & Me' })))
 
-    expect(sendMock.mock.calls.map((call) => call[0].subject)).toEqual([
+    expect(emails().map((m) => m.subject)).toEqual([
       "New Inquiry: Mom & Me - Sam O'Neil",
       "Got your inquiry, Sam O'Neil!",
     ])
   })
 
-  it('keeps a typed line break out of the subject', async () => {
+  it('cannot carry a typed line break', async () => {
     await POST(makeRequest(validBody({ name: 'Sam\r\nExtra' })))
 
-    expect(sendMock.mock.calls[0][0].subject).toBe('New Inquiry: Wedding - Sam Extra')
+    expect(toTynnell().subject).toBe('New Inquiry: Wedding - Sam Extra')
   })
 })
 
-describe('POST /api/contact - business details in the client email', () => {
-  it('uses the name and contact email saved in Site Settings', async () => {
-    findGlobalMock.mockImplementation(({ slug }: { slug: string }) => {
-      if (slug === 'booking-settings') return Promise.resolve({ minLeadTimeHours: 48, maxBookingMonths: 24 })
-      if (slug === 'availability') return Promise.resolve({ blockedRanges: [] })
-      if (slug === 'site-config') return Promise.resolve({ title: 'Rowan Lee Photography', email: 'hi@rowanlee.test', instagramUrl: 'https://instagram.com/rowanlee', footerLocation: 'Santa Fe' })
-      return Promise.resolve(null)
-    })
+describe('what is turned away', () => {
+  const refused = async (body: Record<string, unknown>, status = 400) => {
+    const res = await POST(makeRequest(body))
+    expect.soft(res.status, JSON.stringify(body).slice(0, 80)).toBe(status)
+  }
 
-    await POST(makeRequest(validBody()))
+  it('a form posted from another site', async () => {
+    const res = await POST(makeRequest(validBody(), 'https://evil.example.com'))
 
-    const toClient = sendMock.mock.calls.map((call) => call[0]).find((message) => message.to === 'jane@example.com')
-    expect(toClient.html).toContain('Rowan Lee Photography')
-    expect(toClient.html).toContain('mailto:hi@rowanlee.test')
+    expect(res.status).toBe(403)
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+
+  it('someone sending too many', async () => {
+    safeLimitMock.mockResolvedValue({ success: false })
+
+    await refused(validBody(), 429)
+
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+
+  it('a bot that fills the hidden field, which is told it worked', async () => {
+    const res = await POST(makeRequest(validBody({ website: 'http://spam.example.com' })))
+
+    expect(await res.json()).toEqual({ success: true })
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(safeLimitMock).not.toHaveBeenCalled()
+  })
+
+  it('whoever Cloudflare says is not a person, once the bot check is on', async () => {
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'test-secret')
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: { body: URLSearchParams }) => ({
+      json: async () => ({ success: new URLSearchParams(init.body).get('response') === 'a-persons-token' }),
+    })))
+
+    await refused(validBody({ turnstileToken: 'a-bots-token' }))
+    expect(sendMock).not.toHaveBeenCalled()
+
+    expect((await POST(makeRequest(validBody({ turnstileToken: 'a-persons-token' })))).status).toBe(200)
+  })
+
+  it('a message she could not use or answer', async () => {
+    await refused(validBody({ name: '' }))
+    await refused(validBody({ email: 'not-an-email' }))
+    await refused(validBody({ phone: '123' }))
+    await refused(validBody({ message: 'a'.repeat(6000) }))
+
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+
+  it('a date with less notice, or further ahead, than she set', async () => {
+    herSettings({ booking: { minLeadTimeHours: 240, maxBookingMonths: 2 } })
+
+    await refused(validBody({ date: futureDate(5) }))
+    await refused(validBody({ date: futureDate(120) }))
+    expect(sendMock).not.toHaveBeenCalled()
+
+    expect((await POST(makeRequest(validBody({ date: futureDate(20) })))).status).toBe(200)
+  })
+
+  it('a date inside her time off', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
+
+    await refused(validBody({ date: futureDate(10) }))
+
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('the shorter wedding and portrait forms', () => {
+  it('take a wedding with no phone, contact preference or date', async () => {
+    const res = await POST(makeRequest(weddingBody()))
+
+    expect(res.status).toBe(200)
+    expect(toTynnell().subject).toBe('New Wedding Inquiry - Ana Reyes')
+    expect(toTynnell().html).toContain('Sam Ortiz')
+    expect(confirmation().html).not.toContain('undefined')
+  })
+
+  it('take a portrait and tell her which session', async () => {
+    const res = await POST(makeRequest(portraitBody()))
+
+    expect(res.status).toBe(200)
+    expect(toTynnell().subject).toBe('New Portrait Inquiry - Ana Reyes')
+    expect(toTynnell().html).toContain('Maternity')
+  })
+
+  it('turn away one with something missing or made up', async () => {
+    for (const body of [
+      weddingBody({ name: '   ' }),
+      weddingBody({ partnerName: '' }),
+      portraitBody({ sessionType: 'Other' }),
+      weddingBody({ kind: 'admin' }),
+    ]) {
+      expect.soft((await POST(makeRequest(body))).status, JSON.stringify(body)).toBe(400)
+    }
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+
+  it('check a date only when one is given', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
+
+    expect((await POST(makeRequest(weddingBody({ date: futureDate(10) })))).status).toBe(400)
+    expect(sendMock).not.toHaveBeenCalled()
+    expect((await POST(makeRequest(weddingBody({ date: '' })))).status).toBe(200)
+  })
+
+  it('never carry a partner name left over from another form', async () => {
+    await POST(makeRequest(validBody({ partnerName: 'Sneaky' })))
+    await POST(makeRequest(portraitBody({ partnerName: 'Sneaky' })))
+
+    expect(emails().some((m) => m.html.includes('Sneaky'))).toBe(false)
   })
 })

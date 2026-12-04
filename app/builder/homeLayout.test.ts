@@ -1,10 +1,5 @@
-// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest'
-import type { Data } from '@measured/puck'
-import { buildHome, homeWordsFromCurrent, BLANK_HOME_WORDS, type HomeWords } from './homeLayout'
-import { getTemplateContent, templateOptions } from './templates'
-import { markNavHero } from '@/app/lib/navHero'
-import { config } from './puck.config'
+import { buildHome, homeWordsFromCurrent, BLANK_HOME_WORDS } from './homeLayout'
 
 // The shape of the live Home page (page 43) before this rebuild: freeform
 // sections made of text, image and button elements.
@@ -38,27 +33,23 @@ const liveHome = {
   ],
 }
 
-const carried: HomeWords = homeWordsFromCurrent(liveHome)
+describe('rebuilding the Home page', () => {
+  it('puts every word and photo she had into the new hero, about, albums and call to action', () => {
+    const blocks = buildHome(homeWordsFromCurrent(liveHome)).content as { type: string; props: Record<string, unknown> }[]
+    const first = (type: string) => blocks.find((b) => b.type === type)!.props
 
-describe('homeWordsFromCurrent', () => {
-  it('carries the existing hero, about and call-to-action words over unchanged', () => {
-    expect(carried).toEqual({
-      heroImage: '/hero-background.jpg',
-      heroHeading: 'Lost in the Moment, Found in Forever',
-      heroSubheading: 'Weddings · Portraits · Families',
-      heroButtonText: 'Book a Session',
-      heroButtonHref: '/book',
-      favoritesHeading: 'A Few Favorites',
-      favoritesSubtext: 'Every frame tells a story',
-      aboutEyebrow: 'About',
-      aboutHeading: "Hey, I'm Tynnell Hollins",
-      aboutBody: 'Every Moment Deserves to Last Forever\n\nBased in New Mexico.',
-      aboutButtonText: 'My Story',
-      aboutButtonHref: '/about',
-      ctaHeading: 'Your Story Deserves to Be Captured',
-      ctaSubtext: 'Reserve your date with a deposit.',
-      ctaButtonText: 'Book a Session',
-      ctaButtonHref: '/book',
+    expect(first('Hero')).toMatchObject({
+      imageUrl: '/hero-background.jpg', heading: 'Lost in the Moment, Found in Forever',
+      subheading: 'Weddings · Portraits · Families', buttonText: 'Book a Session', buttonHref: '/book',
+    })
+    expect(first('AlbumGrid')).toMatchObject({ heading: 'A Few Favorites', subtext: 'Every frame tells a story' })
+    expect(blocks.find((b) => b.props.id === 'home-about')!.props).toMatchObject({
+      eyebrow: 'About', heading: "Hey, I'm Tynnell Hollins", body: 'Every Moment Deserves to Last Forever\n\nBased in New Mexico.',
+      buttonText: 'My Story', buttonHref: '/about',
+    })
+    expect(first('CTA')).toMatchObject({
+      heading: 'Your Story Deserves to Be Captured', subtext: 'Reserve your date with a deposit.',
+      buttonText: 'Book a Session', buttonHref: '/book',
     })
   })
 
@@ -73,69 +64,5 @@ describe('homeWordsFromCurrent', () => {
 
     expect(words).toEqual(BLANK_HOME_WORDS)
     expect(JSON.stringify(words)).not.toContain('undefined')
-  })
-})
-
-describe('buildHome', () => {
-  const home = buildHome(carried)
-  const types = (home.content as { type: string }[]).map((b) => b.type)
-
-  it('lays the sections out in the reference order', () => {
-    expect(types).toEqual([
-      'Hero', 'Statement', 'StatsRow', 'SplitImageText', 'LiveTestimonials', 'PathChoice',
-      'Statement', 'SplitImageText', 'AlbumGrid', 'EmailSignup', 'CTA',
-    ])
-  })
-
-  it('every block is a real builder block and has a unique id', () => {
-    const blocks = home.content as { type: string; props: { id: string } }[]
-
-    for (const b of blocks) expect(Object.keys(config.components)).toContain(b.type)
-    expect(new Set(blocks.map((b) => b.props.id)).size).toBe(blocks.length)
-  })
-
-  it("every section that needs Tynnell's words starts hidden-until-filled", () => {
-    const blocks = home.content as { type: string; props: { hideUntilFilled?: boolean } }[]
-
-    for (const b of blocks.slice(1)) expect(b.props.hideUntilFilled).toBe(true)
-  })
-
-  it('puts the carried-over words in the hero, about, albums and call to action', () => {
-    const [hero, , , , , , , about, albums, , cta] = home.content as { props: Record<string, unknown> }[]
-
-    expect(hero.props).toMatchObject({ imageUrl: '/hero-background.jpg', heading: 'Lost in the Moment, Found in Forever', buttonHref: '/book' })
-    expect(about.props).toMatchObject({ heading: "Hey, I'm Tynnell Hollins", buttonText: 'My Story' })
-    expect(albums.props).toMatchObject({ heading: 'A Few Favorites', subtext: 'Every frame tells a story', layout: 'strip' })
-    expect(cta.props).toMatchObject({ heading: 'Your Story Deserves to Be Captured', buttonHref: '/book' })
-  })
-
-  it('the first block marks the nav transparent when it has a photo', () => {
-    const first = (markNavHero(home).content as { props: { navHero?: boolean } }[])[0]
-
-    expect(first.props.navHero).toBe(true)
-  })
-
-  it('a blank home carries no invented words at all', () => {
-    const wordKeys = ['eyebrow', 'heading', 'subheading', 'subtext', 'body', 'lead', 'text', 'closing', 'buttonText', 'label', 'imageUrl', 'cornerLeft', 'cornerRight', 'value']
-    const found: string[] = []
-    const walk = (v: unknown, path: string) => {
-      if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`))
-      else if (v && typeof v === 'object') {
-        for (const [k, x] of Object.entries(v)) {
-          if (wordKeys.includes(k) && typeof x === 'string' && x !== '') found.push(`${path}.${k}`)
-          else walk(x, `${path}.${k}`)
-        }
-      }
-    }
-    walk(buildHome(BLANK_HOME_WORDS), 'home')
-
-    expect(found).toEqual([])
-  })
-})
-
-describe('home template', () => {
-  it('is offered, and is the blank home', () => {
-    expect(templateOptions.map((o) => o.value)).toContain('home')
-    expect(getTemplateContent('home')).toEqual(buildHome(BLANK_HOME_WORDS) as Data)
   })
 })

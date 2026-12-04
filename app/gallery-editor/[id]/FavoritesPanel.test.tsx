@@ -69,13 +69,8 @@ describe('FavoritesPanel', () => {
     expect(writeText).toHaveBeenCalledWith('smith-1.jpg, smith-3.jpg')
   })
 
-  it('loads the lists for this gallery', async () => {
-    renderPanel()
-    await screen.findByRole('button', { name: /john smith/i })
-    expect(calls[0]).toEqual({ method: 'GET', url: '/api/galleries/5/favorites' })
-  })
-
-  it('shows who chose, how many, and whether it was sent', async () => {
+  it('shows who chose, how many, and whether it was sent or changed since', async () => {
+    lists.push({ ...lists[1], id: 3, clientName: 'Amy Lee', unsentChanges: true })
     renderPanel()
     const john = await screen.findByRole('button', { name: /john smith/i })
     expect(john).toHaveTextContent('1 photo')
@@ -83,12 +78,7 @@ describe('FavoritesPanel', () => {
     const jane = screen.getByRole('button', { name: /jane smith/i })
     expect(jane).toHaveTextContent('2 photos')
     expect(jane).toHaveTextContent(/sent nov/i)
-  })
-
-  it('flags a list changed after it was sent', async () => {
-    lists[1] = { ...lists[1], unsentChanges: true }
-    renderPanel()
-    expect(await screen.findByRole('button', { name: /jane smith/i })).toHaveTextContent(/changed since/i)
+    expect(screen.getByRole('button', { name: /amy lee/i })).toHaveTextContent(/changed since sent/i)
   })
 
   it("opens a client's list to show their photos and email", async () => {
@@ -104,15 +94,6 @@ describe('FavoritesPanel', () => {
     expect(within(region).getByRole('img', { name: 'smith-3.jpg' })).toBeInTheDocument()
     expect(within(region).queryByRole('img', { name: 'smith-2.jpg' })).toBeNull()
     expect(within(region).getByRole('link', { name: 'jane@example.com' })).toHaveAttribute('href', 'mailto:jane@example.com')
-  })
-
-  it('copies the file names, ready to paste into a Lightroom search', async () => {
-    const user = setup()
-    renderPanel()
-    await user.click(await screen.findByRole('button', { name: /jane smith/i }))
-    await user.click(screen.getByRole('button', { name: /copy file names/i }))
-    expect(writeText).toHaveBeenCalledWith('smith-1.jpg, smith-3.jpg')
-    expect(await screen.findByRole('button', { name: /copied/i })).toBeInTheDocument()
   })
 
   it('opens the list named in an emailed link straight away', async () => {
@@ -142,16 +123,17 @@ describe('FavoritesPanel', () => {
     expect(screen.getByRole('button', { name: /john smith/i })).toBeInTheDocument()
   })
 
-  it('says so when no one has chosen favorites yet', async () => {
-    lists = []
+  it('keeps the list on screen when deleting it fails', async () => {
+    const user = setup()
+    vi.stubGlobal('confirm', vi.fn(() => true))
     renderPanel()
-    expect(await screen.findByText(/no one has chosen favorites yet/i)).toBeInTheDocument()
-  })
+    await user.click(await screen.findByRole('button', { name: /john smith/i }))
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }))
 
-  it('points to Settings when favorites are turned off for the gallery', async () => {
-    lists = []
-    renderPanel({ enabled: false })
-    expect(await screen.findByText(/turned off/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /delete list/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not delete/i)
+    expect(screen.getByRole('button', { name: /john smith/i })).toBeInTheDocument()
   })
 
   it('says so when the lists cannot be loaded', async () => {

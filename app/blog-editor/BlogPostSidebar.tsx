@@ -154,7 +154,7 @@ export function BlogPostSidebar({ selectedSlug }: { selectedSlug: string | null 
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} style={{ height: 64, background: 'var(--color-bg-accent)', borderRadius: 4, margin: '0 0.5rem 0.5rem' }} />
           ))
-        ) : posts.length === 0 ? (
+        ) : posts.length === 0 && loadError ? null : posts.length === 0 ? (
           <p style={{ padding: '1rem 1.5rem', color: 'var(--color-detail)', fontSize: '0.8rem' }}>
             {debouncedSearch || statusFilter !== 'all' ? 'No posts match.' : 'No posts yet - click + New Post to write your first one.'}
           </p>

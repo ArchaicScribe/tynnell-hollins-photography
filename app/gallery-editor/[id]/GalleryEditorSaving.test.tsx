@@ -52,8 +52,8 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 const rename = (title: string) => type('Gallery title', title)
 const pressSave = () => act(async () => { fireEvent.keyDown(window, { key: 's', ctrlKey: true }) })
 
-const open = () => {
-  const view = render(<GalleryEditorClient {...props} />)
+const open = (more: Partial<Props> = {}) => {
+  const view = render(<GalleryEditorClient {...props} {...more} />)
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
   return view
 }
@@ -84,12 +84,13 @@ describe('gallery editor: nothing typed is lost', () => {
     expect(saves.map((s) => s.body.title)).toEqual(['First', 'Second'])
   })
 
-  it('stops saving once everything is saved', async () => {
-    open()
+  it('stops saving once everything is saved, on screen or on leaving', async () => {
+    const view = open()
     rename('First')
     await wait(2500)
     await saves[0].finish()
     await wait(10_000)
+    view.unmount()
 
     expect(saves).toHaveLength(1)
   })
@@ -142,10 +143,30 @@ describe('gallery editor: nothing typed is lost', () => {
 
     expect(alert).toHaveBeenCalledWith('The last changes to "Renamed" could not be saved. Open that gallery and check it.')
   })
+})
 
-  it('sends nothing on leaving when there is nothing to save', () => {
-    open().unmount()
+describe('gallery editor: who can see the gallery', () => {
+  // Autosave runs on every change, so it must never publish for her.
+  it('saves a draft as a draft until she presses Publish', async () => {
+    open({ initialStatus: 'draft' })
+    rename('Renamed')
+    await wait(2500)
+    await saves[0].finish()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Publish' })) })
 
-    expect(saves).toEqual([])
+    expect(saves.map((s) => s.body.status)).toEqual(['draft', 'published'])
+  })
+
+  // The box is empty on screen once a password is saved; sending that would replace it.
+  it('leaves the saved album password alone unless she types a new one', async () => {
+    open({ initialIsPasswordProtected: true, initialPasswordSet: true })
+    rename('Renamed')
+    await wait(2500)
+    await saves[0].finish()
+    type('Gallery password', 'sunflower-field')
+    await wait(2500)
+
+    expect(saves[0].body).not.toHaveProperty('password')
+    expect(saves[1].body.password).toBe('sunflower-field')
   })
 })

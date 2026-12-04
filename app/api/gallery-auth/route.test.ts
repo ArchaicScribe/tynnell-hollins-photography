@@ -63,6 +63,8 @@ describe('album password attempts', () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toContain('gauth_album=')
+    // Page scripts cannot read it, so a bad script cannot carry it off.
+    expect(res.headers.get('set-cookie')).toContain('HttpOnly')
     expect((await attempt('wrong')).status).toBe(401)
   })
 })

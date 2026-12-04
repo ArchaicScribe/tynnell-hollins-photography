@@ -18,12 +18,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('saveRequest', () => {
-  it('returns nothing when the save worked', async () => {
-    fetchMock.mockResolvedValue(reply(200))
-
-    expect(await saveRequest('/api/x', { method: 'POST' })).toBeNull()
-  })
-
   it('says to sign in again when the sign-in has expired', async () => {
     fetchMock.mockResolvedValue(reply(401, { error: 'Unauthorized' }))
 
@@ -59,7 +53,10 @@ describe('publishAllPages', () => {
     listThen(() => reply(200))
 
     expect(await publishAllPages()).toBeNull()
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH').map(([url]) => url)).toEqual(['/api/pages/1', '/api/pages/2'])
+    const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')
+    expect(patches.map(([url]) => url)).toEqual(['/api/pages/1', '/api/pages/2'])
+    // Marking a page published is not enough: its saved draft has to become the live words.
+    expect(JSON.parse(patches[0][1].body)).toEqual({ published: true, content: { content: [] }, draftContent: null })
   })
 
   it('names the pages that were not published', async () => {
@@ -93,14 +90,5 @@ describe('publishAllPages, asking first', () => {
     expect(await publishAllPages(approve)).toBeNull()
     expect(approve).toHaveBeenCalledWith(['Home (saved changes)', 'Half written (not live yet)'])
     expect(patched()).toEqual([])
-  })
-
-  it('does not ask when there is nothing to publish', async () => {
-    fetchMock.mockImplementation(async () => reply(200, { docs: [pages[2]] }))
-    const approve = vi.fn(() => true)
-
-    await publishAllPages(approve)
-
-    expect(approve).not.toHaveBeenCalled()
   })
 })

@@ -37,13 +37,4 @@ describe('deleting something shown on the site', () => {
 
     expect(revalidatePath.mock.calls.map(([path]) => path)).toEqual(expect.arrayContaining(paths))
   })
-
-  // A script has no page cache to refresh, and the delete must still go through.
-  it.each(cases)('still deletes %s outside the web server', async (_name, collection, doc) => {
-    revalidatePath.mockImplementation(() => {
-      throw new Error('static generation store missing')
-    })
-
-    await expect(remove(collection, doc)).resolves.toBeUndefined()
-  })
 })

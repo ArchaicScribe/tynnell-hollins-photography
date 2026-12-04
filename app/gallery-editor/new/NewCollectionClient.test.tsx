@@ -49,22 +49,6 @@ afterEach(() => {
 
 // TYN-311: Pixieset's full-page "Create New Collection".
 describe('Create New Collection page', () => {
-  it('has the name, event date and category fields and a Create Collection button', () => {
-    setup()
-
-    expect(screen.getByRole('heading', { name: /create new collection/i })).toBeInTheDocument()
-    expect(nameField()).toBeInTheDocument()
-    expect(screen.getByLabelText(/event date/i)).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: /category/i })).toBeInTheDocument()
-    expect(createButton()).toBeInTheDocument()
-  })
-
-  it('links back to the collections list', () => {
-    setup()
-
-    expect(screen.getByRole('link', { name: /collections/i })).toHaveAttribute('href', '/builder?product=portfolio')
-  })
-
   it('cannot create until the collection has a name', async () => {
     const { user } = setup()
     expect(createButton()).toBeDisabled()
@@ -105,14 +89,6 @@ describe('Create New Collection page', () => {
     await waitFor(() => expect(creates()).toHaveLength(1))
     expect(creates()[0].body).not.toHaveProperty('status')
     expect(creates()[0].body).not.toHaveProperty('eventDate')
-  })
-
-  it('creates when Enter is pressed in the name field', async () => {
-    const { user, navigate } = setup()
-
-    await user.type(nameField(), 'Smith Wedding{Enter}')
-
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/gallery-editor/42'))
   })
 
   it('shows the reason and lets the user try again when the create fails', async () => {

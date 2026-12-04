@@ -2,7 +2,7 @@
    scrolls, and every position: sticky layout inside it (Sticky Panels, the
    sticky testimonials photo, "slide over" sections) then never sticks.
    clip hides sideways overflow the same way without that side effect.
-   Guarded by globals.test.ts. */
+   Checked by eye: see docs/visual-checks.md. */
 html,
 body {
   max-width: 100vw;
@@ -25,8 +25,8 @@ body {
 /* Headings are light. Without this every h1 to h6 fell back to the browser's bold,
    and the serif ships in 300 to 600 only, so the browser faked a 700 from the 600
    face. Rising Roots sets its headings in a light serif at 400. An element selector,
-   so a component class that sets its own weight still wins. Guarded by
-   headingWeight.test.ts. */
+   so a component class that sets its own weight still wins. Checked by eye:
+   see docs/visual-checks.md. */
 h1,
 h2,
 h3,

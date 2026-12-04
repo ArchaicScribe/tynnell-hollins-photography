@@ -1,11 +1,23 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 process.env.CRON_SECRET = 'cron-secret'
 
+type Gallery = Record<string, unknown>
+type Where = Record<string, { exists?: boolean; not_equals?: unknown }>
+
+// A stand-in for the database: it applies the filter the job asks for to these galleries and
+// remembers what the job writes back.
+const galleries: Gallery[] = []
 const send = vi.fn()
-const find = vi.fn()
-const update = vi.fn()
 const findGlobal = vi.fn()
+const find = async ({ where }: { where: { and: Where[] } }) => ({
+  docs: galleries.filter((g) => where.and.every((rule) => Object.entries(rule).every(([field, test]) =>
+    'exists' in test ? (g[field] != null) === test.exists : g[field] !== test.not_equals,
+  ))),
+})
+const update = async ({ id, data }: { id: number; data: Gallery }) => {
+  Object.assign(galleries.find((g) => g.id === id)!, data)
+}
 vi.mock('resend', () => ({ Resend: class { emails = { send } } }))
 vi.mock('payload', () => ({ getPayload: async () => ({ find, update, findGlobal }) }))
 vi.mock('@payload-config', () => ({ default: {} }))
@@ -15,32 +27,47 @@ vi.mock('@/app/lib/emailBrand', () => ({
 
 const { GET } = await import('./route')
 
-const run = () => GET(new Request('https://example.test/api/cron/gallery-expiry-notify', { headers: { authorization: 'Bearer cron-secret' } }))
+const run = async () => (await GET(new Request('https://example.test/api/cron/gallery-expiry-notify', { headers: { authorization: 'Bearer cron-secret' } }))).json()
+
+const gallery = (id: number, expiresOn: string, more: Gallery = {}) => ({
+  id, slug: `g${id}`, title: `Gallery ${id}`, status: 'published', clientName: 'Sam', clientEmail: `client${id}@example.com`, expiresAt: `${expiresOn}T12:00:00.000Z`, ...more,
+})
+const emailed = () => send.mock.calls.map((call) => call[0].to)
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-10T18:00:00Z'))
+  galleries.length = 0
   send.mockReset().mockResolvedValue({ data: { id: 'x' }, error: null })
-  find.mockReset()
-  update.mockReset()
-  findGlobal.mockReset().mockResolvedValue({ reminderDaysBefore: 3, reminderSubject: 'Expiring', reminderHeading: 'Hi', reminderBody: 'Soon' })
+  findGlobal.mockReset().mockResolvedValue({ reminderDaysBefore: 3, reminderSubject: 'Expiring', reminderHeading: 'Hi {{clientName}}', reminderBody: 'Soon' })
 })
+afterEach(() => vi.useRealTimers())
 
-describe('GET /api/cron/gallery-expiry-notify', () => {
-  it('sends the reminder with the name and contact email from Site Settings', async () => {
-    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-    find.mockResolvedValue({ docs: [{ id: 1, slug: 'smith', title: 'Smith', clientEmail: 'c@example.com', clientName: 'Sam', expiresAt: tomorrow }] })
+describe('the "your gallery is about to expire" reminder', () => {
+  it('goes to the clients whose galleries expire within the days she chose, with a link', async () => {
+    galleries.push(
+      gallery(1, '2026-12-12'),
+      gallery(2, '2026-12-20'),
+      gallery(3, '2026-12-08'),
+      gallery(4, '2026-12-12', { status: 'draft' }),
+      gallery(5, '2026-12-12', { expiryReminderSent: true }),
+    )
 
-    const res = await run()
+    expect(await run()).toEqual({ sent: 1 })
 
-    expect((await res.json()).sent).toBe(1)
-    const html = send.mock.calls[0][0].html
-    expect(html).toContain('Rowan Lee Photography')
-    expect(html).toContain('mailto:hi@rowanlee.test')
+    expect(emailed()).toEqual(['client1@example.com'])
+    expect(send.mock.calls[0][0].html).toContain('/portfolio/g1')
+    expect(send.mock.calls[0][0].html).toContain('Rowan Lee Photography')
   })
 
-  it('refuses a request without the secret', async () => {
-    const res = await GET(new Request('https://example.test/api/cron/gallery-expiry-notify'))
+  it('is sent once, and tried again tomorrow when the email is refused', async () => {
+    galleries.push(gallery(1, '2026-12-12'))
+    send.mockResolvedValueOnce({ data: null, error: { message: 'refused' } })
 
-    expect(res.status).toBe(401)
-    expect(send).not.toHaveBeenCalled()
+    await run()
+    await run()
+    await run()
+
+    expect(emailed()).toEqual(['client1@example.com', 'client1@example.com'])
   })
 })

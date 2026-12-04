@@ -26,20 +26,19 @@ afterEach(() => {
 const design = (watermarkUrl: string) => ({ photoTreatment: 'color', sharpeningLevel: 'none', watermarkEnabled: true, watermarkUrl })
 
 describe('isStoredFileUrl', () => {
-  it('accepts a file in our own storage', () => {
+  it('accepts a file in our own storage and nothing else', () => {
     expect(isStoredFileUrl('https://media.example/mark.png')).toBe(true)
-  })
-
-  it.each([
-    'http://169.254.169.254/latest/meta-data',
-    'http://media.example/mark.png',
-    'https://media.example.evil.test/mark.png',
-    'https://media.example@evil.test/mark.png',
-    '/mark.png',
-    'not an address',
-    '',
-  ])('refuses %s', (url) => {
-    expect(isStoredFileUrl(url)).toBe(false)
+    for (const url of [
+      'http://169.254.169.254/latest/meta-data',
+      'http://media.example/mark.png',
+      'https://media.example.evil.test/mark.png',
+      'https://media.example@evil.test/mark.png',
+      '/mark.png',
+      'not an address',
+      '',
+    ]) {
+      expect.soft(isStoredFileUrl(url), url).toBe(false)
+    }
   })
 })
 

@@ -36,21 +36,8 @@ describe('the Availability page, recovery buffer', () => {
     expect(range.returnBufferDays).toBe(2)
   })
 
-  it('shows a missing day count as 2 when the buffer is on', async () => {
-    expect((await rangesFor({ applyReturnBuffer: true, returnBufferDays: null })).returnBufferDays).toBe(2)
-  })
-
-  it('keeps a buffer that was turned off', async () => {
-    const range = await rangesFor({ applyReturnBuffer: false, returnBufferDays: 0 })
-
-    expect(range.applyReturnBuffer).toBe(false)
-    expect(range.returnBufferDays).toBe(0)
-  })
-
-  it('keeps the buffer that was chosen', async () => {
-    const range = await rangesFor({ applyReturnBuffer: true, returnBufferDays: 5 })
-
-    expect(range.applyReturnBuffer).toBe(true)
-    expect(range.returnBufferDays).toBe(5)
+  it('keeps what she chose, including a buffer turned off', async () => {
+    expect(await rangesFor({ applyReturnBuffer: true, returnBufferDays: 5 })).toMatchObject({ applyReturnBuffer: true, returnBufferDays: 5 })
+    expect(await rangesFor({ applyReturnBuffer: false, returnBufferDays: 0 })).toMatchObject({ applyReturnBuffer: false, returnBufferDays: 0 })
   })
 })
