@@ -20,7 +20,9 @@ vi.mock('payload', () => ({
 
 vi.mock('@payload-config', () => ({ default: {} }))
 
-vi.mock('@/app/lib/ratelimit', () => ({
+vi.mock('@upstash/redis', () => ({ Redis: { fromEnv: () => ({}) } }))
+vi.mock('@/app/lib/ratelimit', async (original) => ({
+  strictLimit: (await original<typeof import('@/app/lib/ratelimit')>()).strictLimit,
   subscribeRatelimit: {},
   freebieRecipientRatelimit: { limit: (...args: unknown[]) => recipientLimitMock(...args) },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
@@ -249,7 +251,8 @@ describe('POST /api/subscribe, one freebie per address', () => {
   })
 
   it('sends nothing when the limit cannot be checked, rather than risking a flood', async () => {
-    recipientLimitMock.mockRejectedValue(new Error('redis down'))
+    // What the counter library answers when Redis is too slow.
+    recipientLimitMock.mockResolvedValue({ success: true, reason: 'timeout' })
 
     const res = await POST(makeRequest({ email: 'jane@example.com', kind: 'freebie' }))
 

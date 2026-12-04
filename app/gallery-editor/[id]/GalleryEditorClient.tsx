@@ -87,6 +87,10 @@ export function GalleryEditorClient({
   // Empty string = no new password typed yet. When initialPasswordSet is true we show
   // a placeholder so the hash is never sent to the client.
   const [galleryPassword, setGalleryPassword] = useState('')
+  // The password last sent to the server: sending one again signs every client out.
+  const [savedPassword, setSavedPassword] = useState('')
+  // False while she is typing, so autosave never stores half a password.
+  const [passwordReady, setPasswordReady] = useState(false)
   // Whether the server holds a password now: unticking protection and saving removes it.
   const [hasStoredPassword, setHasStoredPassword] = useState(initialPasswordSet)
   const [coverId, setCoverId] = useState<number | null>(initialCoverId)
@@ -131,6 +135,14 @@ export function GalleryEditorClient({
   const markChanged = () => {
     revision.current += 1
     setHasChanges(true)
+  }
+
+  const passwordPending = isPasswordProtected && galleryPassword.trim() !== '' && galleryPassword !== savedPassword
+
+  const finishPassword = () => {
+    if (!passwordPending) return
+    setPasswordReady(true)
+    markChanged()
   }
 
   const deleteGallery = async () => {
@@ -309,30 +321,29 @@ export function GalleryEditorClient({
     if (!accepted.length) return
     setUploading(true)
     setUploadProgress({ done: 0, total: accepted.length })
-    const newPhotos: PhotoItem[] = []
     for (let i = 0; i < accepted.length; i++) {
       try {
         // No category tag: a category is what publishes a photo to the public
         // portfolio grids, and client gallery uploads must not land there by
         // default. Tagging is left as an explicit choice in the photo library.
-        const doc = await uploadPhotoToLibrary(accepted[i])
-        newPhotos.push(photoItemFromDoc(doc))
+        const photo = photoItemFromDoc(await uploadPhotoToLibrary(accepted[i]))
+        // Added as it arrives, so leaving part way keeps the ones already up.
+        setPhotos(prev => [...prev, photo])
+        setLibraryLoaded(false)
+        markChanged()
       } catch (e) {
         setUploadError(e instanceof Error ? e.message : 'Upload failed.')
       }
       setUploadProgress({ done: i + 1, total: accepted.length })
-    }
-    if (newPhotos.length) {
-      setPhotos(prev => [...prev, ...newPhotos])
-      setLibraryLoaded(false)
-      markChanged()
     }
     setUploading(false)
     setUploadProgress(null)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const save = async (newStatus?: string) => {
+  // `asked` means she pressed Save or Publish, or is leaving: whatever is typed is meant.
+  const save = async (newStatus?: string, asked = false) => {
+    const password = passwordPending && (asked || passwordReady) ? galleryPassword : null
     setSaving(true)
     setError('')
     const targetStatus = newStatus ?? status
@@ -359,10 +370,10 @@ export function GalleryEditorClient({
           favoritesLimit: Number(favoritesLimit) > 0 ? Math.floor(Number(favoritesLimit)) : null,
           seoIndexable,
           // Only send a password value when the admin typed a new one.
-          // When isPasswordProtected is true and the field is blank, we omit `password`
-          // entirely so the server keeps the existing bcrypt hash unchanged.
-          ...(isPasswordProtected && galleryPassword.trim()
-            ? { password: galleryPassword }
+          // Otherwise, for a protected gallery, we omit `password` entirely so the
+          // server keeps the existing bcrypt hash unchanged.
+          ...(password
+            ? { password }
             : !isPasswordProtected
               ? { password: null }
               : {}),
@@ -375,8 +386,13 @@ export function GalleryEditorClient({
         }),
       })
       if (res.ok) {
-        if (!isPasswordProtected) setHasStoredPassword(false)
-        else if (galleryPassword.trim()) setHasStoredPassword(true)
+        if (!isPasswordProtected) {
+          setHasStoredPassword(false)
+          setSavedPassword('')
+        } else if (password) {
+          setHasStoredPassword(true)
+          setSavedPassword(password)
+        }
         // Anything changed since this was sent stays unsaved, and autosave picks it up.
         if (revision.current === sent) setHasChanges(false)
         if (newStatus) setStatus(newStatus)
@@ -403,14 +419,15 @@ export function GalleryEditorClient({
   }
 
   // Leaving for another screen inside the autosave pause must not drop the change.
-  const latest = useRef({ save, hasChanges })
+  const unsaved = hasChanges || passwordPending
+  const latest = useRef({ save, unsaved })
   useEffect(() => {
-    latest.current = { save, hasChanges }
+    latest.current = { save, unsaved }
   })
   useEffect(() => () => {
-    if (!latest.current.hasChanges) return
+    if (!latest.current.unsaved) return
     hasLeft.current = true
-    void latest.current.save()
+    void latest.current.save(undefined, true)
   }, [])
 
   useEffect(() => () => {
@@ -428,16 +445,16 @@ export function GalleryEditorClient({
     autoSaveTimer.current = setTimeout(() => { void save() }, 2500)
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasChanges, saving, uploading, title, slug, category, status, featured, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
+  }, [hasChanges, saving, uploading, title, slug, category, status, featured, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, passwordReady, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
 
   // Warn before closing/navigating away with unsaved changes
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
-      if (hasChanges) { e.preventDefault(); e.returnValue = '' }
+      if (unsaved || uploading) { e.preventDefault(); e.returnValue = '' }
     }
     window.addEventListener('beforeunload', handler)
     return () => window.removeEventListener('beforeunload', handler)
-  }, [hasChanges])
+  }, [unsaved, uploading])
 
   const font = "var(--font-heading, Archivo, sans-serif)"
   const ui = font
@@ -449,7 +466,7 @@ export function GalleryEditorClient({
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') {
         e.preventDefault()
-        if (!saving) void save()
+        if (!saving) void save(undefined, true)
       }
       if (e.key === 'Escape' && selectMode) {
         setSelectMode(false)
@@ -941,7 +958,9 @@ export function GalleryEditorClient({
                       <input
                         type="text"
                         value={galleryPassword}
-                        onChange={e => setField(setGalleryPassword)(e.target.value)}
+                        onChange={e => { setGalleryPassword(e.target.value); setPasswordReady(false) }}
+                        onBlur={finishPassword}
+                        onKeyDown={e => { if (e.key === 'Enter') finishPassword() }}
                         placeholder={hasStoredPassword ? 'Leave blank to keep existing password' : 'Set a password...'}
                         style={{ background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '0.5rem 0.65rem', color: '#e6e1de', fontSize: '0.875rem', outline: 'none', fontFamily: ui }}
                         aria-label="Gallery password"
@@ -1480,14 +1499,14 @@ export function GalleryEditorClient({
 
       {/* BOTTOM BAR */}
       <footer style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1.5rem', height: 58, borderTop: '1px solid rgba(255,255,255,0.07)', background: '#0e0e0e', flexShrink: 0 }}>
-        <span style={{ fontSize: '0.78rem', fontWeight: 500, color: saving ? '#6b6a6a' : hasChanges ? '#d4a44c' : '#3a3a3a', fontFamily: ui, transition: 'color .2s' }}>
-          {saving ? 'Saving...' : hasChanges ? 'Unsaved changes' : 'All changes saved'}
+        <span style={{ fontSize: '0.78rem', fontWeight: 500, color: saving ? '#6b6a6a' : unsaved ? '#d4a44c' : '#3a3a3a', fontFamily: ui, transition: 'color .2s' }}>
+          {saving ? 'Saving...' : unsaved ? 'Unsaved changes' : 'All changes saved'}
         </span>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <span style={{ fontSize: '0.67rem', color: '#3a3a3a', fontFamily: ui }}>&#8984;S</span>
           <button
             type="button"
-            onClick={() => void save(isDraft ? 'draft' : undefined)}
+            onClick={() => void save(isDraft ? 'draft' : undefined, true)}
             disabled={saving}
             aria-busy={saving}
             style={{ background: 'none', border: '1px solid rgba(255,255,255,0.15)', color: '#9b9a9a', borderRadius: 6, padding: '0.5rem 1.2rem', fontSize: '0.82rem', fontWeight: 500, cursor: saving ? 'wait' : 'pointer', fontFamily: ui, opacity: saving ? 0.5 : 1 }}
@@ -1496,7 +1515,7 @@ export function GalleryEditorClient({
           </button>
           <button
             type="button"
-            onClick={() => void save('published')}
+            onClick={() => void save('published', true)}
             disabled={saving}
             aria-busy={saving}
             style={{ background: '#1db954', border: 'none', color: '#fff', borderRadius: 6, padding: '0.5rem 1.4rem', fontSize: '0.82rem', fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: ui, opacity: saving ? 0.6 : 1 }}
