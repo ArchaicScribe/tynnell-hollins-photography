@@ -7,6 +7,7 @@ import { BlogPostSidebar } from './BlogPostSidebar'
 import { BlogPostCanvas, type BlogPostEdits } from './BlogPostCanvas'
 import { BlogEditorTopBar } from './BlogEditorTopBar'
 import { PostSettingsPanel } from './PostSettingsPanel'
+import { waitingEdits, type WaitingEdits } from './waitingEdits'
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error'
 
@@ -23,7 +24,10 @@ function editsFromPost(post: Post): BlogPostEdits {
   }
 }
 
-async function sendEdits(id: number, edits: BlogPostEdits, publish = false): Promise<boolean> {
+// `waiting`: saved, but not on the site until she presses Update.
+type Saved = { slug?: string; waiting?: boolean }
+
+async function sendEdits(id: number, edits: BlogPostEdits, publish = false): Promise<Saved | null> {
   try {
     const res = await fetch('/api/blog-editor/save', {
       method: 'POST',
@@ -40,15 +44,17 @@ async function sendEdits(id: number, edits: BlogPostEdits, publish = false): Pro
         publish,
       }),
     })
-    return res.ok
+    if (!res.ok) return null
+    return ((await res.json().catch(() => null)) as Saved | null) ?? {}
   } catch {
-    return false
+    return null
   }
 }
 
 export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null }) {
   const [post, setPost] = useState(selectedPost)
   const [status, setStatus] = useState<SaveStatus>('saved')
+  const [notLive, setNotLive] = useState(Boolean(selectedPost?.draftEdits))
   const [publishing, setPublishing] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const latestEdits = useRef<BlogPostEdits | null>(null)
@@ -79,20 +85,38 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
       latestEdits.current = null
       setStatus('saved')
     }
+    setNotLive(Boolean(selectedPost?.draftEdits))
     setPost(selectedPost)
   }, [selectedPost, flushWaiting])
 
   useEffect(() => () => flushWaiting(), [flushWaiting])
 
+  // Closing the tab stops the page before a waiting change can be saved.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (status === 'saved' && !waiting.current) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [status])
+
   const save = useCallback(async (edits: BlogPostEdits, publish = false) => {
     if (!post) return
     setStatus('saving')
-    if (!(await sendEdits(post.id, edits, publish))) {
+    const saved = await sendEdits(post.id, edits, publish)
+    if (!saved) {
       setStatus('error')
       return
     }
     setStatus('saved')
-    if (publish) setPost(prev => (prev ? { ...prev, status: 'published' } : prev))
+    setNotLive(saved.waiting === true)
+    if (!publish) return
+    // A new web address that was waiting is now the post's address.
+    const slug = saved.slug ?? post.slug
+    if (slug !== post.slug) window.history.replaceState(null, '', `/blog-editor/${slug}`)
+    setPost(prev => (prev ? { ...prev, status: 'published', slug, draftEdits: null } : prev))
   }, [post])
 
   const handleEdit = useCallback((edits: BlogPostEdits, opts?: { debounce?: boolean }) => {
@@ -115,11 +139,17 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
     void save(edits, true).finally(() => setPublishing(false))
   }, [post, save, dropWaiting])
 
-  const handleSettingsSaved = useCallback((changes: Partial<Post>) => {
+  const handleSettingsSaved = useCallback((changes: WaitingEdits, waiting: boolean) => {
     setStatus('saved')
-    setPost(prev => (prev ? { ...prev, ...changes } : prev))
+    setNotLive(waiting)
+    setPost(prev => {
+      if (!prev) return prev
+      if (!waiting) return { ...prev, ...changes }
+      // The post keeps its address until Update, so the new one is only remembered.
+      return { ...prev, ...changes, slug: prev.slug, draftEdits: { ...waitingEdits(prev), ...changes } }
+    })
     // A new web address moves the editor with it, without reloading the page.
-    if (changes.slug) window.history.replaceState(null, '', `/blog-editor/${changes.slug}`)
+    if (changes.slug && !waiting) window.history.replaceState(null, '', `/blog-editor/${changes.slug}`)
   }, [])
 
   if (!post) {
@@ -139,6 +169,7 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <BlogEditorTopBar
           status={status}
+          notLive={notLive}
           published={post.status === 'published'}
           onOpenSettings={() => setSettingsOpen(true)}
           onPublish={handlePublish}
@@ -153,7 +184,7 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
       {settingsOpen && (
         <PostSettingsPanel
           postId={post.id}
-          slug={post.slug}
+          slug={waitingEdits(post)?.slug ?? post.slug}
           excerpt={post.excerpt ?? ''}
           publishedAt={post.publishedAt}
           onClose={() => setSettingsOpen(false)}

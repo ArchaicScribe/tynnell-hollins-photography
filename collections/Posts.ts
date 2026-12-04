@@ -154,5 +154,8 @@ export const Posts: CollectionConfig = {
         hidden: true,
       },
     },
+    // Changes to a post that is already published wait here until she presses
+    // Update (see /api/blog-editor/save). Public pages never read it.
+    { name: 'draftEdits', type: 'json', admin: { hidden: true } },
   ],
 }

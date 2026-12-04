@@ -32,6 +32,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// True when the browser would ask "leave this page?".
+const closingTabAsks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+// Closing the tab stops the page before the waiting save can run.
+describe('closing the tab', () => {
+  it('asks first while a change is not yet saved', () => {
+    render(<BlogEditorShell selectedPost={post(7)} />)
+    expect(closingTabAsks()).toBe(false)
+
+    fireEvent.click(screen.getByText('type'))
+
+    expect(closingTabAsks()).toBe(true)
+  })
+})
+
 // Typing saves after a short pause. Leaving the post inside that pause used to drop the words.
 describe('leaving a post with a change still waiting to save', () => {
   it('saves it to that post when another post is opened', () => {
@@ -87,6 +102,39 @@ describe('publishing a post', () => {
 
     expect(await screen.findByText('Failed to save')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Publish Post' })).toBeTruthy()
+  })
+})
+
+describe('a post that is already on the site', () => {
+  const live = () => ({ ...post(7), status: 'published' }) as Post
+
+  it('says her changes are saved but not on the site yet, until she presses Update', async () => {
+    api.mockImplementation(async () => reply({ ok: true, slug: 'post-7', waiting: true }))
+    render(<BlogEditorShell selectedPost={live()} />)
+
+    fireEvent.click(screen.getByText('type'))
+    expect(await screen.findByText('Saved, not on your site yet', {}, { timeout: 4000 })).toBeTruthy()
+
+    api.mockImplementation(async () => reply({ ok: true, slug: 'post-7', waiting: false }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update Published Post' }))
+
+    expect(await screen.findByText('All changes saved')).toBeTruthy()
+  })
+
+  // The post keeps its old address until Update, so the editor has to stay on it.
+  it('moves to a new web address only once it is on the site', async () => {
+    api.mockImplementation(async () => reply({ ok: true, slug: 'spring-weddings', waiting: true }))
+    render(<BlogEditorShell selectedPost={live()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Post Settings' }))
+    fireEvent.change(screen.getByLabelText('URL Slug'), { target: { value: 'Spring Weddings' } })
+    fireEvent.blur(screen.getByLabelText('URL Slug'))
+    expect(await screen.findByText('Saved, not on your site yet')).toBeTruthy()
+    expect(window.location.pathname).toBe('/blog-editor/post-7')
+
+    api.mockImplementation(async () => reply({ ok: true, slug: 'spring-weddings', waiting: false }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update Published Post' }))
+
+    await waitFor(() => expect(window.location.pathname).toBe('/blog-editor/spring-weddings'))
   })
 })
 

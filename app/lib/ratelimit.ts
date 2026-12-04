@@ -66,8 +66,8 @@ export const favoritesSendRatelimit = new Ratelimit({
 })
 
 // 6 sends per favorites list per hour, however many IPs ask. Unlike the
-// limiter above this one is checked directly rather than through safeLimit,
-// so it fails closed: if Redis cannot be reached, no email goes out.
+// limiter above this one is checked through strictLimit, so it fails closed:
+// if Redis cannot be reached, no email goes out.
 export const favoritesListSendRatelimit = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(6, '1 h'),
@@ -101,6 +101,8 @@ export function getClientIp(request: Request): string {
 // The key is the visitor's connection address, a hash, or a record number.
 async function count(limiter: Ratelimit, identifier: string): Promise<{ success: boolean }> {
   const result = await limiter.limit(identifier)
+  // After five seconds without a reply the library answers "allowed" instead of failing.
+  if (result.reason === 'timeout') throw new Error('Redis did not answer in time')
   if (!result.success) {
     logSecurity('rate-limited', { limit: (limiter as unknown as { prefix?: string }).prefix, key: identifier })
   }
