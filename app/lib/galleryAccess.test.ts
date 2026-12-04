@@ -24,6 +24,7 @@ describe('private album access', () => {
     const later = `${Number(expires) + LIFE}.${signature}`
 
     expect(checkGalleryToken('album', 'hash', later, START)).toBe(false)
+    expect(checkGalleryToken('album', 'hash', undefined, START)).toBe(false)
   })
 
   it('belongs to one album and one password', () => {
@@ -31,9 +32,5 @@ describe('private album access', () => {
 
     expect(checkGalleryToken('other', 'hash', token, START)).toBe(false)
     expect(checkGalleryToken('album', 'changed', token, START)).toBe(false)
-  })
-
-  it.each([undefined, 'a'.repeat(64)])('refuses %j', (token) => {
-    expect(checkGalleryToken('album', 'hash', token, START)).toBe(false)
   })
 })

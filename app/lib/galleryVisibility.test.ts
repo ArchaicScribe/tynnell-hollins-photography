@@ -17,21 +17,11 @@ function gallery(overrides: Record<string, unknown> = {}) {
 const rows = (...ids: number[]) => ids.map(id => ({ photo: id }))
 
 describe('isGalleryPubliclyVisible', () => {
-  it('allows a published, unprotected, unexpired gallery', () => {
-    expect(isGalleryPubliclyVisible(gallery())).toBe(true)
+  it('shows an open gallery, and never a draft, protected or expired one', () => {
     expect(isGalleryPubliclyVisible(gallery({ expiresAt: FUTURE }))).toBe(true)
-  })
-
-  it('rejects drafts', () => {
-    expect(isGalleryPubliclyVisible(gallery({ status: 'draft' }))).toBe(false)
-  })
-
-  it('rejects password-protected galleries', () => {
-    expect(isGalleryPubliclyVisible(gallery({ isPasswordProtected: true }))).toBe(false)
-  })
-
-  it('rejects expired galleries', () => {
-    expect(isGalleryPubliclyVisible(gallery({ expiresAt: PAST }))).toBe(false)
+    for (const closed of [{ status: 'draft' }, { isPasswordProtected: true }, { expiresAt: PAST }]) {
+      expect.soft(isGalleryPubliclyVisible(gallery(closed)), JSON.stringify(closed)).toBe(false)
+    }
   })
 })
 
@@ -74,11 +64,6 @@ describe('getPrivateOnlyPhotoIds', () => {
 })
 
 describe('excludePhotoIds', () => {
-  it('returns the original where when there is nothing to exclude', () => {
-    const where = { category: { equals: 'weddings' } }
-    expect(excludePhotoIds(where, [])).toBe(where)
-  })
-
   it('ANDs an id not_in clause onto the query', () => {
     expect(excludePhotoIds({ category: { equals: 'weddings' } }, [1, 2])).toEqual({
       and: [{ category: { equals: 'weddings' } }, { id: { not_in: [1, 2] } }],

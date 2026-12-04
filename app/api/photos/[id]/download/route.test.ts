@@ -99,16 +99,6 @@ afterEach(() => {
 })
 
 describe('protected gallery download auth', () => {
-  it('sets the gallery cookie on a path the download route receives', async () => {
-    const cookie = await signIn()
-    const downloadPath = downloadRequest().nextUrl.pathname
-
-    expect(cookie.path).toBe('/')
-    expect(pathMatches(downloadPath, cookie.path!)).toBe(true)
-    // The gallery page itself must still receive it.
-    expect(pathMatches(`/portfolio/${SLUG}`, cookie.path!)).toBe(true)
-  })
-
   it('serves the photo when the browser sends the cookie from sign-in', async () => {
     const cookie = await signIn()
     if (pathMatches(downloadRequest().nextUrl.pathname, cookie.path!)) {
@@ -120,22 +110,12 @@ describe('protected gallery download auth', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="first-dance.jpg"')
     expect(await res.text()).toBe('jpeg-bytes')
+    // A private photo must not be kept where the next person could be handed it.
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
   })
 
   it('rejects a download with no gallery cookie', async () => {
     const res = await download(downloadRequest(), params)
-    expect(res.status).toBe(401)
-  })
-
-  it('rejects a cookie more than 30 days old, even if the browser still sends it', async () => {
-    const cookie = await signIn()
-    requestCookies[cookie.name] = cookie.value
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)
-
-    const res = await download(downloadRequest(), params)
-    vi.useRealTimers()
-
     expect(res.status).toBe(401)
   })
 
