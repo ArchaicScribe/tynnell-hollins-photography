@@ -53,7 +53,10 @@ describe('publishAllPages', () => {
     listThen(() => reply(200))
 
     expect(await publishAllPages()).toBeNull()
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH').map(([url]) => url)).toEqual(['/api/pages/1', '/api/pages/2'])
+    const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')
+    expect(patches.map(([url]) => url)).toEqual(['/api/pages/1', '/api/pages/2'])
+    // Marking a page published is not enough: its saved draft has to become the live words.
+    expect(JSON.parse(patches[0][1].body)).toEqual({ published: true, content: { content: [] }, draftContent: null })
   })
 
   it('names the pages that were not published', async () => {

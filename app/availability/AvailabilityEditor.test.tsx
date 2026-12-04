@@ -89,6 +89,22 @@ describe('time off: the return reminder', () => {
   })
 })
 
+describe('time off: a save that does not go through', () => {
+  // Showing it as saved would leave clients able to book the days she thinks are blocked.
+  it('says so, and still offers to save', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    on(1)
+    render(<AvailabilityEditorClient initialRanges={[period()]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Winter break' }))
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Changes' })) })
+
+    expect(screen.getByRole('alert').textContent).toBe('Save failed. Please try again.')
+    expect(screen.queryByText('Saved')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Save Changes' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
 describe('time off: leaving the page', () => {
   const leaving = () => {
     const event = new Event('beforeunload', { cancelable: true })
