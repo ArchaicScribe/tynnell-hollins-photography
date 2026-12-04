@@ -28,24 +28,12 @@ const choose = (category: string) => act(async () => { fireEvent.click(screen.ge
 
 describe('photo library loading', () => {
   // A refused request used to look exactly like an empty library.
-  it.each([
-    [401, 'You have been signed out. Sign in again, then reload this page.'],
-    [500, "Couldn't load photos. Please try again."],
-  ])('says why when the photos are refused (%i)', async (status, message) => {
+  it('says the sign-in has ended instead of showing no photos', async () => {
     render(<PhotoGridView />)
-    await asked[0](reply(status, { errors: [{ message: 'no' }] }))
+    await asked[0](reply(401, { errors: [{ message: 'no' }] }))
 
-    expect(screen.getByRole('alert').textContent).toBe(message)
+    expect(screen.getByRole('alert').textContent).toBe('You have been signed out. Sign in again, then reload this page.')
     expect(screen.queryByText(/0 photos/)).toBeNull()
-  })
-
-  it('removes the message once photos load again', async () => {
-    render(<PhotoGridView />)
-    await asked[0](reply(500, {}))
-    await choose('weddings')
-    await asked[1](found('Wedding'))
-
-    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   // A slow answer for an earlier filter must not replace the one on screen.

@@ -23,3 +23,8 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 - Design: with Performance mode on, the paper grain control is greyed out and says why. The photo colour control stays usable.
 - Design: an empty navigation colour shows a dimmed swatch, not black.
 - Blog editor: the post wears the site's colours and fonts, including text with no font of its own.
+- Photo library and Testimonials: the chosen filter pill is readable (its words against its fill).
+- Every admin page still fills the width (the hidden Payload side menu must keep its place in the grid, or pages collapse).
+- Studio and Studio Manager: nothing looks clickable and does nothing; unbuilt sections say "soon"; recent photos load quickly (small copies).
+- Studio "Create Collection" opens the new collection page.
+- Design: each colour and font control has a name a screen reader can read.
