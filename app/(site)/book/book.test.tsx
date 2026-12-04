@@ -2,8 +2,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { isValidElement, type ReactNode } from 'react'
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 
 const find = vi.fn()
 vi.mock('payload', () => ({ getPayload: async () => ({ find, findGlobal: async () => ({}) }) }))
@@ -79,14 +77,5 @@ describe('booking with nothing to book yet', () => {
     await show([{ id: 2, title: 'Portrait', depositAmount: 100 }])
 
     expect(deposit()).toBeInTheDocument()
-  })
-})
-
-describe('the booking page title', () => {
-  // It sits on a dark photo, where the site's olive heading colour could hardly be read.
-  it('is light, like text on photos elsewhere', () => {
-    const css = readFileSync(path.resolve(__dirname, 'page.module.css'), 'utf8')
-
-    expect(css.match(/^\.heading \{[^}]*\}/m)?.[0]).toMatch(/[^-]color: #ECE9E0;/)
   })
 })

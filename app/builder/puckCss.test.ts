@@ -10,8 +10,8 @@ import path from 'node:path'
 // crashed every page editor at /builder/[slug] on production. Puck ships
 // `@measured/puck/no-external.css` for exactly this case.
 //
-// This guards every Puck CSS import in the app, not just the two that exist
-// today, so a new editor surface cannot reintroduce it.
+// This covers every Puck CSS import in the app, so a new editor surface cannot
+// reintroduce it.
 const repoRoot = path.resolve(__dirname, '..', '..')
 const require = createRequire(path.join(repoRoot, 'package.json'))
 
@@ -32,14 +32,14 @@ const puckCssImports = ['app', 'components']
     })),
   )
 
-describe('Puck stylesheet imports', () => {
-  it('finds the editor stylesheet imports it is meant to guard', () => {
+describe('the page editor stylesheets', () => {
+  it('load nothing from another site, which the security policy would block', () => {
     expect(puckCssImports.length).toBeGreaterThan(0)
-  })
 
-  it.each(puckCssImports)('$file imports $spec, which loads nothing from another origin', ({ spec }) => {
-    const css = readFileSync(require.resolve(spec), 'utf8')
-    const remoteImports = (css.match(/@import[^;]*;/g) ?? []).filter((rule) => /(https?:)?\/\//.test(rule))
-    expect(remoteImports).toEqual([])
+    for (const { file, spec } of puckCssImports) {
+      const css = readFileSync(require.resolve(spec), 'utf8')
+      const remote = (css.match(/@import[^;]*;/g) ?? []).filter((rule) => /(https?:)?\/\//.test(rule))
+      expect.soft(remote, `${file} imports ${spec}`).toEqual([])
+    }
   })
 })

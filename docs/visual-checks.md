@@ -13,7 +13,30 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 - Closing the menu: the links do not pop back over the menu while it is still fading.
 - Like Rising Roots: links spread evenly, a hairline from edge to edge, a menu button of two thin lines, and about a one second fade between see-through and solid.
 
+## Menu, pages and footer
+
+- Full-screen menu on a wide screen: one full-height column per photo card with the olive panel beside them; with no cards the links are centred. A tall menu scrolls and its top can be reached, and a long page title wraps.
+- The "Work with me" pill's words can be read, and a card's focus ring shows over its photo.
+- Moving between pages, the new page fades in while the bar and footer stay still. The first load does not fade.
+- Footer: colours follow the navigation colours, tap targets are big enough on a phone, the photo strip is six across (three on a phone) with a short row centred, and a wide logo or long link does not push the page sideways.
+
+## Colours, type and layout
+
+- Keyboard focus can be seen everywhere, including the inquiry fields and the links on olive.
+- On a phone, tapping a form field does not zoom the page.
+- Pinned and sticky sections still stick (nothing hides overflow on the whole page).
+- Headings are light, not bold, in the chosen fonts and never Times. The Birthstone script loads.
+- Words on photos are cream, not white, over a wash in the palette colour (not neutral black), painted once.
+- Olive and deep olive bands: words, buttons, cards and form errors can all be read on them.
+- Where a band meets another band or the footer there is no hard line and no light stripe.
+- Taped photos: both tape strips lie on top of the photo.
+- The booking page title is light on its dark photo.
+- Admin buttons and text can be read against their backgrounds.
+- Pinned testimonials: the portrait stays put while the quotes scroll, swaps with them, and stacks above them on a phone.
+
 ## Page builder blocks
+
+- Canvas: a selected element's drag area and handles sit on that element, and an element underneath another can still be clicked.
 
 - On a phone, photo galleries and image grids drop to two columns.
 - Free-form section: "Text fades up" off leaves the words still, a moving background photo moves, and "Scroll overlap" lets the next section slide over it.

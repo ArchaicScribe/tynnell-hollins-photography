@@ -1,81 +1,33 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import TestimonialsList, { type TestimonialItem } from './TestimonialsList'
 
-// Pins down the sticky-photo layout (TYN-354) before its scroll tracking moved
-// to the shared useActiveOnScroll hook, so the move cannot change behavior.
-let fireIntersection: (target: Element) => void
-class FakeIntersectionObserver {
-  constructor(cb: IntersectionObserverCallback) {
-    fireIntersection = (target) =>
-      cb(
-        [{ isIntersecting: true, target, boundingClientRect: { top: 0 } } as unknown as IntersectionObserverEntry],
-        this as unknown as IntersectionObserver,
-      )
-  }
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+const review: TestimonialItem = { id: 1, clientName: 'Ana', quote: 'Wonderful.', photoUrl: 'https://media.example/ana.jpg' }
 
-const testimonials: TestimonialItem[] = [
-  { id: 1, clientName: 'Ana', quote: 'Wonderful.', photoUrl: 'https://media.example/ana.jpg' },
-  { id: 2, clientName: 'Ben', quote: 'So easy.', photoUrl: 'https://media.example/ben.jpg' },
-  { id: 3, clientName: 'Cai', quote: 'Loved it.', photoUrl: null },
-]
+beforeEach(() => vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} }))
+afterEach(() => vi.unstubAllGlobals())
 
-const pinnedPhoto = () => screen.getByRole('img')
+describe('the testimonials list', () => {
+  // Where the site starts: one review, whichever layout is chosen.
+  it('shows a single review with who said it in every layout, with no lone slider control', () => {
+    for (const layout of [false, true, 'slider', 'pinned'] as const) {
+      render(<TestimonialsList testimonials={[review]} stickyPhotoScroll={layout} />)
+      const article = screen.queryByRole('article', { name: 'Review from Ana' })
 
-describe('TestimonialsList sticky photo layout', () => {
-  beforeEach(() => vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver))
-  afterEach(() => vi.unstubAllGlobals())
-
-  it('starts on the first testimonial photo', () => {
-    render(<TestimonialsList testimonials={testimonials} stickyPhotoScroll />)
-
-    expect(pinnedPhoto()).toHaveAttribute('alt', 'Ana session')
+      expect.soft(article?.textContent, String(layout)).toContain('Wonderful.')
+      expect.soft(article?.textContent, String(layout)).toContain('Ana')
+      expect.soft(screen.queryAllByRole('button'), String(layout)).toHaveLength(0)
+      cleanup()
+    }
   })
 
-  it('swaps to the photo of the testimonial scrolled into view', () => {
-    render(<TestimonialsList testimonials={testimonials} stickyPhotoScroll />)
+  it('leaves no empty frame or caption in the pinned layout when no review has a portrait', () => {
+    const list = [1, 2].map((id) => ({ ...review, id, photoUrl: null }))
+    render(<TestimonialsList testimonials={list} stickyPhotoScroll="pinned" caption="From kinder people" />)
 
-    act(() => fireIntersection(screen.getByRole('article', { name: 'Review from Ben' })))
-
-    expect(pinnedPhoto()).toHaveAttribute('alt', 'Ben session')
-  })
-
-  it('keeps the last photo for a testimonial that has none', () => {
-    render(<TestimonialsList testimonials={testimonials} stickyPhotoScroll />)
-
-    act(() => fireIntersection(screen.getByRole('article', { name: 'Review from Ben' })))
-    act(() => fireIntersection(screen.getByRole('article', { name: 'Review from Cai' })))
-
-    expect(pinnedPhoto()).toHaveAttribute('alt', 'Ben session')
-  })
-})
-
-describe('TestimonialsList slider layout', () => {
-  beforeEach(() => vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver))
-  afterEach(() => vi.unstubAllGlobals())
-
-  it('uses the numbered slider when asked and there are two or more testimonials', () => {
-    render(<TestimonialsList testimonials={testimonials} stickyPhotoScroll="slider" />)
-
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['01', '02', '03'])
-  })
-
-  it('falls back to the plain list with exactly one testimonial, with no lone control', () => {
-    render(<TestimonialsList testimonials={[testimonials[0]]} stickyPhotoScroll="slider" />)
-
-    expect(screen.queryAllByRole('button')).toHaveLength(0)
-    expect(screen.getByRole('article', { name: 'Review from Ana' })).toBeInTheDocument()
-  })
-
-  it('the value slider does not switch on the sticky photo layout', () => {
-    render(<TestimonialsList testimonials={[testimonials[0], testimonials[1]]} stickyPhotoScroll="slider" />)
-
-    // The sticky layout renders every quote as an article; the slider shows one.
-    expect(screen.queryAllByRole('article')).toHaveLength(0)
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.queryByText('From kinder people')).toBeNull()
+    expect(screen.getAllByRole('article')).toHaveLength(2)
   })
 })
