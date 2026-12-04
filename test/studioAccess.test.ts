@@ -100,6 +100,23 @@ describe('studio routes', () => {
     expect(world.touched).toEqual([])
   })
 
+  // The two daily jobs send email. Only the scheduler knows their secret, and with none set
+  // they must not run for anyone.
+  it('run the daily jobs for nobody without the secret', async () => {
+    const jobs = [() => import('@/app/api/cron/ooo-return-notify/route'), () => import('@/app/api/cron/gallery-expiry-notify/route')]
+    const call = async (load: () => Promise<{ GET: (req: Request) => Promise<Response> }>, authorization: string) =>
+      (await (await load()).GET(new Request('https://example.test/api/cron', { headers: { authorization } }))).status
+
+    for (const job of jobs) {
+      vi.stubEnv('CRON_SECRET', 'cron-secret')
+      expect.soft(await call(job, 'Bearer guess')).toBe(401)
+      vi.stubEnv('CRON_SECRET', '')
+      expect.soft(await call(job, 'Bearer undefined')).toBe(500)
+    }
+    vi.unstubAllEnvs()
+    expect(world.touched).toEqual([])
+  })
+
   it('turn away an editor where only an admin may act', async () => {
     world.user = { id: 2, role: 'editor' }
 

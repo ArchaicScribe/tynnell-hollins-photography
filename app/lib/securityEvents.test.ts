@@ -49,6 +49,15 @@ describe('rate limits', () => {
 
     expect(warn).not.toHaveBeenCalled()
   })
+
+  // The counter lives in an outside service that can be down or deleted.
+  it('let inquiries through, but not password guessing, when the counter cannot be reached', async () => {
+    limit.mockRejectedValue(new Error('redis down'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(await safeLimit(contactRatelimit, '203.0.113.9')).toEqual({ success: true })
+    expect(await strictLimit(contactRatelimit, '203.0.113.9')).toEqual({ success: false, unavailable: true })
+  })
 })
 
 describe('bot check', () => {
