@@ -85,41 +85,41 @@ describe('everyone else', () => {
 // The prompt sent mustChangePassword: false itself, so anyone could clear the flag without
 // choosing a new password.
 describe('clearing the flag', () => {
-  const hook = Users.hooks?.beforeChange?.[0] as (args: Record<string, unknown>) => Record<string, unknown>
+  const hook = Users.hooks?.beforeChange?.[0] as (args: Record<string, unknown>) => Promise<Record<string, unknown>>
   const owner = { id: 7, role: 'editor' }
   const run = (args: { data: Record<string, unknown>; originalDoc?: Record<string, unknown>; user?: unknown; operation?: string }) =>
     hook({ operation: 'update', originalDoc: { id: 7, mustChangePassword: true }, req: { user: args.user ?? owner }, ...args })
 
-  it('does not happen without a new password', () => {
-    expect(run({ data: { mustChangePassword: false } }).mustChangePassword).toBe(true)
-    expect(run({ data: { password: '', mustChangePassword: false } }).mustChangePassword).toBe(true)
+  it('does not happen without a new password', async () => {
+    expect((await run({ data: { mustChangePassword: false } })).mustChangePassword).toBe(true)
+    expect((await run({ data: { password: '', mustChangePassword: false } })).mustChangePassword).toBe(true)
   })
 
-  it('happens when the owner chooses a new password, whether or not the page says so', () => {
-    expect(run({ data: { password: 'a-new-personal-one', mustChangePassword: false } }).mustChangePassword).toBe(false)
-    expect(run({ data: { password: 'a-new-personal-one' } }).mustChangePassword).toBe(false)
+  it('happens when the owner chooses a new password, whether or not the page says so', async () => {
+    expect((await run({ data: { password: 'a-new-personal-one', mustChangePassword: false } })).mustChangePassword).toBe(false)
+    expect((await run({ data: { password: 'a-new-personal-one' } })).mustChangePassword).toBe(false)
   })
 
-  it('is left to an admin changing someone else\'s account', () => {
-    const data = run({ data: { mustChangePassword: false }, user: { id: 1, role: 'admin' } })
+  it('is left to an admin changing someone else\'s account', async () => {
+    const data = await run({ data: { mustChangePassword: false }, user: { id: 1, role: 'admin' } })
 
     expect(data.mustChangePassword).toBe(false)
   })
 
-  it('applies to an admin\'s own account too', () => {
-    const data = run({ data: { mustChangePassword: false }, user: { id: 7, role: 'admin' } })
+  it('applies to an admin\'s own account too', async () => {
+    const data = await run({ data: { mustChangePassword: false }, user: { id: 7, role: 'admin' } })
 
     expect(data.mustChangePassword).toBe(true)
   })
 
-  it('leaves accounts that owe nothing alone', () => {
-    const data = run({ data: { name: 'Sam' }, originalDoc: { id: 7, mustChangePassword: false } })
+  it('leaves accounts that owe nothing alone', async () => {
+    const data = await run({ data: { name: 'Sam' }, originalDoc: { id: 7, mustChangePassword: false } })
 
     expect(data).toEqual({ name: 'Sam' })
   })
 
-  it('leaves new accounts and code that runs without a person alone', () => {
-    expect(run({ data: { mustChangePassword: true }, operation: 'create' })).toEqual({ mustChangePassword: true })
-    expect(hook({ operation: 'update', data: { mustChangePassword: false }, originalDoc: { id: 7, mustChangePassword: true }, req: {} })).toEqual({ mustChangePassword: false })
+  it('leaves new accounts and code that runs without a person alone', async () => {
+    expect(await run({ data: { mustChangePassword: true }, operation: 'create' })).toEqual({ mustChangePassword: true })
+    expect(await hook({ operation: 'update', data: { mustChangePassword: false }, originalDoc: { id: 7, mustChangePassword: true }, req: {} })).toEqual({ mustChangePassword: false })
   })
 })
