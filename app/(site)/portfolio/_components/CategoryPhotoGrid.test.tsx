@@ -22,8 +22,8 @@ describe('CategoryPhotoGrid photo descriptions', () => {
     for (const [words, read] of cases) {
       const { container } = render(<CategoryPhotoGrid photos={[photo(words)]} />)
 
-      expect.soft(container.querySelector('img')!.getAttribute('alt'), words.alt).toBe(read)
-      expect.soft(container.querySelector('[aria-label^="View photo"]')!.getAttribute('aria-label'), words.alt)
+      expect.soft(container.querySelector('img')!.getAttribute('alt'), String(words.alt)).toBe(read)
+      expect.soft(container.querySelector('[aria-label^="View photo"]')!.getAttribute('aria-label'), String(words.alt))
         .toBe(read ? `View photo: ${read}` : 'View photo')
       cleanup()
     }
