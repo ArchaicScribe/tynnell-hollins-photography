@@ -37,6 +37,10 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 ## Motion
 
 - Parallax photos drift slower than the page, more for "Strong" than "Gentle", and never show a gap inside their frame.
+- With "reduced motion" on, or animations off in Design, nothing moves: parallax, fades, photo slideshows, pinned sections.
+- Repeated cards, steps and columns rise one after another. Printing a page shows every section.
+- "Photo movement on scroll" works on each block that offers it, and does nothing on blocks saved without it.
+- Extra photos on Split Image + Text fade briefly (two faces never linger on each other) and hold for the chosen seconds.
 - Home favorites link to their pages, and the phone's address bar takes the background colour.
 
 ## Page builder blocks
@@ -53,6 +57,9 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 - Starter templates use only colours offered in the Background menu.
 - Choice cards show no empty picture frames until one has a photo; a text-only split is a readable column.
 - Accordion answers ease open and shut.
+- Pinned sections fill the screen with the next section sliding over them on a solid ground; "desktop only" lets go on a phone.
+- Window pane: the framed photo changes with the panel scrolled into view, and a full-screen canvas runs edge to edge.
+- Ready-made pages have no solid section fills (one continuous paper background).
 - On a phone, photo galleries and image grids drop to two columns.
 - Free-form section: "Text fades up" off leaves the words still, a moving background photo moves, and "Scroll overlap" lets the next section slide over it.
 
