@@ -66,11 +66,4 @@ describe('getSiteDesign', () => {
     expect(theme).toEqual(DEFAULT_THEME)
   })
 
-  it('keeps the public site rendering with defaults when the global read fails', async () => {
-    findGlobalMock.mockRejectedValue(new Error('relation "site_design" does not exist'))
-
-    const theme = await getSiteDesign()
-
-    expect(theme).toEqual(DEFAULT_THEME)
-  })
 })

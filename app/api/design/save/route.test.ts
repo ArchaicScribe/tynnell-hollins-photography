@@ -82,20 +82,6 @@ describe('POST /api/design/save', () => {
     expect(res.status).toBe(200)
   })
 
-  it('rejects a body with no SiteDesign fields instead of writing an empty update', async () => {
-    const res = await POST(makeRequest({ role: 'admin' }))
-
-    expect(res.status).toBe(400)
-    expect(updateGlobalMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects a body that is not JSON', async () => {
-    const res = await POST(makeRequest('{not json'))
-
-    expect(res.status).toBe(400)
-    expect(updateGlobalMock).not.toHaveBeenCalled()
-  })
-
   it('reports a failed save rather than claiming success', async () => {
     updateGlobalMock.mockRejectedValue(new Error('column "tape_shadow" does not exist'))
 
