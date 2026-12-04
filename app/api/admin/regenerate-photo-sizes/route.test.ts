@@ -28,6 +28,13 @@ vi.mock('@/app/lib/photoFinish', () => ({
   currentFinishSignature: () => currentSignature(),
 }))
 
+// TYN-11: the full-resolution original lives in a private bucket.
+const privateGet = vi.fn()
+vi.mock('@/app/lib/privateOriginals', () => ({
+  r2OriginalsStore: () => ({ get: privateGet, put: vi.fn(), delete: vi.fn() }),
+}))
+const moved = { id: 7, url: 'https://media.example.com/DSC07442-1.JPG', filename: 'DSC07442-1.JPG', mimeType: 'image/jpeg', originalKey: 'abc/DSC07442-1.JPG' }
+
 const { POST } = await import('./route')
 
 const request = (body: unknown) =>
@@ -39,6 +46,7 @@ const request = (body: unknown) =>
 
 beforeEach(() => {
   calls.length = 0
+  privateGet.mockReset()
   currentSignature.mockReset().mockResolvedValue('sat=0.65;sharp=none;wm=none')
   updateMock.mockReset().mockResolvedValue({ id: 7, sizes: {} })
   findByIDMock.mockReset().mockResolvedValue({
@@ -69,6 +77,40 @@ describe('POST /api/admin/regenerate-photo-sizes', () => {
     expect(res.status).toBe(200)
     expect(updateMock).toHaveBeenCalledTimes(1)
     expect(calls).toEqual([])
+  })
+
+  // Saving with a file publishes a display copy of it. Rebuilding from the public copy would
+  // shrink the photo for good and replace the real original.
+  it('rebuilds a photo from its private original, and keeps that original where it is', async () => {
+    findByIDMock.mockResolvedValue(moved)
+    privateGet.mockResolvedValue({ body: new Response('full-res-master').body, contentType: 'image/jpeg' })
+
+    await POST(request({ id: 7 }))
+
+    expect(privateGet).toHaveBeenCalledWith('abc/DSC07442-1.JPG')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(updateMock.mock.calls[0][0].file.data.toString()).toBe('full-res-master')
+    expect(updateMock.mock.calls[0][0].context).toEqual({ reuseOriginalKey: 'abc/DSC07442-1.JPG' })
+  })
+
+  // The public file of an older photo is still full size, so rebuilding is what moves it.
+  it('rebuilds a photo not moved yet from its public file, to be stored privately', async () => {
+    await POST(request({ id: 7 }))
+
+    expect(privateGet).not.toHaveBeenCalled()
+    expect(fetch).toHaveBeenCalled()
+    expect(updateMock.mock.calls[0][0].context?.reuseOriginalKey).toBeUndefined()
+  })
+
+  it('does not touch the photo when its private original cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    findByIDMock.mockResolvedValue(moved)
+    privateGet.mockRejectedValue(new Error('NoSuchKey'))
+
+    const res = await POST(request({ id: 7 }))
+
+    expect(res.status).toBe(500)
+    expect(updateMock).not.toHaveBeenCalled()
   })
 
   it('reports a failed rebuild', async () => {

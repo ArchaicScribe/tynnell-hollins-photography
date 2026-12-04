@@ -8,7 +8,7 @@ import sharp from 'sharp'
 const getSiteDesignMock = vi.fn()
 vi.mock('./siteDesign', () => ({ getSiteDesign: () => getSiteDesignMock() }))
 
-const { finishBuffer, finishPhotoSizes, finishSignature } = await import('./photoFinish')
+const { finishBuffer, watermarkOnly, finishPhotoSizes, finishSignature } = await import('./photoFinish')
 
 const NOTHING = { saturation: 1, sharpenSigma: null, watermark: null }
 const MARK_URL = 'https://m.example/w.png'
@@ -62,6 +62,15 @@ describe('what each setting does to a picture', () => {
     expect((await pixel(out, 350, 150))[0]).toBeGreaterThan(240)
     expect((await pixel(out, 60, 20))[0]).toBeLessThan(135)
   })
+})
+
+// The file keeps its name, so a PNG rewritten as a JPEG would be served as the wrong kind.
+it('watermarking a PNG display copy keeps it a PNG', async () => {
+  const png = await sharp({ create: { width: 400, height: 200, channels: 3, background: { r: 10, g: 120, b: 200 } } }).png().toBuffer()
+
+  const out = await watermarkOnly(png, await whiteMark())
+
+  expect((await sharp(out).metadata()).format).toBe('png')
 })
 
 describe("finishing a photo's stored sizes", () => {
@@ -144,6 +153,48 @@ describe("finishing a photo's stored sizes", () => {
 
     expect(uploads.size).toBe(3)
     expect(spread(await pixel(uploads.get('a-1200x900.jpg')!, 20, 20))).toBeLessThanOrEqual(3)
+  })
+
+  // TYN-11: the photo's own public file is a display copy (the original is private). Without a
+  // watermark it would be the best free copy of the photo.
+  describe('the public display copy', () => {
+    const main = { filename: 'a.jpg', mimeType: 'image/jpeg' }
+    const withMain = (s: Parameters<typeof finishPhotoSizes>[0]['sizes'] = sizes) =>
+      finishPhotoSizes({ s3: { send } as never, bucket: 'b', sizes: s, main })
+
+    it('is watermarked but not recoloured, while the sizes get both', async () => {
+      getSiteDesignMock.mockResolvedValue(design({ watermarkEnabled: true }))
+
+      expect(await withMain()).toBe(finishSignature(design({ watermarkEnabled: true })))
+
+      expect(spread(await pixel(uploads.get('a.jpg')!, 20, 20))).toBeGreaterThan(100)
+      expect((await pixel(uploads.get('a.jpg')!, 350, 150))[1]).toBeGreaterThan(200)
+      expect(spread(await pixel(uploads.get('a-400x300.jpg')!, 20, 20))).toBeLessThanOrEqual(3)
+    })
+
+    // A small photo has no sizes: its own file is all there is to protect.
+    it('is watermarked even when the photo has no sizes', async () => {
+      getSiteDesignMock.mockResolvedValue(design({ watermarkEnabled: true }))
+
+      await withMain(null)
+
+      expect([...uploads.keys()]).toEqual(['a.jpg'])
+    })
+
+    it('is left alone when there is no watermark', async () => {
+      await withMain()
+
+      expect(uploads.has('a.jpg')).toBe(false)
+    })
+
+    it('leaves the photo unmarked when its watermark could not be stored, and still finishes the sizes', async () => {
+      getSiteDesignMock.mockResolvedValue(design({ watermarkEnabled: true }))
+      send.mockRejectedValueOnce(new Error('R2 hiccup'))
+
+      expect(await withMain()).toBeNull()
+
+      expect([...uploads.keys()]).toEqual(['a-400x300.jpg', 'a-1200x900.jpg', 'a-2560x1440.jpg'])
+    })
   })
 
   it('does not rewrite a file it did not change', async () => {

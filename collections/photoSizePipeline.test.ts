@@ -13,13 +13,13 @@ vi.mock('@/app/lib/r2', () => ({ r2Client: () => ({}), r2Bucket: () => 'bucket' 
 const updateOne = vi.fn()
 type Req = { payloadUploadSizes?: Record<string, unknown>; context: Record<string, unknown>; payload: unknown }
 const request = (rebuilt: boolean): Req => ({ payloadUploadSizes: rebuilt ? { card: Buffer.from('c') } : {}, context: {}, payload: { db: { updateOne } } })
-const doc = { id: 7, filename: 'DSC1.jpg', sizes: { card: { filename: 'DSC1-1200x900.jpg' } } }
+const doc = { id: 7, filename: 'DSC1.jpg', mimeType: 'image/jpeg', sizes: { card: { filename: 'DSC1-1200x900.jpg' } } }
 
 // One save, the way Payload runs it: the collection's hooks before the change and after the operation.
 async function save(req: Req, operation = 'create', data: Record<string, unknown> = {}) {
   let saved = data
   for (const hook of Photos.hooks!.beforeChange as CollectionBeforeChangeHook[]) {
-    saved = ((await hook({ data: saved, req, operation } as never)) as Record<string, unknown>) ?? saved
+    saved = ((await hook({ data: saved, req, operation, context: req.context } as never)) as Record<string, unknown>) ?? saved
   }
   await finish(req, operation)
   return saved
@@ -42,7 +42,10 @@ describe('saving a photo', () => {
 
     // The old marker goes at once: until finishing succeeds the files are at natural colour.
     expect(saved.finishSignature).toBeNull()
-    expect(finishFiles).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'bucket', sizes: doc.sizes }))
+    // `main` is the public display copy, which has to be watermarked along with the sizes.
+    expect(finishFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: 'bucket', sizes: doc.sizes, main: { filename: 'DSC1.jpg', mimeType: 'image/jpeg' } }),
+    )
     expect(marker()).toEqual(['current look'])
   })
 
@@ -56,7 +59,7 @@ describe('saving a photo', () => {
   // The storage plugin saves the photo a second time while storing the files.
   it('never finishes the same files twice', async () => {
     const req = request(true)
-    for (const hook of Photos.hooks!.beforeChange as CollectionBeforeChangeHook[]) await hook({ data: {}, req } as never)
+    for (const hook of Photos.hooks!.beforeChange as CollectionBeforeChangeHook[]) await hook({ data: {}, req, context: req.context } as never)
     req.context.skipCloudStorage = true
     await finish(req, 'updateByID')
     expect(finishFiles).not.toHaveBeenCalled() // the files are not all stored yet

@@ -35,6 +35,12 @@ vi.mock('@/app/lib/ratelimit', () => ({
   strictLimit: (...args: unknown[]) => safeLimitMock(...args),
 }))
 
+// TYN-11: the private bucket that holds full-resolution originals.
+const privateGet = vi.fn()
+vi.mock('@/app/lib/privateOriginals', () => ({
+  r2OriginalsStore: () => ({ get: privateGet, put: vi.fn(), delete: vi.fn() }),
+}))
+
 const { GET: download } = await import('./route')
 const { POST: galleryAuth } = await import('@/app/api/gallery-auth/route')
 
@@ -161,6 +167,34 @@ describe('downloads nobody should get', () => {
 
     expect(res.status).toBe(400)
     expect(findByIDMock).not.toHaveBeenCalled()
+  })
+})
+
+// The public file is only a display-size copy. What a client is entitled to is the original.
+describe('the full-resolution download', () => {
+  beforeEach(() => {
+    privateGet.mockReset()
+    findMock.mockResolvedValue({ docs: [protectedGallery({ isPasswordProtected: false })] })
+    findByIDMock.mockResolvedValue({ id: PHOTO_ID, filename: 'first-dance.jpg', url: 'https://media.example/first-dance.jpg', originalKey: 'abc/first-dance.jpg' })
+  })
+
+  it('serves the private original, not the public display copy', async () => {
+    privateGet.mockResolvedValue({ body: new Response('full-res-bytes').body, contentType: 'image/jpeg' })
+
+    const res = await download(downloadRequest(), params)
+
+    expect(privateGet).toHaveBeenCalledWith('abc/first-dance.jpg')
+    expect(await res.text()).toBe('full-res-bytes')
+  })
+
+  it('fails, rather than quietly serving the smaller copy, when the original cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    privateGet.mockRejectedValue(new Error('NoSuchKey'))
+
+    const res = await download(downloadRequest(), params)
+
+    expect(res.status).toBe(502)
+    expect(fetch).not.toHaveBeenCalled()
   })
 })
 
