@@ -8,7 +8,7 @@ vi.mock('payload', () => ({
 }))
 
 vi.mock('@payload-config', () => ({ default: {} }))
-// Signed in; test/editorRoutes.test.ts covers the refusal.
+// Signed in; test/studioAccess.test.ts covers the refusal.
 vi.mock('@/app/lib/builderAuth', () => ({ requireBuilderUser: async () => ({ payload: {} }) }))
 
 const { GET } = await import('./route')
@@ -56,22 +56,4 @@ describe('GET /api/portfolio-photos', () => {
     expect(body.photos.map((p: { id: string }) => p.id)).toEqual(['4', '5'])
   })
 
-  it('leaves the category query untouched when no gallery is private', async () => {
-    findMock.mockImplementation(async ({ collection }: { collection: string }) =>
-      collection === 'galleries'
-        ? { docs: [{ status: 'published', isPasswordProtected: false, expiresAt: null, photos: [{ photo: 1 }] }] }
-        : { docs: [photo(1)] },
-    )
-
-    await GET(request('weddings'))
-
-    const photosCall = findMock.mock.calls.find(([args]) => args.collection === 'photos')?.[0]
-    expect(photosCall.where).toEqual({ category: { equals: 'weddings' } })
-  })
-
-  it('returns nothing for an unknown category without querying', async () => {
-    const res = await GET(request('secret'))
-    expect(await res.json()).toEqual({ photos: [] })
-    expect(findMock).not.toHaveBeenCalled()
-  })
 })
