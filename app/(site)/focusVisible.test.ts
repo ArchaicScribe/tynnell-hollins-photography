@@ -21,7 +21,14 @@ describe('keyboard focus can be seen', () => {
       const dimmed = rules(file, /(link|Link)[^,{]*:focus-visible/)
 
       expect(dimmed.length).toBeGreaterThan(0)
-      for (const body of dimmed) expect(body).not.toMatch(/outline:\s*none/)
+      // The site's own ring colour all but vanishes on olive, so each takes its text colour.
+      for (const body of dimmed) expect(body).toContain('outline-color: currentColor')
     },
   )
+
+  it('rings the footer name link in a colour that shows on olive', () => {
+    const [body] = rules('components/Footer/Footer.module.css', /\.brand:focus-visible/)
+
+    expect(body).toContain('outline-color: currentColor')
+  })
 })

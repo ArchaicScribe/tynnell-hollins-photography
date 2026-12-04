@@ -71,7 +71,7 @@ export function DownloadAllButton({ gallerySlug, galleryTitle, photos }: Props) 
           gap: '0.5rem',
           padding: '0.6rem 1.25rem',
           background: 'transparent',
-          border: '1px solid rgba(214,209,206,0.3)',
+          border: '1px solid var(--color-detail)',
           borderRadius: '4px',
           color: 'var(--color-heading)',
           fontSize: '0.82rem',

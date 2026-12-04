@@ -102,6 +102,10 @@
   line-height: 1.05;
 }
 
+.brand:focus-visible {
+  outline-color: currentColor;
+}
+
 .brandLogo {
   display: block;
   height: 64px;

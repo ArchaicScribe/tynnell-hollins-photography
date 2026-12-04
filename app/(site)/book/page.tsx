@@ -13,7 +13,7 @@ export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Book a Session',
-  description: 'Reserve your date with a deposit. Choose from weddings, portraits, families, engagements, maternity, and brand sessions.',
+  description: 'Book a photography session. Choose from weddings, portraits, families, engagements, maternity, and brand sessions.',
 }
 
 export default async function BookPage() {

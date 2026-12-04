@@ -44,7 +44,7 @@ export function GalleryExpiredNotice() {
         <Link href="/contact" style={{
           display: 'inline-block',
           background: 'var(--color-btn-bg, #9B9A9A)',
-          color: '#0C0C0C',
+          color: 'var(--color-btn-text, #0C0C0C)',
           borderRadius: 6,
           padding: '0.75rem 2rem',
           fontFamily: 'var(--font-heading, Archivo, sans-serif)',
