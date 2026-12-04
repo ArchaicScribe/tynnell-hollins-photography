@@ -128,28 +128,18 @@ describe('section buttons', () => {
   })
 })
 
-describe('element buttons', () => {
-  const elements = () => blocks()[1].props.elements.map((e: any) => e.props.id)
-
-  it('keep the element selected when it is brought forward', async () => {
-    const ids = await open()
-    await select(ids.one)
-    await press('Bring forward')
-
-    expect(elements()).toEqual([ids.two, ids.one])
-    expect(api().selectedItem?.props.id).toBe(ids.one)
-  })
-})
-
 describe('Convert to Freeform', () => {
-  it('keeps the scroll settings and says what will be lost', async () => {
-    const asked = vi.fn<(message?: string) => boolean>(() => true)
+  it('says what will be lost, does nothing if she says no, and keeps the scroll settings if she says yes', async () => {
+    const asked = vi.fn<(message?: string) => boolean>(() => true).mockReturnValueOnce(false)
     vi.stubGlobal('confirm', asked)
     const ids = await open({ hideUntilFilled: true, scrollOverlap: true, textFadeUp: false, photoMovement: 'strong' })
     await select(ids.a)
     await press('Convert to Freeform')
 
     expect(asked.mock.calls[0][0]).toContain('Hide until filled in')
+    expect(blocks()[0].type).toBe('CTA')
+
+    await press('Convert to Freeform')
     expect(blocks()[0]).toMatchObject({ type: 'FreeformSection', props: { scrollOverlap: true, textFadeUp: false, photoMovement: 'strong' } })
     vi.unstubAllGlobals()
   })

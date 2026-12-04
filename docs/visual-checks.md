@@ -60,6 +60,7 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 - Pinned sections fill the screen with the next section sliding over them on a solid ground; "desktop only" lets go on a phone.
 - Window pane: the framed photo changes with the panel scrolled into view, and a full-screen canvas runs edge to edge.
 - Ready-made pages have no solid section fills (one continuous paper background).
+- Image element with extra photos: they fade over the one before (no page showing through), the overlay stays on top, and focal points are kept.
 - On a phone, photo galleries and image grids drop to two columns.
 - Free-form section: "Text fades up" off leaves the words still, a moving background photo moves, and "Scroll overlap" lets the next section slide over it.
 
