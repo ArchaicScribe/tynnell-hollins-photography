@@ -4,7 +4,7 @@ import type { Photo } from '@/payload-types'
 import { changesSinceSent, visibleFavorites } from '@/app/lib/favorites'
 import { currentList, favoritesBody, noList, openFavoritesGallery } from '@/app/lib/favoritesRequest'
 import { favoritesEmailHtml } from '@/app/lib/emails'
-import { favoritesListSendRatelimit, favoritesSendRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { favoritesListSendRatelimit, favoritesSendRatelimit, getClientIp, safeLimit, strictLimit } from '@/app/lib/ratelimit'
 import { escapeHtml } from '@/app/lib/validation'
 import { fileNameForSearch } from '@/app/lib/photoFileName'
 import { EMAIL_FROM, RATE_LIMIT_ERROR, SITE_URL } from '@/app/lib/constants'
@@ -15,13 +15,7 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 // addresses. This one is keyed on the list and fails closed, so a list can
 // never be used to flood Tynnell's inbox, even with Redis down.
 async function listMaySend(listId: number): Promise<boolean> {
-  try {
-    const { success } = await favoritesListSendRatelimit.limit(String(listId))
-    return success
-  } catch (err) {
-    console.error('[favorites/send] list limit check failed, not sending:', err)
-    return false
-  }
+  return (await strictLimit(favoritesListSendRatelimit, String(listId))).success
 }
 
 // POST /api/favorites/send { gallery }: "Send to Tynnell" (TYN-13). Emails

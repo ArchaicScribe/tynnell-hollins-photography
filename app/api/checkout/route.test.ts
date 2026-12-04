@@ -120,6 +120,17 @@ describe('POST /api/checkout - happy path', () => {
   })
 })
 
+describe('POST /api/checkout - two packages with the same name', () => {
+  it('takes the deposit of either one', async () => {
+    const same = [{ id: 1, title: 'Wedding Package', depositAmount: 750 }, { id: 2, title: 'Wedding Package', depositAmount: 500 }]
+    findMock.mockImplementation(async ({ limit }: { limit?: number }) => ({ docs: same.slice(0, limit) }))
+
+    const res = await POST(makeRequest(validBody({ depositAmount: 500 })))
+
+    expect(res.status).toBe(200)
+  })
+})
+
 describe('POST /api/checkout - sad paths', () => {
   it('rejects a disallowed origin', async () => {
     const res = await POST(makeRequest(validBody(), 'https://evil.example.com'))

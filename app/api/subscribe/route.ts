@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isValidEmail, escapeHtml } from '@/app/lib/validation'
-import { subscribeRatelimit, freebieRecipientRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { subscribeRatelimit, freebieRecipientRatelimit, getClientIp, safeLimit, strictLimit } from '@/app/lib/ratelimit'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { verifyTurnstile } from '@/app/lib/turnstile'
 import { isSafeLink } from '@/app/lib/safeLink'
@@ -37,18 +37,9 @@ function isAlreadySubscribed(error: { statusCode?: number | null; message?: stri
 }
 
 // One freebie per address per day, however many IPs ask, keyed on a hash of
-// the lower-cased address. If the limit cannot be checked (Redis down) nothing
-// is sent: a missed freebie beats an open door to flooding someone's inbox.
-async function freebieAllowed(email: string): Promise<boolean> {
-  const key = createHash('sha256').update(email.trim().toLowerCase()).digest('hex')
-  try {
-    const { success } = await freebieRecipientRatelimit.limit(key)
-    return success
-  } catch (e) {
-    console.error('[subscribe] freebie limit check failed, not sending:', e)
-    return false
-  }
-}
+// the lower-cased address. If the limit cannot be checked (Redis down or slow)
+// nothing is sent: a missed freebie beats an open door to flooding someone's inbox.
+const freebieKey = (email: string) => createHash('sha256').update(email.trim().toLowerCase()).digest('hex')
 
 async function sendFreebie(to: string, firstName: string): Promise<boolean> {
   let title = ''
@@ -63,7 +54,8 @@ async function sendFreebie(to: string, firstName: string): Promise<boolean> {
     return false
   }
   if (!link || !isSafeLink(link)) return false
-  if (!(await freebieAllowed(to))) return false
+  const key = freebieKey(to)
+  if (!(await strictLimit(freebieRecipientRatelimit, key)).success) return false
 
   const url = link.startsWith('/') ? `${SITE_URL}${link}` : link
   const subject = title ? `Your free guide: ${title}` : 'Your free guide'
@@ -80,6 +72,12 @@ async function sendFreebie(to: string, firstName: string): Promise<boolean> {
   })
   if (result.error) {
     console.error('[subscribe] freebie email failed:', JSON.stringify(result.error))
+    // Nothing arrived, so today's one-a-day allowance is given back.
+    try {
+      await freebieRecipientRatelimit.resetUsedTokens(key)
+    } catch (e) {
+      console.error('[subscribe] could not reset the limit:', e)
+    }
     return false
   }
   return true

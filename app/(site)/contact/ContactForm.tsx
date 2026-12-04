@@ -5,6 +5,7 @@ import { CONTACT_EMAIL } from '@/app/lib/constants'
 import dynamic from 'next/dynamic'
 import Turnstile from '@/app/components/Turnstile/Turnstile'
 import { SESSION_TYPES } from '@/app/lib/inquiry'
+import { CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
 
 // TYN-357: public site key is safe to expose client-side (that's how Turnstile
 // works - verification happens server-side against the secret key in
@@ -77,6 +78,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
   const [status, setStatus] = useState<FormStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<ReactNode>('')
   const [phoneError, setPhoneError] = useState('')
+  const [awayMessage, setAwayMessage] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
   // A Turnstile token works once. After any attempt the widget is remounted
   // (new key) and the spent token dropped, so a retry never sends a stale one.
@@ -157,6 +159,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
         return
       }
 
+      setAwayMessage(data.awayMessage ?? '')
       setStatus('success')
       setFields(EMPTY_FORM)
     } catch {
@@ -171,7 +174,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
         <p className={styles.successEyebrow}>Message Sent</p>
         <p className={styles.successHeading}>Thank you.</p>
         <p className={styles.successBody}>
-          I received your inquiry and will be in touch within 48 hours.
+          {awayMessage ? `I received your inquiry. ${awayMessage}` : 'I received your inquiry and will be in touch within 48 hours.'}
         </p>
         <button className={styles.resetBtn} onClick={() => setStatus('idle')}>
           Send another message
@@ -214,6 +217,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
             required
             autoComplete="name"
             placeholder="Your full name"
+            maxLength={CONTACT_MAX_LENGTHS.name}
           />
         </div>
         <div className={styles.field}>
@@ -249,6 +253,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
             required
             autoComplete="tel"
             placeholder="(555) 123-4567"
+            maxLength={CONTACT_MAX_LENGTHS.phone}
             aria-describedby={phoneError ? 'phone-error' : undefined}
             aria-invalid={phoneError ? 'true' : undefined}
           />
@@ -320,6 +325,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
           onChange={(val) => setFields((prev) => ({ ...prev, location: val }))}
           className={styles.input}
           placeholder="City, venue, or address (optional)"
+          maxLength={CONTACT_MAX_LENGTHS.location}
         />
       </div>
 
@@ -334,6 +340,7 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
           value={fields.message}
           onChange={update('message')}
           rows={5}
+          maxLength={CONTACT_MAX_LENGTHS.message}
           required
         />
       </div>

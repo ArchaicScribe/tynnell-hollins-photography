@@ -59,8 +59,10 @@ const applyGalleryPresets: CollectionBeforeValidateHook = async ({ data = {}, op
 // a collection-level invariant, not something each caller should have to
 // remember to do itself.
 const resetExpiryReminderOnChange: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
-  const expiresAtChanged = 'expiresAt' in data && data.expiresAt !== originalDoc?.expiresAt
-  const clientEmailChanged = 'clientEmail' in data && data.clientEmail !== originalDoc?.clientEmail
+  // The editor sends "2026-12-20" and the database reads it back as "2026-12-20T00:00:00.000Z".
+  const day = (value: unknown) => String(value ?? '').slice(0, 10)
+  const expiresAtChanged = 'expiresAt' in data && day(data.expiresAt) !== day(originalDoc?.expiresAt)
+  const clientEmailChanged = 'clientEmail' in data && (data.clientEmail ?? '') !== (originalDoc?.clientEmail ?? '')
   if (expiresAtChanged || clientEmailChanged) {
     data.expiryReminderSent = false
   }
