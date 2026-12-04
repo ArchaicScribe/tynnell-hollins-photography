@@ -45,6 +45,14 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 - Canvas: the editor wears the site's colours and fonts (from Design), as visitors see them.
 - Ready-made Rising Roots pages: sections in the reference order, short heroes until there is a photo, still heroes with side-by-side photos drifting.
 
+- A "Full screen" opening photo shows its headline and button above a phone's browser toolbar.
+- Opening photos: words are light, the brand wordmark is large and light with a hairline beside the tagline (stacked on a phone).
+- Section headings are all one size (about 48px on a laptop); "Tall" spacing gives a background photo real room.
+- Words on a photo canvas can be read over the photo, and her "theme" or "light" colour choice is used.
+- Buttons change colour on hover and keyboard focus.
+- Starter templates use only colours offered in the Background menu.
+- Choice cards show no empty picture frames until one has a photo; a text-only split is a readable column.
+- Accordion answers ease open and shut.
 - On a phone, photo galleries and image grids drop to two columns.
 - Free-form section: "Text fades up" off leaves the words still, a moving background photo moves, and "Scroll overlap" lets the next section slide over it.
 
