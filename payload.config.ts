@@ -5,6 +5,7 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import { Resend } from 'resend'
 import sharp from 'sharp'
 import path from 'path'
+import type { EventEmitter } from 'node:events'
 import { fileURLToPath } from 'url'
 
 import { Users } from './collections/Users'
@@ -28,6 +29,7 @@ import { sendPayloadEmail } from './app/lib/payloadEmail'
 import { CONTACT_EMAIL } from './app/lib/constants'
 import { trustedOrigins } from './app/lib/siteOrigins'
 import { logRefusedRequest, withSecurityLog } from './app/lib/securityLog'
+import { verifiedConnectionString, watchIdleConnections } from './app/lib/database'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -108,10 +110,11 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URI || '',
+      connectionString: verifiedConnectionString(process.env.DATABASE_URI || ''),
       ssl: { rejectUnauthorized: true },
     },
   }),
+  onInit: (payload) => watchIdleConnections((payload.db as unknown as { pool: EventEmitter }).pool),
   plugins: [
     s3Storage({
       collections: {
