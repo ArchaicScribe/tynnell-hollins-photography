@@ -106,13 +106,16 @@ vi.mock('resend', () => ({
     emails = { send: sendMock }
   },
 }))
-vi.mock('@/app/lib/ratelimit', () => ({
+vi.mock('@upstash/redis', () => ({ Redis: { fromEnv: () => ({}) } }))
+vi.mock('@/app/lib/ratelimit', async (original) => ({
+  strictLimit: (await original<typeof import('@/app/lib/ratelimit')>()).strictLimit,
   favoritesStartRatelimit: { name: 'start' },
   favoritesSendRatelimit: { name: 'send' },
   favoritesListSendRatelimit: {
     limit: async (key: string) => {
       listLimitKeys.push(key)
-      if (failListLimit) throw new Error('redis unreachable')
+      // What the counter library answers when Redis is too slow.
+      if (failListLimit) return { success: true, reason: 'timeout' }
       return { success: !blockedListKeys.has(key) }
     },
   },

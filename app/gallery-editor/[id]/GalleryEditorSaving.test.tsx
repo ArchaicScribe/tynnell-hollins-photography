@@ -4,6 +4,12 @@ import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { GalleryEditorClient } from './GalleryEditorClient'
 
+const upload = vi.fn()
+vi.mock('@/app/lib/uploadPhoto', async (original) => ({
+  ...(await original<typeof import('@/app/lib/uploadPhoto')>()),
+  uploadPhotoToLibrary: (file: File) => upload(file),
+}))
+
 type Props = ComponentProps<typeof GalleryEditorClient>
 type Save = { body: Record<string, unknown>; finish: (status?: number) => Promise<void> }
 
@@ -157,16 +163,50 @@ describe('gallery editor: who can see the gallery', () => {
     expect(saves.map((s) => s.body.status)).toEqual(['draft', 'published'])
   })
 
-  // The box is empty on screen once a password is saved; sending that would replace it.
-  it('leaves the saved album password alone unless she types a new one', async () => {
+  // Saving a password signs every client out of the gallery, even if it is the same password.
+  it('sends a new album password once, and leaves it alone on every other save', async () => {
     open({ initialIsPasswordProtected: true, initialPasswordSet: true })
     rename('Renamed')
     await wait(2500)
     await saves[0].finish()
     type('Gallery password', 'sunflower-field')
+    fireEvent.blur(screen.getByLabelText('Gallery password'))
+    await wait(2500)
+    await saves[1].finish()
+    rename('Renamed again')
     await wait(2500)
 
-    expect(saves[0].body).not.toHaveProperty('password')
-    expect(saves[1].body.password).toBe('sunflower-field')
+    expect(saves.map((s) => s.body.password)).toEqual([undefined, 'sunflower-field', undefined])
+  })
+
+  it('does not save a password she is still typing, until she presses save', async () => {
+    open({ initialIsPasswordProtected: true, initialPasswordSet: true })
+    rename('Renamed')
+    type('Gallery password', 'sun')
+    await wait(10_000)
+    await saves[0].finish()
+    await pressSave()
+
+    expect(saves.map((s) => s.body.password)).toEqual([undefined, 'sun'])
+  })
+})
+
+describe('gallery editor: photos still uploading', () => {
+  // A wedding is hundreds of files; one that has arrived must not depend on the last one.
+  it('asks before the tab is closed, and keeps each photo as it arrives', async () => {
+    let arrive: (doc: { id: number }) => void = () => {}
+    upload
+      .mockReturnValueOnce(new Promise((resolve) => { arrive = resolve }))
+      .mockReturnValueOnce(new Promise(() => {}))
+    const view = open()
+    const closingTabAsks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    const files = [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })]
+
+    await act(async () => { fireEvent.change(view.container.querySelector('input[type="file"]')!, { target: { files } }) })
+    expect(closingTabAsks()).toBe(true)
+    await act(async () => { arrive({ id: 41 }) })
+    view.unmount()
+
+    expect(saves.map((s) => s.body.photos)).toEqual([[{ photo: 41 }]])
   })
 })
