@@ -17,3 +17,9 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 
 - On a phone, photo galleries and image grids drop to two columns.
 - Free-form section: "Text fades up" off leaves the words still, a moving background photo moves, and "Scroll overlap" lets the next section slide over it.
+
+## Studio screens
+
+- Design: with Performance mode on, the paper grain control is greyed out and says why. The photo colour control stays usable.
+- Design: an empty navigation colour shows a dimmed swatch, not black.
+- Blog editor: the post wears the site's colours and fonts, including text with no font of its own.

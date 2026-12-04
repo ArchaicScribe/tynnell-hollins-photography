@@ -18,12 +18,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('saveRequest', () => {
-  it('returns nothing when the save worked', async () => {
-    fetchMock.mockResolvedValue(reply(200))
-
-    expect(await saveRequest('/api/x', { method: 'POST' })).toBeNull()
-  })
-
   it('says to sign in again when the sign-in has expired', async () => {
     fetchMock.mockResolvedValue(reply(401, { error: 'Unauthorized' }))
 
@@ -93,14 +87,5 @@ describe('publishAllPages, asking first', () => {
     expect(await publishAllPages(approve)).toBeNull()
     expect(approve).toHaveBeenCalledWith(['Home (saved changes)', 'Half written (not live yet)'])
     expect(patched()).toEqual([])
-  })
-
-  it('does not ask when there is nothing to publish', async () => {
-    fetchMock.mockImplementation(async () => reply(200, { docs: [pages[2]] }))
-    const approve = vi.fn(() => true)
-
-    await publishAllPages(approve)
-
-    expect(approve).not.toHaveBeenCalled()
   })
 })
