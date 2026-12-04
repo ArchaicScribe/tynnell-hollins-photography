@@ -6,6 +6,7 @@ const findGlobalMock = vi.fn()
 const safeLimitMock = vi.fn()
 const verifyTurnstileMock = vi.fn()
 const recipientLimitMock = vi.fn()
+const recipientResetMock = vi.fn()
 
 vi.mock('resend', () => ({
   Resend: class {
@@ -24,7 +25,10 @@ vi.mock('@upstash/redis', () => ({ Redis: { fromEnv: () => ({}) } }))
 vi.mock('@/app/lib/ratelimit', async (original) => ({
   strictLimit: (await original<typeof import('@/app/lib/ratelimit')>()).strictLimit,
   subscribeRatelimit: {},
-  freebieRecipientRatelimit: { limit: (...args: unknown[]) => recipientLimitMock(...args) },
+  freebieRecipientRatelimit: {
+    limit: (...args: unknown[]) => recipientLimitMock(...args),
+    resetUsedTokens: (...args: unknown[]) => recipientResetMock(...args),
+  },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
   safeLimit: (...args: unknown[]) => safeLimitMock(...args),
 }))
@@ -226,6 +230,8 @@ describe('POST /api/subscribe, the freebie', () => {
 
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ success: true, freebieSent: false })
+    // The one-a-day allowance is given back, so trying again today can still work.
+    expect(recipientResetMock).toHaveBeenCalledWith(recipientLimitMock.mock.calls[0][0])
   })
 })
 

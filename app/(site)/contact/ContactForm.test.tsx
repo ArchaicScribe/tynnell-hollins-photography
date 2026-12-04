@@ -51,6 +51,17 @@ describe('the long contact form', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ ...typed, website: '' })
   })
 
+  it('does not promise a reply in 48 hours while she is away', async () => {
+    reply(200, { success: true, awayMessage: 'I am away until May 3.' })
+    render(<ContactForm />)
+    fill()
+
+    send()
+
+    expect(await screen.findByRole('status')).toHaveTextContent('I am away until May 3.')
+    expect(screen.getByRole('status')).not.toHaveTextContent('48 hours')
+  })
+
   it('keeps what was typed and gives another way to reach her when sending fails', async () => {
     reply(500, { error: 'Failed' })
     render(<ContactForm />)

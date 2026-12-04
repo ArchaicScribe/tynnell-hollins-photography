@@ -209,7 +209,8 @@ export async function POST(request: Request) {
     }
 
     console.log('[contact] inquiry sent. ID:', inquiryResult.data?.id, '| ack sent:', !ackResult.error)
-    return NextResponse.json({ success: true })
+    // While she is away the thank-you screen shows her words, not a 48 hour promise.
+    return NextResponse.json({ success: true, ...(activeOoo ? { awayMessage: activeOoo.message } : {}) })
   } catch (e) {
     console.error('[contact] unexpected error:', e)
     return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })

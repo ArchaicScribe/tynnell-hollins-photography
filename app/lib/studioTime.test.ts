@@ -64,3 +64,15 @@ describe('booking dates use the studio day', () => {
     expect(computeBookingDateBounds({ minLeadTimeHours: 48, maxBookingMonths: 24 }).minDate).toBe('2026-12-03')
   })
 })
+
+describe('the date picker and the server', () => {
+  // Booking Settings takes any number of hours, not only whole days.
+  it.each([12, 36])('agree on the first bookable day with %i hours notice', (minLeadTimeHours) => {
+    vi.useFakeTimers()
+    at('2026-12-01T15:00:00Z') // 8am MST
+
+    const { minDate } = computeBookingDateBounds({ minLeadTimeHours })
+
+    expect(isValidSessionDate(minDate, { minLeadTimeHours })).toBe(true)
+  })
+})

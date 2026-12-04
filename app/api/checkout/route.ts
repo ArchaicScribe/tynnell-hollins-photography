@@ -101,6 +101,7 @@ export async function POST(request: Request) {
   }
 
   // Validate depositAmount against Payload - Payload is the source of truth for pricing
+  // Two services may share a title, so every one of that name is checked.
   let docs: Array<{ depositAmount?: number | null }>
   try {
     ;({ docs } = await payload.find({
@@ -112,19 +113,17 @@ export async function POST(request: Request) {
         ],
       },
       depth: 0,
-      limit: 1,
+      limit: 20,
     }))
   } catch (err) {
     console.error('[checkout] failed to look up package pricing:', err)
     return NextResponse.json({ error: 'Failed to create checkout session. Please try again.' }, { status: 500 })
   }
-  const payloadPackage = docs[0] ?? null
-
-  if (!payloadPackage) {
+  if (docs.length === 0) {
     return NextResponse.json({ error: 'Package not found' }, { status: 400 })
   }
 
-  if (payloadPackage.depositAmount !== depositAmount) {
+  if (!docs.some((d) => d.depositAmount === depositAmount)) {
     return NextResponse.json({ error: 'Invalid deposit amount' }, { status: 400 })
   }
 
