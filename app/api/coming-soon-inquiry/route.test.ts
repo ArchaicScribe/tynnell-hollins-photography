@@ -45,6 +45,24 @@ describe('POST /api/coming-soon-inquiry', () => {
     expect(message.html).toContain('Sam O&#039;Neil')
     expect(message.html).not.toContain('<b>')
   })
+
+  // Both are copied into the email, so neither may carry a wall of text into it.
+  it('refuses an oversized phone or event date', async () => {
+    send.mockClear()
+    const padding = 'a'.repeat(5000)
+
+    for (const extra of [{ phone: `555-123-4567 ${padding}` }, { eventDate: `2027-06-14 ${padding}` }]) {
+      const res = await POST(
+        new Request('https://tynnellhollinsphotography.com/api/coming-soon-inquiry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', origin: 'https://tynnellhollinsphotography.com' },
+          body: JSON.stringify({ name: 'Sam', email: 'sam@example.com', message: 'Hello', ...extra }),
+        }),
+      )
+      expect.soft(res.status, Object.keys(extra)[0]).toBe(400)
+    }
+    expect(send).not.toHaveBeenCalled()
+  })
 })
 
 // Same bot checks as the contact form (TYN-357): this form is open to everyone while the
