@@ -21,6 +21,17 @@ async function submit(status: number) {
   fireEvent.submit(document.querySelector('form')!)
 }
 
+// The field's pale border and background vanished into the light page.
+describe('the password field', () => {
+  it('has a border that follows the theme, and keeps its focus outline', () => {
+    render(<GalleryPasswordGate slug="album" />)
+    const input = screen.getByLabelText('Album password')
+
+    expect(input.getAttribute('style')).toContain('border: 1px solid var(--color-detail')
+    expect(input.style.outline).toBe('')
+  })
+})
+
 // A right password must not be called wrong because the site could not check it.
 describe('entering an album password', () => {
   it('says it is incorrect when it is', async () => {

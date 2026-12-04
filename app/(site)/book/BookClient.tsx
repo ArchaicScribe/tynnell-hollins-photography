@@ -20,7 +20,7 @@ type BookingState = {
   sessionDate: string
 }
 
-export default function BookClient({ packages, minDate, maxDate }: { packages: BookingPackage[]; minDate: string; maxDate: string }) {
+export default function BookClient({ packages, hasServices = false, minDate, maxDate }: { packages: BookingPackage[]; hasServices?: boolean; minDate: string; maxDate: string }) {
   const searchParams = useSearchParams()
   const packageParam = searchParams.get('package')
   const matched = packageParam ? packages.find(p => slugifyServiceTitle(p.title) === packageParam) : null
@@ -97,7 +97,7 @@ export default function BookClient({ packages, minDate, maxDate }: { packages: B
         </p>
         <div className={styles.emptyActions}>
           <Link href="/contact" className={styles.emptyBtn}>Send an Inquiry</Link>
-          <Link href="/services" className={styles.emptyBtnSecondary}>View Services</Link>
+          {hasServices && <Link href="/services" className={styles.emptyBtnSecondary}>View Services</Link>}
         </div>
       </div>
     )
