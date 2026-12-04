@@ -31,11 +31,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true })
   }
 
-  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
-  if (!success) {
-    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
-  }
-
   if (!name || !email || !message) {
     return NextResponse.json({ error: 'Please fill in all required fields.' }, { status: 400 })
   }
@@ -70,6 +65,13 @@ export async function POST(request: Request) {
   // The date box sends YYYY-MM-DD.
   if (eventDate && eventDate.length > CONTACT_MAX_LENGTHS.date) {
     return NextResponse.json({ error: 'Please enter a valid event date.' }, { status: 400 })
+  }
+
+  // Counted only once the fields are right, so a visitor's own typos do not use up their limit.
+  // Still ahead of the bot check, so that cannot be hammered.
+  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
   }
 
   // Cloudflare Turnstile (TYN-357): lets everything through until its keys are set.
