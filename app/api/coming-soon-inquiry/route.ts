@@ -1,6 +1,6 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
-import { isValidEmail, isValidPhone, escapeHtml, oneLine } from '@/app/lib/validation'
+import { isValidEmail, isValidPhone, escapeHtml, oneLine, CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
 import { comingSoonRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { verifyTurnstile } from '@/app/lib/turnstile'
@@ -31,11 +31,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true })
   }
 
-  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
-  if (!success) {
-    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
-  }
-
   if (!name || !email || !message) {
     return NextResponse.json({ error: 'Please fill in all required fields.' }, { status: 400 })
   }
@@ -61,8 +56,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 })
   }
 
-  if (phone && !isValidPhone(phone)) {
+  // isValidPhone only counts digits, so the length is checked too. 30 is what the form's phone
+  // box accepts (more than the contact route's 20), so nothing typed there is refused.
+  if (phone && (phone.length > 30 || !isValidPhone(phone))) {
     return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 })
+  }
+
+  // The date box sends YYYY-MM-DD.
+  if (eventDate && eventDate.length > CONTACT_MAX_LENGTHS.date) {
+    return NextResponse.json({ error: 'Please enter a valid event date.' }, { status: 400 })
+  }
+
+  // Counted only once the fields are right, so a visitor's own typos do not use up their limit.
+  // Still ahead of the bot check, so that cannot be hammered.
+  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
   }
 
   // Cloudflare Turnstile (TYN-357): lets everything through until its keys are set.
