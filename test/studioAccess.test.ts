@@ -126,3 +126,45 @@ describe('studio routes', () => {
     expect(world.touched).toEqual([])
   })
 })
+
+type Page = (props: { params: Promise<{ id: string; slug: string }>; searchParams: Promise<object> }) => Promise<unknown>
+const SCREENS: [path: string, load: () => Promise<{ default: unknown }>][] = [
+  ['/availability', () => import('@/app/availability/page')],
+  ['/blog-editor', () => import('@/app/blog-editor/page')],
+  ['/blog-editor/a', () => import('@/app/blog-editor/[slug]/page')],
+  ['/builder', () => import('@/app/builder/page')],
+  ['/builder/a', () => import('@/app/builder/[slug]/page')],
+  ['/design', () => import('@/app/design/page')],
+  ['/gallery-editor/1', () => import('@/app/gallery-editor/[id]/page')],
+  ['/gallery-editor/new', () => import('@/app/gallery-editor/new/page')],
+  ['/photo-library', () => import('@/app/photo-library/page')],
+  ['/site-settings', () => import('@/app/site-settings/page')],
+  ['/studio', () => import('@/app/studio/page')],
+  ['/studio-manager', () => import('@/app/studio-manager/page')],
+]
+
+const ADMIN_SCREENS = ['/availability', '/design', '/site-settings']
+
+const openScreen = async (load: () => Promise<{ default: unknown }>) =>
+  ((await load()).default as Page)({ params: Promise.resolve({ id: '1', slug: 'a' }), searchParams: Promise.resolve({}) })
+    .then(() => 'shown', (err: { digest?: string; message: string }) => err.digest ?? err.message)
+
+describe('studio screens', () => {
+  // Under Coming Soon and after launch alike, each screen has to check this itself: they show
+  // client names, emails, drafts and takings.
+  it('send someone signed out to the sign-in page, without reading anything', async () => {
+    for (const [path, load] of SCREENS) {
+      expect.soft(await openScreen(load), path).toContain(';/admin/login;')
+    }
+    expect(world.touched).toEqual([])
+  })
+
+  it('send an editor away from the admin screens, without reading anything', async () => {
+    world.user = { id: 2, role: 'editor' }
+
+    for (const [path, load] of SCREENS.filter(([path]) => ADMIN_SCREENS.includes(path))) {
+      expect.soft(await openScreen(load), path).toContain(';/studio;')
+    }
+    expect(world.touched).toEqual([])
+  })
+})

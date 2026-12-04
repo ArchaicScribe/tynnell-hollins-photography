@@ -28,11 +28,15 @@ beforeEach(() => {
 })
 
 describe('POST /api/galleries/[id]/share', () => {
-  it('emails the link to a published gallery', async () => {
+  it('emails the client the link, under the name and contact email in Site Settings', async () => {
     findByID.mockResolvedValue({ id: 3, slug: 'smith', title: 'Smith', status: 'published' })
 
     expect((await share()).status).toBe(200)
-    expect(send).toHaveBeenCalledTimes(1)
+    const email = send.mock.calls[0][0]
+    expect(email.to).toEqual('client@example.com')
+    expect(email.html).toContain('/portfolio/smith')
+    expect(email.html).toContain('Rowan Lee Photography')
+    expect(email.html).toContain('mailto:hi@rowanlee.test')
   })
 
   // Galleries made before the status existed have none, and are public.
@@ -61,17 +65,5 @@ describe('POST /api/galleries/[id]/share', () => {
     expect((await res.json()).error).toBe('This gallery is still a draft, so the link would not open. Publish and save it, then send the email.')
     expect(send).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()
-  })
-})
-
-describe('POST /api/galleries/[id]/share, business details', () => {
-  it('puts the name and contact email from Site Settings in the email', async () => {
-    findByID.mockResolvedValue({ id: 3, slug: 'smith', title: 'Smith', status: 'published' })
-
-    await share()
-
-    const html = send.mock.calls[0][0].html
-    expect(html).toContain('Rowan Lee Photography')
-    expect(html).toContain('mailto:hi@rowanlee.test')
   })
 })
