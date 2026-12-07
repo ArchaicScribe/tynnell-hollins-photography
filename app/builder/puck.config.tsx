@@ -34,6 +34,7 @@ import EmailSignupFormComponent from '@/app/components/EmailSignup/EmailSignupFo
 import BlogClientComponent from '@/app/(site)/blog/BlogClient'
 import { AccordionBlock } from './AccordionBlock'
 import { QuizBlock } from './QuizBlock'
+import { canvasIsEdgeToEdge } from '@/app/lib/navHero'
 import { TypewriterText } from './TypewriterText'
 import ContactForm from '@/app/(site)/contact/ContactForm'
 import InquiryFormComponent from '@/app/(site)/contact/InquiryForm'
@@ -2681,9 +2682,9 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { canvasHeight: '65vh', elements: [], ...styleDefaults, ...responsiveDefaults },
-      render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
-        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} bleed={canvasHeight === '100vh'} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div className={canvasHeight === '100vh' ? 'freeform-canvas pk-canvas-full' : 'freeform-canvas'} data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
+      render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, navHero }: any) => (
+        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} bleed={canvasIsEdgeToEdge({ canvasHeight, spacing })} className={visClass(hideOnMobile, hideOnDesktop)}>
+          <div className={canvasHeight === '100vh' ? 'freeform-canvas pk-canvas-full' : 'freeform-canvas'} data-freeform-backdrop={backgroundImage ? '' : undefined} data-nav-hero={navHero ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
             <Elements />
           </div>
         </Section>
