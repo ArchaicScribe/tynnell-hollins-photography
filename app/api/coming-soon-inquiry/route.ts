@@ -1,16 +1,52 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
+import { createHash } from 'crypto'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 import { isValidEmail, isValidPhone, escapeHtml, oneLine, CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
-import { comingSoonRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { comingSoonRatelimit, contactAckRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { ackName } from '@/app/lib/ackWords'
+import { getActiveOoo } from '@/app/lib/availability'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { verifyTurnstile } from '@/app/lib/turnstile'
-import { comingSoonInquiryEmailHtml } from '@/app/lib/emails'
+import { comingSoonInquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
 import { EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
 import { saveInquiry, markInquiryEmailed } from '@/app/lib/inquiryRecord'
 
 export const dynamic = 'force-dynamic'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
+
+// The visitor's own copy. Their message has already reached her, so nothing here may fail it. If
+// the time off cannot be read, nothing is sent rather than a promise of a reply she cannot keep.
+async function confirmToVisitor(name: string, email: string, studio: string) {
+  try {
+    // Anyone can type any address, so each one only gets a few of these a day.
+    const addressKey = createHash('sha256').update(email.trim().toLowerCase()).digest('hex')
+    if (!(await safeLimit(contactAckRatelimit, addressKey)).success) return
+
+    const payload = await getPayload({ config })
+    const availability = await payload.findGlobal({ slug: 'availability' })
+    const away = getActiveOoo(availability?.blockedRanges ?? [])
+    const confirmName = ackName(name)
+    const { error } = await resend.emails.send({
+      from: EMAIL_FROM,
+      to: email,
+      replyTo: studio,
+      subject: confirmName ? `Got your inquiry, ${oneLine(confirmName)}!` : 'Got your inquiry!',
+      html: clientAcknowledgmentEmailHtml({
+        name: escapeHtml(confirmName || 'there'),
+        sessionType: '',
+        oooMessage: away ? escapeHtml(away.message) : undefined,
+        beforeLaunch: true,
+      }, await getEmailBrand()),
+    })
+    if (error) console.error('[coming-soon-inquiry] confirmation failed:', JSON.stringify(error))
+  } catch (e) {
+    console.error('[coming-soon-inquiry] confirmation failed:', e)
+  }
+}
 
 export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) {
@@ -110,6 +146,7 @@ export async function POST(request: Request) {
     }
 
     await markInquiryEmailed(copy)
+    await confirmToVisitor(name, email, contactTo)
     console.log('[coming-soon-inquiry] inquiry sent')
     return NextResponse.json({ success: true })
   } catch (e) {
