@@ -5,6 +5,8 @@ import { staggerItem } from './stagger'
 export interface AccordionItem {
   title: string
   body: string
+  /** Quiz view only: which line of the body is her answer (1 is the first). */
+  pick?: number
 }
 
 const HEADING_FONT = "var(--font-heading, Archivo, sans-serif)"

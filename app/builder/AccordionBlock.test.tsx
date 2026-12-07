@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { AccordionBlock } from './AccordionBlock'
+import { config } from './puck.config'
 
 const items = [
   { title: 'First question', body: 'First answer' },
@@ -32,5 +34,21 @@ describe('a visitor opening the questions', () => {
     fireEvent.click(button('Second'))
     expect(panel('Second').style.visibility).toBe('inherit')
     expect(panel('First').style.visibility).toBe('hidden')
+  })
+})
+
+describe('a "things we have in common" quiz she has answered', () => {
+  it('shows every answer without a click, and marks the choice she picked', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const accordion = config.components.Accordion as any
+    const quiz = [
+      { title: 'Favorite season', body: 'a. Spring\nb. Fall', pick: 2 },
+      { title: 'Coffee order', body: 'White mocha' },
+    ]
+    render(accordion.render({ ...accordion.defaultProps, layout: 'quiz', items: quiz, puck: {} }) as ReactElement)
+
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('White mocha')).toBeVisible()
+    expect(screen.getAllByRole('listitem').map((choice) => choice.textContent)).toEqual(['a. Spring', 'b. Fall (my answer)'])
   })
 })
