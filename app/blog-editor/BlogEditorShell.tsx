@@ -27,7 +27,10 @@ function editsFromPost(post: Post): BlogPostEdits {
 // `waiting`: saved, but not on the site until she presses Update.
 type Saved = { slug?: string; waiting?: boolean }
 
-async function sendEdits(id: number, edits: BlogPostEdits, publish = false): Promise<Saved | null> {
+// What a save does to the post beyond keeping the changes.
+type Move = 'publish' | 'unpublish'
+
+async function sendEdits(id: number, edits: BlogPostEdits, move?: Move): Promise<Saved | null> {
   try {
     const res = await fetch('/api/blog-editor/save', {
       method: 'POST',
@@ -41,7 +44,8 @@ async function sendEdits(id: number, edits: BlogPostEdits, publish = false): Pro
           coverImage: edits.coverImageId,
           body: edits.body,
         },
-        publish,
+        publish: move === 'publish',
+        unpublish: move === 'unpublish',
       }),
     })
     if (!res.ok) return null
@@ -55,7 +59,7 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
   const [post, setPost] = useState(selectedPost)
   const [status, setStatus] = useState<SaveStatus>('saved')
   const [notLive, setNotLive] = useState(Boolean(selectedPost?.draftEdits))
-  const [publishing, setPublishing] = useState(false)
+  const [moving, setMoving] = useState<Move | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const latestEdits = useRef<BlogPostEdits | null>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -102,21 +106,21 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
     return () => window.removeEventListener('beforeunload', warn)
   }, [status])
 
-  const save = useCallback(async (edits: BlogPostEdits, publish = false) => {
+  const save = useCallback(async (edits: BlogPostEdits, move?: Move) => {
     if (!post) return
     setStatus('saving')
-    const saved = await sendEdits(post.id, edits, publish)
+    const saved = await sendEdits(post.id, edits, move)
     if (!saved) {
       setStatus('error')
       return
     }
     setStatus('saved')
     setNotLive(saved.waiting === true)
-    if (!publish) return
+    if (!move) return
     // A new web address that was waiting is now the post's address.
     const slug = saved.slug ?? post.slug
     if (slug !== post.slug) window.history.replaceState(null, '', `/blog-editor/${slug}`)
-    setPost(prev => (prev ? { ...prev, status: 'published', slug, draftEdits: null } : prev))
+    setPost(prev => (prev ? { ...prev, status: move === 'publish' ? 'published' : 'draft', slug, draftEdits: null } : prev))
   }, [post])
 
   const handleEdit = useCallback((edits: BlogPostEdits, opts?: { debounce?: boolean }) => {
@@ -131,13 +135,20 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
     }
   }, [post, save, dropWaiting])
 
-  const handlePublish = useCallback(() => {
+  const movePost = useCallback((move: Move) => {
     dropWaiting()
     const edits = latestEdits.current ?? (post ? editsFromPost(post) : null)
     if (!edits) return
-    setPublishing(true)
-    void save(edits, true).finally(() => setPublishing(false))
+    setMoving(move)
+    void save(edits, move).finally(() => setMoving(null))
   }, [post, save, dropWaiting])
+
+  const handleTakeDown = useCallback(() => {
+    const sure = window.confirm(
+      'Take this post off your site? Visitors will no longer see it. It stays here as a draft, and you can publish it again.',
+    )
+    if (sure) movePost('unpublish')
+  }, [movePost])
 
   const handleSettingsSaved = useCallback((changes: WaitingEdits, waiting: boolean) => {
     setStatus('saved')
@@ -172,8 +183,10 @@ export function BlogEditorShell({ selectedPost }: { selectedPost: Post | null })
           notLive={notLive}
           published={post.status === 'published'}
           onOpenSettings={() => setSettingsOpen(true)}
-          onPublish={handlePublish}
-          publishing={publishing}
+          onPublish={() => movePost('publish')}
+          publishing={moving === 'publish'}
+          onTakeDown={handleTakeDown}
+          takingDown={moving === 'unpublish'}
         />
         {/* key forces a clean remount when switching posts via the sidebar's
             soft navigation, so BlogPostCanvas's local title/category/cover/body
