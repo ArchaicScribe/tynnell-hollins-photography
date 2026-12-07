@@ -886,7 +886,7 @@ export function AvailabilityEditorClient({ initialRanges }: { initialRanges: Ran
 
           <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', margin: '0.5rem 0.25rem' }} />
 
-          <NavItem href="https://tynnellhollinsphotography.com" icon={<GlobeIcon />} label="View Website" collapsed={collapsed} external />
+          <NavItem href="/" icon={<GlobeIcon />} label="View Website" collapsed={collapsed} external />
           <NavItem href="/site-settings" icon={<GearIcon />} label="Site Settings" collapsed={collapsed} external />
         </nav>
 

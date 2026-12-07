@@ -151,7 +151,7 @@ const PRODUCTS: Product[] = [
       { label: 'Hero Slides', href: '/admin/globals/hero-slides' },
       { label: 'About Page', href: '/admin/globals/about-page' },
       { label: 'Availability / OOO', href: '/availability' },
-      { label: 'View Website', href: 'https://tynnellhollinsphotography.com', external: true },
+      { label: 'View Website', href: '/', external: true },
     ],
   },
   {

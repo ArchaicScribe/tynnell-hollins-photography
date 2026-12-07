@@ -54,11 +54,15 @@ export async function proxy(request: NextRequest) {
   }
 
   if (process.env.COMING_SOON !== 'true') return NextResponse.next()
-  // Signed-in people bypass Coming Soon everywhere, so they can check the real
-  // site and the admin Live Preview pane (TYN-200) shows the actual public
-  // page instead of the coming-soon screen. Everyone else sees coming-soon.
+  // Signed-in people bypass Coming Soon, so they can check the real site and the
+  // admin Live Preview pane (TYN-200) shows the actual public page instead of the
+  // coming-soon screen. The front address is the exception: typed, bookmarked or
+  // followed from elsewhere it shows everyone the landing page, so the studio sees
+  // what a customer sees. It opens the home page only for a click or a preview that
+  // started on this site, which the browser reports in Sec-Fetch-Site.
   // Every studio page and route still checks the sign-in itself.
-  if (session) return NextResponse.next()
+  const asACustomer = pathname === '/' && request.headers.get('sec-fetch-site') !== 'same-origin'
+  if (session && !asACustomer) return NextResponse.next()
   // Nothing can be booked or paid for before launch.
   if (inFolder(pathname, '/api/checkout')) {
     return NextResponse.json({ error: 'Booking is not open yet.' }, { status: 403 })
