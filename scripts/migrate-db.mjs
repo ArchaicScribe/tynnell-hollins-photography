@@ -1255,6 +1255,56 @@ async function run() {
       ALTER TABLE "photos" ADD COLUMN IF NOT EXISTS "_objectkey" varchar
     `)
     console.log('✓ Payload 3.90 columns (users.reset_password_requested_at, photos._objectkey) ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261207_100000: the studio's copy of each inquiry. Names
+    // are the ones Payload's own schema generates.
+    // ------------------------------------------------------------------
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "inquiries" (
+        "id"         serial  PRIMARY KEY NOT NULL,
+        "name"       varchar NOT NULL,
+        "email"      varchar NOT NULL,
+        "phone"      varchar,
+        "form"       varchar,
+        "details"    varchar,
+        "message"    varchar,
+        "emailed"    boolean DEFAULT false,
+        "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+        "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+      )
+    `)
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "inquiries_updated_at_idx" ON "inquiries" USING btree ("updated_at")
+    `)
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "inquiries_created_at_idx" ON "inquiries" USING btree ("created_at")
+    `)
+    // Payload's document-lock table has one column per collection.
+    await client.query(`
+      ALTER TABLE IF EXISTS "payload_locked_documents_rels"
+        ADD COLUMN IF NOT EXISTS "inquiries_id" integer
+    `)
+    await client.query(`
+      DO $$ BEGIN
+        ALTER TABLE "payload_locked_documents_rels"
+          ADD CONSTRAINT "payload_locked_documents_rels_inquiries_fk"
+          FOREIGN KEY ("inquiries_id")
+          REFERENCES "inquiries"("id")
+          ON DELETE CASCADE ON UPDATE NO ACTION;
+      EXCEPTION
+        WHEN duplicate_object THEN NULL;
+        WHEN undefined_table THEN NULL;
+      END $$
+    `)
+    await client.query(`
+      DO $$ BEGIN
+        CREATE INDEX IF NOT EXISTS "payload_locked_documents_rels_inquiries_id_idx"
+          ON "payload_locked_documents_rels" USING btree ("inquiries_id");
+      EXCEPTION WHEN undefined_table THEN NULL;
+      END $$
+    `)
+    console.log('✓ inquiries table ready')
   } finally {
     client.release()
     await pool.end()

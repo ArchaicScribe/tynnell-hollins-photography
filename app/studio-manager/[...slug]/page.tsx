@@ -27,7 +27,7 @@ export default async function StudioManagerSubPage({ params }: Props) {
     return
   }
 
-  // Contacts, Payments, Inbox, Documents, Templates have no backing
+  // Contacts, Payments, Documents, Templates have no backing
   // collection yet - genuinely unbuilt, not a broken link. Fall back to home.
   redirect('/studio-manager')
 }

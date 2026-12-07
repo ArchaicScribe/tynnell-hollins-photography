@@ -12,6 +12,17 @@ vi.mock('@/app/lib/ratelimit', () => ({
   safeLimit: (...args: unknown[]) => safeLimit(...args),
 }))
 
+// A stand-in for the database that remembers the studio's copies.
+const saved: Record<string, unknown>[] = []
+const create = vi.fn()
+vi.mock('payload', () => ({
+  getPayload: async () => ({
+    create,
+    update: async ({ id, data }: { id: number; data: Record<string, unknown> }) => Object.assign(saved[id - 1], data),
+  }),
+}))
+vi.mock('@payload-config', () => ({ default: {} }))
+
 const { POST } = await import('./route')
 
 const TYNNELL = 'hello@tynnellhollinsphotography.com'
@@ -29,6 +40,8 @@ beforeEach(() => {
   process.env.CONTACT_TO_EMAIL = TYNNELL
   send.mockReset().mockResolvedValue({ data: { id: 'x' }, error: null })
   safeLimit.mockReset().mockResolvedValue({ success: true })
+  saved.length = 0
+  create.mockReset().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ id: saved.push({ ...data }) }))
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -77,6 +90,30 @@ describe('an inquiry from the Coming Soon page', () => {
   })
 })
 
+describe("the studio's copy of an inquiry", () => {
+  it('is there even when the email did not reach her, and says which ones did not', async () => {
+    send.mockResolvedValueOnce({ data: null, error: { message: 'refused' } })
+
+    await post({ phone: '555-123-4567', eventDate: '2027-06-14' })
+    await post({ name: 'Ari' })
+
+    expect(saved).toEqual([
+      { name: 'Sam', email: 'sam@example.com', phone: '555-123-4567', form: 'Front page', details: 'Event date: 2027-06-14', message: 'Hello', emailed: false },
+      expect.objectContaining({ name: 'Ari', emailed: true }),
+    ])
+  })
+
+  it('failing to save never stops the email, or puts the visitor in the logs', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    create.mockRejectedValueOnce(new Error('Failed query: insert params: private.person@example.com'))
+
+    expect((await post({ email: 'private.person@example.com' })).status).toBe(200)
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(error.mock.calls.flat().map(String).join(' ')).not.toContain('private.person')
+  })
+})
+
 describe('what the Coming Soon form turns away', () => {
   it('a form posted from another site, and someone sending too many', async () => {
     expect((await post({}, 'https://evil.example.com')).status).toBe(403)
@@ -111,6 +148,7 @@ describe('what the Coming Soon form turns away', () => {
 
     expect(await res.json()).toEqual({ success: true })
     expect(send).not.toHaveBeenCalled()
+    expect(saved).toEqual([])
   })
 
   it('whoever Cloudflare says is not a person, once the bot check is on', async () => {

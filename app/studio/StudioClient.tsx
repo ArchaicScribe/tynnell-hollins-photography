@@ -440,6 +440,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
       icon: <StudioIcon />,
       links: [
         { label: 'Home', href: '/studio-manager' },
+        { label: 'Inquiries', href: '/studio-manager/inquiries', adminOnly: true },
         { label: 'Projects', href: '/studio-manager/projects' },
         { label: 'Contacts (soon)', href: '#coming-soon' },
         { label: 'Payments', href: '/studio-manager', adminOnly: true },

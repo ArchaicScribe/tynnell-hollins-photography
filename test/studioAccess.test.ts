@@ -136,9 +136,10 @@ const SCREENS: [path: string, load: () => Promise<{ default: unknown }>][] = [
   ['/site-settings', () => import('@/app/site-settings/page')],
   ['/studio', () => import('@/app/studio/page')],
   ['/studio-manager', () => import('@/app/studio-manager/page')],
+  ['/studio-manager/inquiries', () => import('@/app/studio-manager/inquiries/page')],
 ]
 
-const ADMIN_SCREENS = ['/availability', '/design', '/site-settings']
+const ADMIN_SCREENS = ['/availability', '/design', '/site-settings', '/studio-manager/inquiries']
 
 const openScreen = async (load: () => Promise<{ default: unknown }>) =>
   ((await load()).default as Page)({ params: Promise.resolve({ id: '1', slug: 'a' }), searchParams: Promise.resolve({}) })
