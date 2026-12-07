@@ -37,12 +37,21 @@ export function parseLocalDate(dateStr: string): Date {
   return new Date(year, (month ?? 1) - 1, day ?? 1)
 }
 
-export function computeReturnDate(range: BlockedRange): Date {
+// The last day nothing can be booked: her end date, plus any days she added for getting back.
+export function lastDayAway(range: BlockedRange): Date {
   const end = parseLocalDate(range.endDate!)
   const bufferDays = range.applyReturnBuffer !== false ? (range.returnBufferDays ?? 2) : 0
   if (bufferDays > 0) end.setDate(end.getDate() + bufferDays)
   end.setHours(23, 59, 59, 999)
   return end
+}
+
+// The day to say she is back.
+export function firstDayBack(range: BlockedRange): Date {
+  const day = lastDayAway(range)
+  day.setDate(day.getDate() + 1)
+  day.setHours(0, 0, 0, 0)
+  return day
 }
 
 function formatDate(date: Date): string {
@@ -60,9 +69,8 @@ export function getActiveOoo(ranges: BlockedRange[]): ActiveOoo | null {
     if (!range.startDate || !range.endDate) continue
 
     const start = parseLocalDate(range.startDate)
-    const returnDate = computeReturnDate(range)
-
-    if (now >= start && now <= returnDate) {
+    if (now >= start && now <= lastDayAway(range)) {
+      const returnDate = firstDayBack(range)
       const returnDateStr = formatDate(returnDate)
       // `||`: a message that was typed and then cleared is saved as empty text.
       const message = (
@@ -101,12 +109,12 @@ export function getBlockedDateResult(
     if (!range.startDate || !range.endDate) continue
 
     const start = parseLocalDate(range.startDate)
-    const returnDate = computeReturnDate(range)
+    const lastDay = lastDayAway(range)
 
-    if (returnDate < now) continue
+    if (lastDay < now) continue
 
-    if (submitted >= start && submitted <= returnDate) {
-      const returnDateStr = formatDate(returnDate)
+    if (submitted >= start && submitted <= lastDay) {
+      const returnDateStr = formatDate(firstDayBack(range))
       const message = (
         range.customerMessage ||
         'That date is not currently available. Please select a different date or reach out directly.'

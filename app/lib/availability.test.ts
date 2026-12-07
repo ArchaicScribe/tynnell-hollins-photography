@@ -59,6 +59,17 @@ describe('whether she is away today', () => {
     }
   })
 
+  // "Back on January 5" while January 5 is still a day off sends people to a closed door.
+  it('names the first day she can be booked again, not her last day off', () => {
+    const range = around(-2, 2, { applyReturnBuffer: true, returnBufferDays: 3, customerMessage: '{returnDate}' })
+    const open = [5, 6].find((day) => getBlockedDateResult(dayOffset(day), [range]) === null)!
+
+    expect(open).toBe(6)
+    expect(getActiveOoo([range])?.message).toBe(
+      parseLocalDate(dayOffset(open)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+    )
+  })
+
   // A message field that was typed in and then emptied is saved as empty text.
   it('falls back to the standard words when her message was cleared', () => {
     const range = around(-2, 2, { customerMessage: '' })

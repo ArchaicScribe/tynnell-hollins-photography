@@ -16,7 +16,7 @@ afterEach(() => {
   vi.resetModules()
 })
 
-async function open(options: { siteKey?: string } = {}) {
+async function open(options: { siteKey?: string; repliesAfter?: string } = {}) {
   vi.resetModules()
   if (options.siteKey) vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', options.siteKey)
   let mounts = 0
@@ -32,7 +32,7 @@ async function open(options: { siteKey?: string } = {}) {
   })
   vi.stubGlobal('fetch', fetchMock)
   const { default: Form } = await import('./ComingSoonForm')
-  render(<Form />)
+  render(<Form repliesAfter={options.repliesAfter} />)
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sam' } })
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.com' } })
   fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } })
@@ -69,6 +69,16 @@ describe('sending a message', () => {
     expect(screen.queryByTestId('turnstile')).toBeNull()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/coming-soon-inquiry')
     expect(sent()).toMatchObject({ name: 'Sam', email: 'sam@example.com', phone: '555-123-4567', eventDate: '2027-06-14', message: 'Hello', website: '' })
+  })
+
+  it('does not promise a reply "soon" while she is out of office', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    await open({ repliesAfter: 'January 5' })
+
+    send()
+
+    expect(await screen.findByText(/in touch after January 5\./)).toBeTruthy()
+    expect(screen.queryByText(/in touch soon/)).toBeNull()
   })
 
   it('does not thank them when it was refused, and keeps what they wrote', async () => {

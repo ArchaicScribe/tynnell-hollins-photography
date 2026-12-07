@@ -1,7 +1,7 @@
 'use client'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { extractSavedRanges } from './savedRanges'
-import { computeReturnDate, parseLocalDate } from '@/app/lib/availability'
+import { firstDayBack, lastDayAway, parseLocalDate } from '@/app/lib/availability'
 
 const ui = "var(--font-heading, Archivo, sans-serif)"
 
@@ -72,10 +72,6 @@ function fmtDateShort(iso: string): string {
 
 // The return date and status follow the server's rules (app/lib/availability.ts). Stored
 // dates are calendar days at midnight UTC, so they are read as days, not as moments.
-function effectiveEnd(range: Range): Date {
-  return computeReturnDate(range)
-}
-
 // A date worked out here is a local one, unlike the stored ones fmtDate reads.
 function fmtReturn(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -85,7 +81,7 @@ function getRangeStatus(range: Range): RangeStatus {
   if (!range.startDate || !range.endDate) return 'upcoming'
   const now = new Date()
   now.setHours(0, 0, 0, 0)
-  if (now > effectiveEnd(range)) return 'past'
+  if (now > lastDayAway(range)) return 'past'
   if (now >= parseLocalDate(range.startDate)) return 'active'
   return 'upcoming'
 }
@@ -552,8 +548,7 @@ function StatusBanner({ ranges }: { ranges: Range[] }) {
   const nextRange = upcomingRanges[0]
 
   if (activeRange) {
-    const end = effectiveEnd(activeRange)
-    const returnStr = fmtReturn(end)
+    const returnStr = fmtReturn(firstDayBack(activeRange))
     return (
       <div style={{
         padding: '0.75rem 1rem', background: 'rgba(251,146,60,0.1)',
@@ -614,7 +609,6 @@ function RangeCard({
 }) {
   const status = getRangeStatus(range)
   const statusColor = STATUS_COLORS[status]
-  const end = effectiveEnd(range)
   const bufferDays = range.applyReturnBuffer ? (range.returnBufferDays ?? 2) : 0
 
   const dateLabel = range.startDate && range.endDate
@@ -623,7 +617,7 @@ function RangeCard({
         : `${fmtDateShort(range.startDate)} - ${fmtDate(range.endDate)}`)
     : 'No dates set'
 
-  const returnStr = fmtReturn(end)
+  const returnStr = range.endDate ? fmtReturn(firstDayBack(range)) : ''
 
   return (
     <div style={{
