@@ -54,7 +54,7 @@ export default async function ComingSoonPage() {
         <div className={styles.divider} aria-hidden="true" />
 
         <p className={styles.formHeading}>Inquire about a session</p>
-        <ComingSoonForm />
+        <ComingSoonForm repliesAfter={timeOff?.lastDay} />
       </div>
     </main>
   )

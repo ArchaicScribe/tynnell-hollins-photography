@@ -5,7 +5,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { EMAIL_FROM, CONTACT_EMAIL } from '@/app/lib/constants'
 import { oooReturnNotificationEmailHtml } from '@/app/lib/emails'
-import { computeReturnDate } from '@/app/lib/availability'
+import { firstDayBack } from '@/app/lib/availability'
 import { studioToday } from '@/app/lib/studioTime'
 import { escapeHtml } from '@/app/lib/validation'
 
@@ -49,8 +49,7 @@ export async function GET(request: Request) {
       if (!range.startDate || !range.endDate) continue
       if (range.notificationSent) continue
 
-      const returnDate = computeReturnDate(range)
-      returnDate.setHours(0, 0, 0, 0)
+      const returnDate = firstDayBack(range)
 
       // A missed run or a refused email is made up on a later day, but not for old periods.
       const daysSince = Math.round((today.getTime() - returnDate.getTime()) / MS_PER_DAY)

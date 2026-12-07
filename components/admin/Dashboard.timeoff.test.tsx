@@ -28,7 +28,7 @@ afterEach(() => {
 describe('dashboard time off, seen from a US time zone', () => {
   it.each([
     [9, 'Next unavailable Dec 10'],
-    [12, 'Out of Office - returns Dec 12'],
+    [12, 'Out of Office - returns Dec 13'],
     [13, 'Available for Bookings'],
   ])('on the evening of December %i', async (day, expected) => {
     vi.setSystemTime(new Date(2026, 11, day, 20, 0))

@@ -8,7 +8,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 const findGlobal = vi.fn()
 vi.mock('payload', () => ({ getPayload: async () => ({ findGlobal }) }))
 vi.mock('@payload-config', () => ({ default: {} }))
-vi.mock('./ComingSoonForm', () => ({ default: () => <form aria-label="Inquiry" /> }))
+vi.mock('./ComingSoonForm', () => ({ default: ({ repliesAfter }: { repliesAfter?: string }) => <form aria-label="Inquiry" data-replies-after={repliesAfter} /> }))
 
 import ComingSoonPage from './page'
 
@@ -35,6 +35,7 @@ describe('the landing page', () => {
     expect(screen.getByRole('note').textContent).toContain('December 15, 2026 to January 5, 2027')
     expect(screen.getByRole('note').textContent).toContain('be in touch after January 5.')
     expect(screen.queryByText(/Private note/)).toBeNull()
+    expect(screen.getByRole('form', { name: 'Inquiry' }).dataset.repliesAfter).toBe('January 5')
   })
 
   it('still comes up with the form when her time off cannot be read', async () => {
