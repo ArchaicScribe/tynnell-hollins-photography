@@ -26,7 +26,13 @@ export function ForcePasswordChange({ children }: { children: ReactNode }) {
         credentials: 'include',
         body: JSON.stringify({ password, mustChangePassword: false }),
       })
-      if (!res.ok) throw new Error('Server error')
+      if (!res.ok) {
+        // The server says why it refused, for example the invite password typed again.
+        const body = await res.json().catch(() => null)
+        setError(body?.errors?.[0]?.message ?? 'Failed to update password. Please try again.')
+        setSaving(false)
+        return
+      }
     } catch {
       setError('Failed to update password. Please try again.')
       setSaving(false)

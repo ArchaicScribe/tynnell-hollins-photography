@@ -3,6 +3,7 @@ import { isAdmin } from '@/app/lib/access'
 import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 import { SESSION_SECONDS } from '@/app/lib/session'
 import { limitSignInTries } from '@/app/lib/signInLimit'
+import { isStoredPassword } from '@/app/lib/storedPassword'
 
 // Payload's own minimum is 3 characters. A beforeOperation hook is the one place that sees a
 // new password on create, update and reset alike. It also runs at sign-in, where the password
@@ -14,6 +15,22 @@ const requireLongPassword: CollectionBeforeOperationHook = ({ args, operation })
   const password = (args as { data?: { password?: unknown } }).data?.password
   if (typeof password === 'string' && password.length > 0 && password.length < MIN_PASSWORD_LENGTH) {
     throw new APIError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`, 400, undefined, true)
+  }
+}
+
+// "Forgot password" saves the account without the beforeChange hook below. Note here whether the
+// owner of the reset link is replacing their invite password, for the beforeValidate hook.
+const noteResetEndsInvite: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+  if (operation !== 'resetPassword') return
+  const { token, password } = (args as { data?: { token?: unknown; password?: unknown } }).data ?? {}
+  if (typeof token !== 'string' || !token || typeof password !== 'string' || !password) return
+  const owner = (await req.payload.db.findOne({
+    collection: 'users',
+    req,
+    where: { resetPasswordToken: { equals: token } },
+  })) as { mustChangePassword?: boolean; salt?: string; hash?: string } | null
+  if (owner?.mustChangePassword && !(await isStoredPassword(password, owner))) {
+    req.context.endsInvite = true
   }
 }
 
@@ -107,14 +124,25 @@ export const Users: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeOperation: [limitSignInTries, requireLongPassword],
+    beforeOperation: [limitSignInTries, requireLongPassword, noteResetEndsInvite],
+    beforeValidate: [
+      // During a password reset Payload passes the account itself and saves that same object, so
+      // it is changed here rather than returned. The new sign-in is made after this.
+      ({ data, context }) => {
+        if (context.endsInvite && data) data.mustChangePassword = false
+        return data
+      },
+    ],
     beforeChange: [
       // The flag clears when the owner picks a new password, never because their own request
       // said so. An admin can still clear it on someone else's account.
-      ({ data, originalDoc, operation, req }) => {
+      async ({ data, originalDoc, operation, req }) => {
         if (operation !== 'update' || !originalDoc?.mustChangePassword || !req.user) return data
         if (req.user.id !== originalDoc.id) return data
         const chosePassword = typeof data.password === 'string' && data.password.length > 0
+        if (chosePassword && (await isStoredPassword(data.password, originalDoc))) {
+          throw new APIError('Choose a password different from the one in your invite email.', 400, undefined, true)
+        }
         return { ...data, mustChangePassword: !chosePassword }
       },
     ],

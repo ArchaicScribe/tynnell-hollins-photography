@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function setUp(responses: Array<{ ok: boolean }>) {
+function setUp(responses: Array<{ ok: boolean; json?: () => Promise<unknown> }>) {
   const fetchMock = vi.fn(async () => responses.shift() ?? { ok: true })
   vi.stubGlobal('fetch', fetchMock)
   const assign = vi.fn()
@@ -53,6 +53,13 @@ describe('choosing a personal password', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to update password')
     expect(assign).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows why the server refused, so they know what to change', async () => {
+    const reason = 'Choose a password different from the one in your invite email.'
+    setUp([{ ok: false, json: async () => ({ errors: [{ message: reason }] }) }])
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(reason)
   })
 
   it('says so when the sign-in could not be refreshed, instead of leaving them stuck', async () => {
