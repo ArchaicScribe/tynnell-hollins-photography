@@ -892,7 +892,7 @@ export function GalleryEditorClient({
                       type="text"
                       value={slug}
                       onChange={e => setField(setSlug)(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'))}
-                      onBlur={e => setSlug(e.target.value.replace(/^-+|-+$/g, ''))}
+                      onBlur={e => { const tidy = e.target.value.replace(/^-+|-+$/g, ''); if (tidy !== e.target.value) setField(setSlug)(tidy) }}
                       style={{ flex: 1, background: 'transparent', border: 'none', padding: '0.5rem 0.65rem 0.5rem 0', color: '#e6e1de', fontSize: '0.82rem', outline: 'none', fontFamily: ui, minWidth: 0 }}
                       aria-label="URL slug"
                     />

@@ -133,6 +133,18 @@ describe('gallery editor: nothing typed is lost', () => {
     expect(saves.map((s) => s.body.title)).toEqual(['Renamed'])
   })
 
+  // A trailing dash is trimmed when she leaves the box, which may be after autosave ran.
+  it('saves the tidied web address, not the half-typed one', async () => {
+    open()
+    type('URL slug', 'smith-')
+    await wait(2500)
+    await saves[0].finish()
+    fireEvent.blur(screen.getByLabelText('URL slug'))
+    await wait(2500)
+
+    expect(saves.map((s) => s.body.slug)).toEqual(['smith-', 'smith'])
+  })
+
   it('saves a pending change when the editor is left', async () => {
     const view = open()
     rename('Renamed')

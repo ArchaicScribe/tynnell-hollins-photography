@@ -87,6 +87,13 @@ describe('account and deletion records', () => {
     expect(events()).toEqual([{ event: 'signed-in', userId: 7, ip: '203.0.113.9' }])
   })
 
+  // Payload signs the person in as part of a reset, so that is where a finished reset shows.
+  it('records a password changed through the reset link', () => {
+    call(last(users.hooks!.afterLogin), { req: { headers, pathname: '/api/users/reset-password' }, user: { id: 7 } })
+
+    expect(events()).toContainEqual({ event: 'password-reset-completed', account: 7, ip: '203.0.113.9' })
+  })
+
   it('records a new account and a role change', () => {
     call(last(users.hooks!.afterChange), { req, operation: 'create', doc: { id: 7, role: 'editor' } })
     call(last(users.hooks!.afterChange), { req, operation: 'update', doc: { id: 7, role: 'admin' }, previousDoc: { id: 7, role: 'editor' } })
