@@ -30,6 +30,7 @@ import Hero from '@/app/components/Hero/Hero'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import PortfolioTeaser from '@/app/components/PortfolioTeaser/PortfolioTeaser'
 import AboutPreview from '@/app/components/AboutPreview/AboutPreview'
+import Testimonials from '@/app/components/Testimonials/Testimonials'
 
 type Node = { type?: unknown; props?: Record<string, unknown> }
 
@@ -65,6 +66,14 @@ describe('the home page favorites', () => {
 
   it('is left out entirely when nothing is featured', () => {
     const { container } = render(<PortfolioTeaser photos={[]} />)
+
+    expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('the home page reviews', () => {
+  it('are left out until she has a review of her own, never filled in with stand-ins', () => {
+    const { container } = render(<Testimonials testimonials={[]} />)
 
     expect(container.innerHTML).toBe('')
   })
