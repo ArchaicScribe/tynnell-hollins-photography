@@ -86,7 +86,8 @@ describe('Site Settings, closing the tab', () => {
     save()
 
     await screen.findByRole('button', { name: /^saved$/i })
-    expect(closingTabAsks()).toBe(false)
+    // The warning is taken away just after "Saved" appears, later still on a busy machine.
+    await waitFor(() => expect(closingTabAsks()).toBe(false))
   })
 })
 
