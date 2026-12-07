@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ImagePickerField } from '@/app/builder/ImagePickerField'
 import { MAX_FREEBIE_PDF_BYTES, isPdfFileName } from '@/app/lib/freebiePdf'
 import { DEFAULT_MENU_CARD_LINK_LABEL, MAX_MENU_CARDS, type MenuCard } from '@/app/lib/menuCards'
@@ -456,6 +456,20 @@ export function SiteSettingsClient({
   // deletes the replaced PDF only when its saved link still matches.
   const [freebieUrlBase, setFreebieUrlBase] = useState(initial.freebieUrl.trim())
 
+  // What the server holds, to ask before the tab is closed on anything else.
+  const current = JSON.stringify([data, presets, templates])
+  const [savedAs, setSavedAs] = useState(current)
+  const unsaved = current !== savedAs
+  useEffect(() => {
+    if (!unsaved) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
+
   const set = <K extends keyof SiteSettingsData>(key: K, value: SiteSettingsData[K]) => {
     setSaved(false)
     setData((d) => ({ ...d, [key]: value }))
@@ -516,6 +530,7 @@ export function SiteSettingsClient({
       const failed = parts.filter((p) => !p.res.ok)
       if (failed.length === 0) {
         setSaved(true)
+        setSavedAs(current)
       } else {
         // Each part saves on its own, so say which failed (and that the rest went through)
         // instead of one generic failure. A 400 carries the reason, for example a social link

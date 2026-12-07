@@ -73,6 +73,23 @@ describe('Site Settings, when only part of a save goes through', () => {
   })
 })
 
+describe('Site Settings, closing the tab', () => {
+  const closingTabAsks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+  it('asks first while changes are unsaved, and not once they are saved', async () => {
+    answer({})
+    open()
+    expect(closingTabAsks()).toBe(false)
+    fireEvent.change(screen.getByLabelText('Send Reminder (Days Before Expiry)'), { target: { value: '5' } })
+    expect(closingTabAsks()).toBe(true)
+
+    save()
+
+    await screen.findByRole('button', { name: /^saved$/i })
+    expect(closingTabAsks()).toBe(false)
+  })
+})
+
 describe('Site Settings, the reminder days', () => {
   const typeDays = (value: string) => {
     open('3')

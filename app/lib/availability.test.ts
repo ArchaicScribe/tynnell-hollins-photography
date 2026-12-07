@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { studioToday } from './studioTime'
-import { getBlockedDateResult, getActiveOoo, type BlockedRange } from './availability'
+import { getBlockedDateResult, getActiveOoo, getContactNotice, parseLocalDate, type BlockedRange } from './availability'
 
 /** Local calendar day `days` from today as "YYYY-MM-DD", the shape a booking form submits. */
 function dayOffset(days: number): string {
@@ -65,5 +65,26 @@ describe('whether she is away today', () => {
 
     expect(getActiveOoo([range])?.message).toContain('will be back accepting inquiries on')
     expect(getBlockedDateResult(dayOffset(1), [range])?.message).toContain('not currently available')
+  })
+})
+
+describe('the contact page notice before a trip', () => {
+  const longDay = (days: number) =>
+    parseLocalDate(dayOffset(days)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+
+  // Her message is written for while she is gone ("I am currently away...").
+  it('names the days she will be gone, and does not say she is away yet', () => {
+    const trip = {
+      startDate: isoDateOffset(3),
+      endDate: isoDateOffset(5),
+      applyReturnBuffer: true,
+      customerMessage: 'I am currently away. Please check back on {returnDate}.',
+    }
+
+    expect(getContactNotice([trip])).toBe(`I will be away from ${longDay(3)} through ${longDay(5)}.`)
+  })
+
+  it('says nothing more than a week ahead', () => {
+    expect(getContactNotice([{ startDate: isoDateOffset(8), endDate: isoDateOffset(9) }])).toBeNull()
   })
 })

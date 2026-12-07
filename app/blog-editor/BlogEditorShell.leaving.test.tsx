@@ -32,6 +32,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// True when the browser would ask "leave this page?".
+const closingTabAsks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+// Closing the tab stops the page before the waiting save can run.
+describe('closing the tab', () => {
+  it('asks first while a change is not yet saved', () => {
+    render(<BlogEditorShell selectedPost={post(7)} />)
+    expect(closingTabAsks()).toBe(false)
+
+    fireEvent.click(screen.getByText('type'))
+
+    expect(closingTabAsks()).toBe(true)
+  })
+})
+
 // Typing saves after a short pause. Leaving the post inside that pause used to drop the words.
 describe('leaving a post with a change still waiting to save', () => {
   it('saves it to that post when another post is opened', () => {
