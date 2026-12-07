@@ -69,7 +69,7 @@ export default function ComingSoonForm({ repliesAfter }: { repliesAfter?: string
       <div className={styles.successState}>
         <p className={styles.successEyebrow}>Message received</p>
         <p className={styles.successText}>
-          Thank you for reaching out. I&rsquo;ll be in touch {repliesAfter ? `after ${repliesAfter}` : 'soon'}.
+          Thank you for your inquiry. A reply will follow {repliesAfter ? `after ${repliesAfter}` : 'soon'}.
         </p>
       </div>
     )
