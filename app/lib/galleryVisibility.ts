@@ -24,7 +24,7 @@ export function isGalleryPubliclyVisible(gallery: GalleryVisibilityFields): bool
   return true
 }
 
-function galleryPhotoIds(gallery: GalleryVisibilityFields): number[] {
+export function galleryPhotoIds(gallery: GalleryVisibilityFields): number[] {
   if (!Array.isArray(gallery.photos)) return []
   return gallery.photos
     .map(row => (typeof row.photo === 'number' ? row.photo : row.photo?.id))

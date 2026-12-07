@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { isUnsupportedImage, uploadPhotoToLibrary } from '@/app/lib/uploadPhoto'
 import { isValidEmail } from '@/app/lib/validation'
 import { extractPayloadErrorMessage } from '@/app/lib/payloadError'
+import { isGalleryExpired } from '@/app/lib/galleryExpiry'
 import type { PhotoItem, GalleryListItem } from './page'
 import { FavoritesPanel } from './FavoritesPanel'
 import { photoItemFromDoc } from './photoItem'
@@ -495,6 +496,8 @@ export function GalleryEditorClient({
             <h2 id="delete-gallery-title" style={{ margin: 0, fontFamily: ui, fontSize: '1.05rem', fontWeight: 600, color: '#e6e1de', letterSpacing: '-0.01em' }}>Delete gallery?</h2>
             <p style={{ margin: 0, fontSize: '0.82rem', color: '#6b6a6a', fontFamily: ui, lineHeight: 1.5 }}>
               This removes the gallery from the portfolio. Photos in the library are not deleted.
+              {(initialIsPasswordProtected || (initialExpiresAt && isGalleryExpired(initialExpiresAt))) &&
+                ' As this is a client gallery, its photos also lose their category, so they do not appear on your website.'}
             </p>
             <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', paddingTop: '0.25rem' }}>
               <button type="button" onClick={() => setShowDeleteConfirm(false)} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.15)', color: '#9b9a9a', borderRadius: 6, padding: '0.5rem 1.1rem', fontSize: '0.85rem', cursor: 'pointer', fontFamily: ui, fontWeight: 500 }}>Cancel</button>
