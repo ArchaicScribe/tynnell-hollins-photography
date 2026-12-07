@@ -52,6 +52,12 @@ export async function GET(request: Request) {
       const remaining = daysUntilExpiry(gallery.expiresAt)
       if (remaining === null || remaining < 0 || remaining > reminderDaysBefore) continue
 
+      // Before launch only password protected galleries open (proxy.ts), so this link would not.
+      if (process.env.COMING_SOON === 'true' && !gallery.isPasswordProtected) {
+        console.warn(`[cron/gallery-expiry-notify] gallery ${gallery.id} has no password, reminder not sent before launch`)
+        continue
+      }
+
       const expiresAtStr = new Date(gallery.expiresAt).toLocaleDateString('en-US', {
         month: 'long',
         day: 'numeric',

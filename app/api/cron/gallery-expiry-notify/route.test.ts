@@ -41,7 +41,10 @@ beforeEach(() => {
   send.mockReset().mockResolvedValue({ data: { id: 'x' }, error: null })
   findGlobal.mockReset().mockResolvedValue({ reminderDaysBefore: 3, reminderSubject: 'Expiring', reminderHeading: 'Hi {{clientName}}', reminderBody: 'Soon' })
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+})
 
 describe('the "your gallery is about to expire" reminder', () => {
   it('goes to the clients whose galleries expire within the days she chose, with a link', async () => {
@@ -58,6 +61,19 @@ describe('the "your gallery is about to expire" reminder', () => {
     expect(emailed()).toEqual(['client1@example.com'])
     expect(send.mock.calls[0][0].html).toContain('/portfolio/g1')
     expect(send.mock.calls[0][0].html).toContain('Rowan Lee Photography')
+  })
+
+  it('is held back before launch for a gallery with no password, whose link would not open', async () => {
+    vi.stubEnv('COMING_SOON', 'true')
+    galleries.push(gallery(1, '2026-12-12'), gallery(2, '2026-12-12', { isPasswordProtected: true }))
+
+    await run()
+    expect(emailed()).toEqual(['client2@example.com'])
+
+    // Once the site is open the first link works, so that reminder is still owed.
+    vi.stubEnv('COMING_SOON', 'false')
+    await run()
+    expect(emailed()).toEqual(['client2@example.com', 'client1@example.com'])
   })
 
   it('is sent once, and tried again tomorrow when the email is refused', async () => {
