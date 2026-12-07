@@ -25,16 +25,30 @@ afterEach(() => {
 })
 
 describe('the landing page', () => {
-  it('shows the dates she is out of office', async () => {
-    findGlobal.mockResolvedValue({
-      blockedRanges: [{ internalLabel: 'Private note', startDate: '2026-12-15', endDate: '2027-01-05' }],
-    })
+  const timeOff = {
+    blockedRanges: [{ internalLabel: 'Private note', startDate: '2026-12-15', endDate: '2027-01-05' }],
+  }
+
+  it('tells someone writing before her time off that only later inquiries wait', async () => {
+    findGlobal.mockResolvedValue(timeOff)
 
     render(await ComingSoonPage())
 
     expect(screen.getByRole('note').textContent).toContain('December 15, 2026 to January 5, 2027')
+    expect(screen.getByRole('note').textContent).toContain('from December 15')
     expect(screen.getByRole('note').textContent).toContain('after January 5.')
     expect(screen.queryByText(/Private note/)).toBeNull()
+    expect(screen.getByRole('form', { name: 'Inquiry' }).dataset.repliesAfter).toBeUndefined()
+  })
+
+  it('says every inquiry waits from her first day away', async () => {
+    vi.setSystemTime(new Date('2026-12-15T19:00:00Z'))
+    findGlobal.mockResolvedValue(timeOff)
+
+    render(await ComingSoonPage())
+
+    expect(screen.getByRole('note').textContent).not.toContain('from December 15')
+    expect(screen.getByRole('note').textContent).toContain('after January 5.')
     expect(screen.getByRole('form', { name: 'Inquiry' }).dataset.repliesAfter).toBe('January 5')
   })
 

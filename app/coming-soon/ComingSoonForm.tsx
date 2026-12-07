@@ -10,7 +10,7 @@ const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 type FormState = 'idle' | 'submitting' | 'success' | 'error'
 
-// `repliesAfter` is the last day of the time off the page announces, so the thank-you does not
+// `repliesAfter` is the last day of the time off she is on now, so the thank-you does not
 // promise a reply "soon" under a notice that says otherwise.
 export default function ComingSoonForm({ repliesAfter }: { repliesAfter?: string }) {
   const [state, setState] = useState<FormState>('idle')
@@ -69,7 +69,7 @@ export default function ComingSoonForm({ repliesAfter }: { repliesAfter?: string
       <div className={styles.successState}>
         <p className={styles.successEyebrow}>Message received</p>
         <p className={styles.successText}>
-          Thank you for your inquiry. A reply will follow {repliesAfter ? `after ${repliesAfter}` : 'soon'}.
+          Thank you for sharing your plans. A personal reply will follow {repliesAfter ? `after ${repliesAfter}` : 'soon'}.
         </p>
       </div>
     )
