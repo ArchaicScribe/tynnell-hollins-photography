@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { EventEmitter } from 'node:events'
-import { parse } from 'pg-connection-string'
+import { Client } from 'pg'
 import { verifiedConnectionString, watchIdleConnections } from './database'
 
 afterEach(() => vi.restoreAllMocks())
@@ -14,9 +14,10 @@ describe('the database connection stays encrypted to the right server', () => {
 
   // pg 9 will read "require" as "encrypt, but accept any certificate".
   it('still checks the certificate under the rules of the next pg release', () => {
-    const next = parse(verifiedConnectionString(address), { useLibpqCompat: true })
+    // uselibpqcompat asks today's pg to read the address the way pg 9 will.
+    const next = new Client({ connectionString: `${verifiedConnectionString(address)}&uselibpqcompat=true` })
 
-    expect(next.ssl).toEqual({})
+    expect((next as unknown as { ssl: unknown }).ssl).toEqual({})
   })
 
   it('changes only that setting, and leaves a local database alone', () => {
