@@ -2724,7 +2724,9 @@ export const config: Config = {
               ? eyebrowStyle
               : { color: C.body, fontSize: '1.05rem', lineHeight: 1.6, fontFamily: BODY_FONT }
         return (
-          <div style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, textAlign: align, overflow: 'auto' }}>
+          // Words that need more lines than the box was drawn with (a phone is narrow) run on
+          // below it. A fixed, scrolling box looks like the sentence was cut off.
+          <div style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, textAlign: align, overflow: 'visible' }}>
             {/* Saved text from before the control has no value, which counts as automatic:
                 FREEFORM_CSS turns it light when it sits on a photo. */}
             <Tag data-freeform-text={textColour || 'auto'} style={{ ...style, ...(textColour === 'light' && { color: HERO_TEXT }), whiteSpace: 'pre-wrap', margin: 0 }}>{text}</Tag>
