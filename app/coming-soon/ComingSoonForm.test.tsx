@@ -77,7 +77,7 @@ describe('sending a message', () => {
 
     send()
 
-    expect(await screen.findByText(/in touch after January 5\./)).toBeTruthy()
+    expect(await screen.findByText(/after January 5\./)).toBeTruthy()
     expect(screen.queryByText(/in touch soon/)).toBeNull()
   })
 

@@ -33,7 +33,7 @@ describe('the landing page', () => {
     render(await ComingSoonPage())
 
     expect(screen.getByRole('note').textContent).toContain('December 15, 2026 to January 5, 2027')
-    expect(screen.getByRole('note').textContent).toContain('be in touch after January 5.')
+    expect(screen.getByRole('note').textContent).toContain('after January 5.')
     expect(screen.queryByText(/Private note/)).toBeNull()
     expect(screen.getByRole('form', { name: 'Inquiry' }).dataset.repliesAfter).toBe('January 5')
   })

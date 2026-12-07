@@ -42,8 +42,7 @@ export default async function ComingSoonPage() {
             <p className={styles.noticeHeading}>Out of Office</p>
             <p className={styles.noticeDates}>{timeOff.dates}</p>
             <p className={styles.noticeText}>
-              I&rsquo;d love to hear what you&rsquo;re planning. Send your inquiry any time, and I&rsquo;ll
-              be in touch after {timeOff.lastDay}.
+              Inquiries are welcome and will be answered after {timeOff.lastDay}.
             </p>
           </div>
         )}
