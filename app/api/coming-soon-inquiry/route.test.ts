@@ -97,6 +97,15 @@ describe('what the Coming Soon form turns away', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  // The limit is three an hour, so a visitor who mistypes must not be locked out by it.
+  it('without counting their mistakes against the messages they may send', async () => {
+    let used = 0
+    safeLimit.mockImplementation(async () => ({ success: ++used <= 3 }))
+    for (const mistake of [{ email: 'not-an-email' }, { phone: '12' }, { message: '' }]) await post(mistake)
+
+    expect((await post()).status).toBe(200)
+  })
+
   it('a bot that fills the hidden field, which is told it worked', async () => {
     const res = await post({ website: 'http://spam.example' })
 
