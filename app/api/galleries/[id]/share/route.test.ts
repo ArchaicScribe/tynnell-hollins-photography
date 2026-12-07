@@ -23,6 +23,7 @@ const share = () =>
   )
 
 beforeEach(() => {
+  vi.unstubAllEnvs()
   send.mockReset().mockResolvedValue({ data: { id: 'x' }, error: null })
   update.mockReset()
 })
@@ -62,6 +63,18 @@ describe('POST /api/galleries/[id]/share', () => {
 
     expect((await share()).status).toBe(502)
     expect(update).not.toHaveBeenCalled()
+  })
+
+  // Before launch only password protected galleries open. Any other link shows the coming soon page.
+  it('before launch, refuses to email a link to a gallery with no password, and says why', async () => {
+    vi.stubEnv('COMING_SOON', 'true')
+    findByID.mockResolvedValue({ id: 3, slug: 'smith', title: 'Smith', status: 'published' })
+
+    const res = await share()
+
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Until the website launches, only password protected galleries open. Turn on a password and save, then send the email.')
+    expect(send).not.toHaveBeenCalled()
   })
 
   // The public page of a draft does not exist, so the client would get a dead link.

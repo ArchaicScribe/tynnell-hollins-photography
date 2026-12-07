@@ -91,7 +91,9 @@ describe('Coming Soon', () => {
     if (cookie) headers.set('cookie', `payload-token=${cookie}`)
     if (from) headers.set('sec-fetch-site', from)
     const res = await proxy(new NextRequest(`${LIVE}${path}`, { headers }))
-    return res.headers.get('x-middleware-rewrite')?.endsWith('/coming-soon') ? 'curtain' : 'site'
+    const shown = res.headers.get('x-middleware-rewrite')
+    if (!shown) return 'site'
+    return shown.endsWith('/coming-soon') ? 'curtain' : new URL(shown).pathname
   }
 
   it('lets a signed-in person see the site', async () => {
@@ -129,7 +131,13 @@ describe('Coming Soon', () => {
 
   // Before launch a visitor gets the landing page and its inquiry form, nothing more.
   // The last three only start with the name of an open folder.
-  it.each(['/book', '/book/success', '/book/cancel', '/bookkeeping', '/studio-tips', '/availability-calendar'])('keeps the curtain on %s', async (path) => {
+  // The link Tynnell emails a client. It gets the album screen on its own, never the website.
+  it('gives a client following their gallery link the bare gallery screen', async () => {
+    expect(await visit('/portfolio/the-smiths')).toBe('/private-gallery/the-smiths')
+    expect(await visit('/portfolio/the-smiths', await token('the-real-secret'))).toBe('site')
+  })
+
+  it.each(['/book', '/book/success', '/book/cancel', '/bookkeeping', '/studio-tips', '/availability-calendar', '/portfolio', '/portfolio/the-smiths/more'])('keeps the curtain on %s', async (path) => {
     expect(await visit(path)).toBe('curtain')
   })
 

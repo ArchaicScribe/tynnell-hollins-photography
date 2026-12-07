@@ -1,21 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { cookies } from 'next/headers'
-import Link from 'next/link'
-import { ProtectedImage } from '@/app/components/ProtectedImage/ProtectedImage'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import type { Photo } from '@/payload-types'
-import JsonLd from '@/app/components/JsonLd/JsonLd'
-import { GalleryViewer, type LightboxPhoto } from './GalleryViewer'
-import { GalleryPasswordGate } from './GalleryPasswordGate'
-import { GalleryExpiredNotice } from './GalleryExpiredNotice'
 import { isGalleryExpired } from '@/app/lib/galleryExpiry'
-import { checkGalleryToken, galleryCookieName } from '@/app/lib/galleryAccess'
-import { DownloadAllButtonLoader as DownloadAllButton } from './DownloadButtonLoader'
-import styles from './page.module.css'
-import { usableAlt } from '@/app/lib/photoAlt'
 import { categoryPage } from '@/app/lib/categoryPage'
+import { findGallery, isGallerySlug, renderAlbum } from './renderAlbum'
 
 // Investigated for ISR (TYN-291) and kept force-dynamic: whether this page
 // reads the gauth_ cookie depends on gallery.isPasswordProtected, a DB value
@@ -80,150 +70,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function GalleryPage({ params, searchParams }: Props) {
   const { slug } = await params
-  if (!slug || !/^[a-z0-9-]{1,100}$/.test(slug)) notFound()
+  if (!slug || !isGallerySlug(slug)) notFound()
   // Anyone can type this, and a repeated one arrives as a list: only a known category is used.
   const asked = (await searchParams).from
-  const back = categoryPage(asked)
-  const backHref = back?.href ?? '/portfolio'
-  const backText = back ? `Back to ${back.label}` : 'Back to Portfolio'
-  const payload = await getPayload({ config })
-  const { docs } = await payload.find({
-    collection: 'galleries',
-    where: { slug: { equals: slug } },
-    depth: 1,
-    limit: 1,
-  })
-  const gallery = docs[0]
+  const category = categoryPage(asked)
+  const back = category ? { href: category.href, text: `Back to ${category.label}` } : { href: '/portfolio', text: 'Back to Portfolio' }
+  const gallery = await findGallery(slug)
 
   if (!gallery || gallery.status === 'draft') notFound()
 
-  // Expiry gate: independent of password protection - a plain shared
-  // gallery can expire too, and there's no point making an already-expired
-  // client enter a password only to hit a dead end.
-  if (isGalleryExpired(gallery.expiresAt)) {
-    return <GalleryExpiredNotice />
-  }
-
-  // Password gate. Protection switched on with no password set stays locked, not open.
-  if (gallery.isPasswordProtected) {
-    const cookieStore = await cookies()
-    const token = cookieStore.get(galleryCookieName(slug))?.value
-    const authed = gallery.password ? checkGalleryToken(slug, gallery.password, token) : false
-    if (!authed) {
-      return <GalleryPasswordGate slug={slug} />
-    }
-  }
-
-  const cover = typeof gallery.coverPhoto === 'object' && gallery.coverPhoto !== null
-    ? gallery.coverPhoto as Photo
-    : null
-  // heroPhoto is the full-bleed banner; falls back to coverPhoto when not set.
-  const heroRaw = gallery.heroPhoto
-  const hero = typeof heroRaw === 'object' && heroRaw !== null ? heroRaw as Photo : cover
-  const coverUrl = hero?.sizes?.hero?.url ?? hero?.url ?? null
-
-  // gallery.photos is an ordered array of { photo: Photo | number } rows
-  const rawPhotos: Photo[] = Array.isArray(gallery.photos)
-    ? gallery.photos
-        .map(item => item.photo)
-        .filter((p): p is Photo => typeof p === 'object' && p !== null)
-    : []
-
-  const photos: LightboxPhoto[] = rawPhotos.map(p => ({
-    id: p.id,
-    thumbUrl: p.sizes?.card?.url ?? p.url ?? null,
-    fullUrl: p.sizes?.hero?.url ?? p.url ?? null,
-    alt: usableAlt(p.alt),
-    caption: p.caption || null,
-  }))
-
-  const taped = gallery.tapedStyle === true
-  const allowDownload = gallery.allowDownload === true
-
-  // Shape needed by the download component - only id, filename, url.
-  const downloadPhotos = allowDownload
-    ? rawPhotos.map(p => ({ id: p.id, filename: p.filename ?? null, url: p.url ?? null }))
-    : []
-
-  const pageUrl = `https://www.tynnellhollinsphotography.com/portfolio/${gallery.slug}`
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Portfolio', item: 'https://www.tynnellhollinsphotography.com/portfolio' },
-      { '@type': 'ListItem', position: 2, name: gallery.title, item: pageUrl },
-    ],
-  }
-  const imageGallerySchema = {
-    '@context': 'https://schema.org',
-    '@type': 'ImageGallery',
-    name: gallery.title,
-    description: `${gallery.title}, a ${gallery.category} session by Tynnell Hollins Photography.`,
-    url: pageUrl,
-    author: { '@type': 'Person', name: 'Tynnell Hollins' },
-    ...(coverUrl && { thumbnailUrl: coverUrl }),
-    numberOfItems: photos.length,
-  }
-
-  return (
-    <main className={styles.main}>
-      <JsonLd data={breadcrumbSchema} />
-      <JsonLd data={imageGallerySchema} />
-      {/* Hero */}
-      {coverUrl ? (
-        <div className={styles.hero} data-nav-hero="">
-          <ProtectedImage
-            src={coverUrl}
-            alt={usableAlt(hero?.alt) ?? gallery.title}
-            fill
-            priority
-            className={styles.heroImage}
-            sizes="100vw"
-          />
-          <div className={styles.heroOverlay}>
-            <p className={styles.eyebrow}>{gallery.category}</p>
-            <h1 className={styles.heading}>{gallery.title}</h1>
-            <p className={styles.photoCount}>{photos.length} photos</p>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.heroTextOnly}>
-          <p className={styles.eyebrow}>{gallery.category}</p>
-          <h1 className={styles.headingDark}>{gallery.title}</h1>
-          <p className={styles.photoCountDark}>{photos.length} photos</p>
-        </div>
-      )}
-
-      {/* Back link + photo grid (with lightbox) */}
-      <div className={styles.content}>
-        <div className={styles.contentHeader}>
-          <Link href={backHref} className={styles.back}>
-            <span aria-hidden="true">&#8592;</span> {backText}
-          </Link>
-          {allowDownload && (
-            <DownloadAllButton
-              gallerySlug={typeof gallery.slug === 'string' ? gallery.slug : ''}
-              galleryTitle={gallery.title}
-              photos={downloadPhotos}
-            />
-          )}
-        </div>
-        <GalleryViewer
-          photos={photos}
-          taped={taped}
-          favorites={gallery.favoritesEnabled === true && typeof gallery.slug === 'string' ? { slug: gallery.slug } : undefined}
-        />
-      </div>
-
-      {/* CTA */}
-      <section className={styles.cta}>
-        <p className={styles.ctaEyebrow}>Ready to create yours?</p>
-        <h2 className={styles.ctaHeading}>{"Let's capture"}<br />{"your story."}</h2>
-        <div className={styles.ctaActions}>
-          <Link href="/book" className={styles.ctaBtn}>Book a Session</Link>
-          <Link href="/contact" className={styles.ctaBtnSecondary}>Get in touch</Link>
-        </div>
-      </section>
-    </main>
-  )
+  return renderAlbum(slug, gallery, { back })
 }
