@@ -3,9 +3,11 @@ import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
-type Props = { slug: string }
+// `studio` is set while the website is hidden: it names whose gallery this is, in place of
+// the link back into the website.
+type Props = { slug: string; studio?: string }
 
-export function GalleryPasswordGate({ slug }: Props) {
+export function GalleryPasswordGate({ slug, studio }: Props) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -54,6 +56,17 @@ export function GalleryPasswordGate({ slug }: Props) {
           opacity: 0.35,
           color: 'var(--color-detail, #9B9A9A)',
         }} aria-hidden="true">&#128274;</div>
+
+        {studio && (
+          <p style={{
+            fontFamily: 'var(--font-heading, Archivo, sans-serif)',
+            fontSize: '0.75rem',
+            color: 'var(--color-detail, #9B9A9A)',
+            letterSpacing: '0.18em',
+            textTransform: 'uppercase',
+            margin: '0 0 0.75rem',
+          }}>{studio}</p>
+        )}
 
         <h1 style={{
           fontFamily: 'var(--font-display, Tangerine, serif)',
@@ -135,17 +148,19 @@ export function GalleryPasswordGate({ slug }: Props) {
           </button>
         </form>
 
-        <Link href="/portfolio" style={{
-          display: 'inline-block',
-          marginTop: '1.75rem',
-          fontFamily: 'var(--font-heading, Archivo, sans-serif)',
-          fontSize: '0.75rem',
-          color: 'var(--color-detail, #9B9A9A)',
-          textDecoration: 'none',
-          letterSpacing: '0.05em',
-        }}>
-          &#8592; Back to Portfolio
-        </Link>
+        {!studio && (
+          <Link href="/portfolio" style={{
+            display: 'inline-block',
+            marginTop: '1.75rem',
+            fontFamily: 'var(--font-heading, Archivo, sans-serif)',
+            fontSize: '0.75rem',
+            color: 'var(--color-detail, #9B9A9A)',
+            textDecoration: 'none',
+            letterSpacing: '0.05em',
+          }}>
+            &#8592; Back to Portfolio
+          </Link>
+        )}
       </div>
     </main>
   )

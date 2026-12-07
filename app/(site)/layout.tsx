@@ -1,15 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import {
-  tangerine,
-  poppinsHeading,
-  poppinsBody,
-  abrilFatface,
-  cormorant,
-  barlow,
-  jost,
-  parisienne,
-  birthstone,
-} from '@/app/fonts/fonts'
+import { siteFontClasses } from '@/app/fonts/siteFontClasses'
 import './globals.css'
 import './styles/tokens.css'
 import Navbar from '../components/Navbar/Navbar'
@@ -89,7 +79,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${tangerine.variable} ${poppinsHeading.variable} ${poppinsBody.variable} ${abrilFatface.variable} ${cormorant.variable} ${barlow.variable} ${jost.variable} ${parisienne.variable} ${birthstone.variable}`}
+      className={siteFontClasses}
       data-animations={theme.animationsEnabled ? undefined : 'off'}
     >
       {/* Site-wide theme (TYN-314), read fresh on every request from the

@@ -69,6 +69,14 @@ export async function POST(request: Request, { params }: Props) {
     )
   }
 
+  // The same before launch for a gallery with no password (proxy.ts).
+  if (process.env.COMING_SOON === 'true' && !gallery.isPasswordProtected) {
+    return NextResponse.json(
+      { error: 'Until the website launches, only password protected galleries open. Turn on a password and save, then send the email.' },
+      { status: 409 },
+    )
+  }
+
   let templates
   try {
     templates = await payload.findGlobal({ slug: 'email-templates' })

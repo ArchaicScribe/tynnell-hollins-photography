@@ -78,6 +78,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
+  // The link to a client's gallery. It is served on its own, without the website around it,
+  // and only a password protected gallery opens there.
+  const gallery = pathname.match(/^\/portfolio\/([a-z0-9-]+)$/)?.[1]
+  if (gallery) return NextResponse.rewrite(new URL(`/private-gallery/${gallery}`, request.url))
+
   return NextResponse.rewrite(new URL('/coming-soon', request.url))
 }
 
