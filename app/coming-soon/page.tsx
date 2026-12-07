@@ -42,7 +42,10 @@ export default async function ComingSoonPage() {
             <p className={styles.noticeHeading}>Out of Office</p>
             <p className={styles.noticeDates}>{timeOff.dates}</p>
             <p className={styles.noticeText}>
-              Inquiries are welcome and will be answered after {timeOff.lastDay}.
+              Thank you for visiting. It would be a pleasure to hear about your plans
+              {timeOff.startsOn
+                ? `. Inquiries sent from ${timeOff.startsOn} will receive a personal reply after ${timeOff.lastDay}.`
+                : `, and every inquiry will receive a personal reply after ${timeOff.lastDay}.`}
             </p>
           </div>
         )}
@@ -53,7 +56,7 @@ export default async function ComingSoonPage() {
         <div className={styles.divider} aria-hidden="true" />
 
         <p className={styles.formHeading}>Inquire about a session</p>
-        <ComingSoonForm repliesAfter={timeOff?.lastDay} />
+        <ComingSoonForm repliesAfter={timeOff && !timeOff.startsOn ? timeOff.lastDay : undefined} />
       </div>
     </main>
   )

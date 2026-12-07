@@ -157,6 +157,8 @@ export interface LandingTimeOff {
   dates: string
   /** "January 5" */
   lastDay: string
+  /** "December 15", only while the time off has not started */
+  startsOn?: string
 }
 
 /**
@@ -177,8 +179,10 @@ export function getLandingTimeOff(ranges: BlockedRange[]): LandingTimeOff | null
 
   const from = formatDate(next.start)
   const to = formatDate(next.end)
+  const monthAndDay = (date: Date) => date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
   return {
     dates: from === to ? from : `${from} to ${to}`,
-    lastDay: next.end.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }),
+    lastDay: monthAndDay(next.end),
+    startsOn: next.start > today ? monthAndDay(next.start) : undefined,
   }
 }

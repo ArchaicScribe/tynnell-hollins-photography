@@ -78,7 +78,7 @@ describe('sending a message', () => {
     send()
 
     expect(await screen.findByText(/after January 5\./)).toBeTruthy()
-    expect(screen.queryByText(/in touch soon/)).toBeNull()
+    expect(screen.queryByText(/\bsoon\b/)).toBeNull()
   })
 
   it('does not thank them when it was refused, and keeps what they wrote', async () => {

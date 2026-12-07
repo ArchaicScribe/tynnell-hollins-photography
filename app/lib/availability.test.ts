@@ -119,7 +119,7 @@ describe('the landing page notice about time off', () => {
 
   it('tells visitors the dates before the trip, through the last day she gave', () => {
     const announced = { dates: 'December 15, 2026 to January 5, 2027', lastDay: 'January 5' }
-    expect(on('2026-12-07')).toEqual(announced)
+    expect(on('2026-12-07')).toEqual({ ...announced, startsOn: 'December 15' })
     expect(on('2027-01-05')).toEqual(announced)
   })
 
