@@ -63,6 +63,8 @@ describe('GET /api/auth/google/callback', () => {
 
     expect(res.headers.get('location')).toBe('https://www.tynnellhollinsphotography.com/admin')
     expect(res.cookies.get('payload-token')?.value).toBeTruthy()
+    // Page scripts must not be able to read the sign-in.
+    expect(res.cookies.get('payload-token')).toMatchObject({ httpOnly: true, sameSite: 'lax' })
     expect(updateOneMock).toHaveBeenCalledWith(expect.objectContaining({ id: 7, collection: 'users' }))
   })
 
