@@ -305,11 +305,14 @@ describe('what is turned away', () => {
     expect((await POST(makeRequest(validBody({ date: futureDate(20) })))).status).toBe(200)
   })
 
-  it('a date inside her time off', async () => {
-    herSettings({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
+  // Her own message promises a reply, which would read as if the inquiry had gone through.
+  it('a date inside her time off, saying plainly that nothing was sent', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false, customerMessage: 'I will reply once I return.' }] })
 
-    await refused(validBody({ date: futureDate(10) }))
+    const res = await POST(makeRequest(validBody({ date: futureDate(10) })))
 
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('That date is not available, so your inquiry has not been sent yet. Please choose another date.')
     expect(sendMock).not.toHaveBeenCalled()
   })
 })

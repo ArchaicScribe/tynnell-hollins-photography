@@ -131,8 +131,9 @@ export async function POST(request: Request) {
   // Check if the requested session date falls within a blocked range
   if (hasDate && blockedRanges.length > 0 && typeof date === 'string') {
     const blocked = getBlockedDateResult(date, blockedRanges)
+    // Not her time off message: it promises a reply, and nothing has been sent.
     if (blocked) {
-      return NextResponse.json({ error: blocked.message }, { status: 400 })
+      return NextResponse.json({ error: 'That date is not available, so your inquiry has not been sent yet. Please choose another date.' }, { status: 400 })
     }
   }
 
