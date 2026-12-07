@@ -82,15 +82,33 @@ describe('Coming Soon', () => {
   const token = (secret: string, expires = '1h') =>
     new SignJWT({ id: 1, collection: 'users' }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(expires).sign(key(secret))
 
-  async function visit(path: string, cookie?: string) {
+  // `from` is what the browser says started the visit: 'none' is a typed address or a bookmark,
+  // 'cross-site' a link from somewhere else, 'same-origin' a click inside the studio or the site.
+  async function visit(path: string, cookie?: string, from?: string) {
     vi.stubEnv('COMING_SOON', 'true')
     vi.stubEnv('PAYLOAD_SECRET', 'the-real-secret')
-    const res = await proxy(new NextRequest(`${LIVE}${path}`, cookie ? { headers: { cookie: `payload-token=${cookie}` } } : undefined))
+    const headers = new Headers()
+    if (cookie) headers.set('cookie', `payload-token=${cookie}`)
+    if (from) headers.set('sec-fetch-site', from)
+    const res = await proxy(new NextRequest(`${LIVE}${path}`, { headers }))
     return res.headers.get('x-middleware-rewrite')?.endsWith('/coming-soon') ? 'curtain' : 'site'
   }
 
   it('lets a signed-in person see the site', async () => {
     expect(await visit('/about', await token('the-real-secret'))).toBe('site')
+  })
+
+  // The studio must see at the front address what a customer sees, signed in or not.
+  it.each(['none', 'cross-site', undefined])('shows a signed-in person the landing page at the front address (%s)', async (from) => {
+    expect(await visit('/', await token('the-real-secret'), from)).toBe('curtain')
+  })
+
+  it('still shows the real home page to a signed-in person clicking through from the studio', async () => {
+    expect(await visit('/', await token('the-real-secret'), 'same-origin')).toBe('site')
+  })
+
+  it('does not open the home page to a visitor who is only clicking around', async () => {
+    expect(await visit('/', undefined, 'same-origin')).toBe('curtain')
   })
 
   it.each([

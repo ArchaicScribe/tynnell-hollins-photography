@@ -431,7 +431,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
         { label: 'Edit Website', href: '/builder' },
         { label: 'Design', href: '/design', adminOnly: true },
         { label: 'Availability / OOO', href: '/availability', adminOnly: true },
-        { label: 'View Website', href: 'https://tynnellhollinsphotography.com', external: true },
+        { label: 'View Website', href: '/', external: true },
       ],
     },
     {
