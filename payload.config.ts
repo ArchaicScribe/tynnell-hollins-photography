@@ -109,6 +109,9 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
+    // The schema belongs to scripts/migrate-db.mjs alone. Left on, any run outside production
+    // would reshape the database it is pointed at, which locally is the live one.
+    push: false,
     pool: {
       connectionString: verifiedConnectionString(process.env.DATABASE_URI || ''),
       ssl: { rejectUnauthorized: true },

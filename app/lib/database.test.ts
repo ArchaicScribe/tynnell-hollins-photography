@@ -27,6 +27,16 @@ describe('the database connection stays encrypted to the right server', () => {
   })
 })
 
+describe('running the site on a developer machine', () => {
+  // The local settings point at the live database. Payload otherwise reshapes whatever database
+  // it is run against outside production, dropping columns the code does not know about.
+  it('leaves the tables as they are', async () => {
+    const config = await (await import('@payload-config')).default
+
+    expect((config.db.init({ payload: {} as never }) as unknown as { push?: boolean }).push).toBe(false)
+  }, 90_000)
+})
+
 describe('the database host closing an idle connection', () => {
   it('is noted in one line, not left as an uncaught error', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
