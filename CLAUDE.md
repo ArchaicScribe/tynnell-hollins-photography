@@ -166,6 +166,9 @@ Two confirmed rules for reliable production deploys:
 - Save vs publish: `POST /api/builder/save` honors a `publish` flag. Default false saves a DRAFT (leaves `published` untouched); true publishes. Other routes: `/api/builder/{delete,rename,duplicate,reorder,settings}`.
 - KEY GOTCHAS: Puck's preview iframe drops the session cookie on the save fetch (401), so MUST keep `iframe={{ enabled: false }}`. Render props are typed `any` with a file-level eslint-disable (Puck's generic Config carries no per-block prop types). Cross-root-layout links (`/builder` <-> `/admin`) cannot soft-navigate, use plain `<a>` with an eslint-disable.
 
+### Blog editor saves
+`/api/blog-editor/save` autosaves. A draft post takes the changes directly. A **published** post keeps them in `posts.draft_edits` until **Update Published Post** (`publish: true`) copies them onto the post, so visitors never see half-typed edits. The editor shows the waiting values (`app/blog-editor/waitingEdits.ts`) and stays at the post's live address until Update. Public pages never read `draftEdits`; a new public read of posts must keep naming the fields it passes on.
+
 ### Forced password change
 An invited user is flagged `mustChangePassword` (stored in the sign-in token with `saveToJWT`). While the token says so, `proxy.ts` sends studio pages to `/admin/account` (where `ForcePasswordChange` prompts) and answers every `/api` route except their own account, sign-out and refresh with 403. The gate reads the sign-in from the cookie and from an `Authorization: JWT` or `Bearer` header, since Payload accepts both. `ForcePasswordChange` then calls `/api/users/refresh-token` to re-issue the token. A `beforeChange` hook on Users only clears the flag for the account's owner when a new password is sent in the same request, so a request cannot clear it alone. A person flagged while already signed in is held back at their next sign-in, not before.
 

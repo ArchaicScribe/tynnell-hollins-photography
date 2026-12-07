@@ -163,7 +163,7 @@ export interface User {
    */
   role: 'admin' | 'editor';
   /**
-   * When checked, the user is prompted to set a new password before accessing the admin.
+   * When checked, the user is prompted to set a new password before using the studio.
    */
   mustChangePassword?: boolean | null;
   updatedAt: string;
@@ -437,6 +437,15 @@ export interface Post {
    */
   excerpt?: string | null;
   body?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  draftEdits?:
     | {
         [k: string]: unknown;
       }
@@ -875,6 +884,7 @@ export interface PostsSelect<T extends boolean = true> {
   category?: T;
   excerpt?: T;
   body?: T;
+  draftEdits?: T;
   updatedAt?: T;
   createdAt?: T;
 }

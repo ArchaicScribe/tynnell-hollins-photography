@@ -105,6 +105,39 @@ describe('publishing a post', () => {
   })
 })
 
+describe('a post that is already on the site', () => {
+  const live = () => ({ ...post(7), status: 'published' }) as Post
+
+  it('says her changes are saved but not on the site yet, until she presses Update', async () => {
+    api.mockImplementation(async () => reply({ ok: true, slug: 'post-7', waiting: true }))
+    render(<BlogEditorShell selectedPost={live()} />)
+
+    fireEvent.click(screen.getByText('type'))
+    expect(await screen.findByText('Saved, not on your site yet', {}, { timeout: 4000 })).toBeTruthy()
+
+    api.mockImplementation(async () => reply({ ok: true, slug: 'post-7', waiting: false }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update Published Post' }))
+
+    expect(await screen.findByText('All changes saved')).toBeTruthy()
+  })
+
+  // The post keeps its old address until Update, so the editor has to stay on it.
+  it('moves to a new web address only once it is on the site', async () => {
+    api.mockImplementation(async () => reply({ ok: true, slug: 'spring-weddings', waiting: true }))
+    render(<BlogEditorShell selectedPost={live()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Post Settings' }))
+    fireEvent.change(screen.getByLabelText('URL Slug'), { target: { value: 'Spring Weddings' } })
+    fireEvent.blur(screen.getByLabelText('URL Slug'))
+    expect(await screen.findByText('Saved, not on your site yet')).toBeTruthy()
+    expect(window.location.pathname).toBe('/blog-editor/post-7')
+
+    api.mockImplementation(async () => reply({ ok: true, slug: 'spring-weddings', waiting: false }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update Published Post' }))
+
+    await waitFor(() => expect(window.location.pathname).toBe('/blog-editor/spring-weddings'))
+  })
+})
+
 describe('post settings', () => {
   const changeSlug = (value: string) => {
     fireEvent.click(screen.getByRole('button', { name: 'Post Settings' }))

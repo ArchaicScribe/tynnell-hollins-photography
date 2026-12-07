@@ -3,6 +3,7 @@ import config from '@payload-config'
 import { headers } from 'next/headers'
 import { redirect, notFound } from 'next/navigation'
 import { BlogEditorShell } from '../BlogEditorShell'
+import { showWaitingEdits } from '../waitingEdits'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,5 +29,5 @@ export default async function BlogEditorPostPage({ params }: Props) {
   const post = docs[0]
   if (!post) notFound()
 
-  return <BlogEditorShell selectedPost={post} />
+  return <BlogEditorShell selectedPost={await showWaitingEdits(payload, post)} />
 }

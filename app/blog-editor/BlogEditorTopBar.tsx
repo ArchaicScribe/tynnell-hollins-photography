@@ -19,12 +19,14 @@ const STATUS_COLOR: Record<SaveStatus, string> = {
 
 export function BlogEditorTopBar({
   status,
+  notLive,
   published,
   onOpenSettings,
   onPublish,
   publishing,
 }: {
   status: SaveStatus
+  notLive: boolean
   published: boolean
   onOpenSettings: () => void
   onPublish: () => void
@@ -54,7 +56,7 @@ export function BlogEditorTopBar({
           &larr;
         </Link>
         <span style={{ fontSize: '0.72rem', fontFamily: "'Poppins', sans-serif", color: STATUS_COLOR[status] }}>
-          {STATUS_LABEL[status]}
+          {status === 'saved' && notLive ? 'Saved, not on your site yet' : STATUS_LABEL[status]}
         </span>
       </div>
 

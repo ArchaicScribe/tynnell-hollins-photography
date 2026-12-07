@@ -1059,6 +1059,18 @@ async function run() {
     console.log('✓ pages.draft_content column ready')
 
     // ------------------------------------------------------------------
+    // Migration 20261204_100000: posts.draft_edits column
+    // Autosave in the blog editor wrote straight to published posts, so
+    // half-finished edits appeared on the site. Edits to a published post now
+    // wait here until Update copies them onto the post.
+    // ------------------------------------------------------------------
+
+    await client.query(`
+      ALTER TABLE "posts" ADD COLUMN IF NOT EXISTS "draft_edits" jsonb
+    `)
+    console.log('✓ posts.draft_edits column ready')
+
+    // ------------------------------------------------------------------
     // Migration 20261105_100000: site_config_menu_cards (Rising Roots gap 4)
     // The "Work with me" cards in the full-screen menu, an array field on
     // the SiteConfig global (maxRows 2). The shape Payload's postgres adapter
