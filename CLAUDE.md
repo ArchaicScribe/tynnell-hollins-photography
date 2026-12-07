@@ -136,6 +136,7 @@ Two confirmed rules for reliable production deploys:
   as never run, while the real schema is managed entirely by `migrate-db.mjs`.
   Running `payload migrate` would try to apply that stale file against a schema
   it does not describe.
+- **Payload's schema push is off (`push: false`) and must stay off.** With it on, `next dev` or a script run locally reshapes the database in `DATABASE_URI`, which is the live one: on 2026-12-07 it stopped to ask before dropping a column. So a new field does not work locally until its `migrate-db.mjs` block has run
 - `scripts/migrate-db.mjs` runs DDL directly via `pg`
 - This script runs as a Vercel pre-build step (`vercel.json` buildCommand)
 - **Preview deployments skip it**, because they share the live database. Schema
