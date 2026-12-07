@@ -4,6 +4,7 @@ import { isAdmin } from '@/app/lib/access'
 
 const revalidateAvailability: GlobalAfterChangeHook = () => {
   try {
+    revalidatePath('/coming-soon')
     revalidatePath('/book')
     revalidatePath('/contact')
     revalidatePath('/services')
