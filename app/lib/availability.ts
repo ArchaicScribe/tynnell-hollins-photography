@@ -1,6 +1,6 @@
 /**
  * Shared helpers for OOO / blocked availability detection.
- * Used by the contact API route, Stripe webhook, and contact page.
+ * Used by the contact API route, Stripe webhook, contact page and landing page.
  */
 
 import { studioToday } from './studioTime'
@@ -140,4 +140,27 @@ export function getContactNotice(ranges: BlockedRange[]): string | null {
     }
   }
   return null
+}
+
+const LANDING_NOTICE_DAYS = 30
+
+/**
+ * The dates for the landing page's out of office notice: from a month before time off through
+ * its last day, or null when there is nothing to announce.
+ */
+export function getLandingAwayDates(ranges: BlockedRange[]): string | null {
+  const today = studioToday()
+  const horizon = new Date(today)
+  horizon.setDate(horizon.getDate() + LANDING_NOTICE_DAYS)
+
+  const [next] = ranges
+    .filter((range) => range.startDate && range.endDate)
+    .map((range) => ({ start: parseLocalDate(range.startDate!), end: parseLocalDate(range.endDate!) }))
+    .filter(({ start, end }) => end >= today && start <= horizon)
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
+  if (!next) return null
+
+  const from = formatDate(next.start)
+  const to = formatDate(next.end)
+  return from === to ? from : `${from} to ${to}`
 }

@@ -1,7 +1,13 @@
 import type { Metadata } from 'next'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 import styles from './page.module.css'
 import { CONTACT_EMAIL } from '@/app/lib/constants'
+import { getLandingAwayDates } from '@/app/lib/availability'
 import ComingSoonForm from './ComingSoonForm'
+
+// The out of office notice starts and ends by date, so the page is rebuilt as the days pass.
+export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Coming Soon | Tynnell Hollins Photography',
@@ -9,13 +15,35 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function ComingSoonPage() {
+// This is the only page visitors can see before launch, so it comes up without the notice rather
+// than not at all.
+async function readAwayDates(): Promise<string | null> {
+  try {
+    const payload = await getPayload({ config })
+    const availability = await payload.findGlobal({ slug: 'availability' })
+    return getLandingAwayDates(availability?.blockedRanges ?? [])
+  } catch (err) {
+    console.error('[coming-soon] could not read availability:', err)
+    return null
+  }
+}
+
+export default async function ComingSoonPage() {
+  const awayDates = await readAwayDates()
+
   return (
     <main className={styles.main}>
       <div className={styles.content}>
         <p className={styles.tagline}>Lost in the Moment, Found in Forever</p>
         <h1 className={styles.name}>Tynnell Hollins Photography</h1>
         <p className={styles.message}>Something beautiful is coming.</p>
+        {awayDates && (
+          <div className={styles.notice} role="note" aria-label="Out of office">
+            <p className={styles.noticeHeading}>Out of Office</p>
+            <p className={styles.noticeDates}>{awayDates}</p>
+            <p className={styles.noticeText}>You are welcome to send a message. I will reply after I return.</p>
+          </div>
+        )}
         <a href={`mailto:${CONTACT_EMAIL}`} className={styles.email}>
           {CONTACT_EMAIL}
         </a>

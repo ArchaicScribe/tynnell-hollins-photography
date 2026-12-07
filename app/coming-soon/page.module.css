@@ -1,4 +1,8 @@
 .main {
+  /* The page's original look: the script tagline, and a plain sans for everything else. */
+  --font-heading: sans-serif;
+  --font-body: sans-serif;
+  font-family: var(--font-body);
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -59,6 +63,44 @@
 .email:hover {
   color: var(--color-body);
   border-bottom-color: var(--color-detail);
+}
+
+/* ---- Out of office ---- */
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  box-sizing: border-box;
+  border: 1px solid rgba(155, 154, 154, 0.35);
+  border-radius: 2px;
+}
+
+.noticeHeading {
+  font-family: var(--font-heading);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-detail);
+  margin: 0;
+}
+
+.noticeDates {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--color-heading);
+  margin: 0;
+}
+
+.noticeText {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-body);
+  margin: 0;
 }
 
 /* ---- Divider ---- */
