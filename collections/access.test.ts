@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { Field, PayloadRequest } from 'payload'
 import { FavoriteLists } from './FavoriteLists'
 import { Galleries } from './Galleries'
+import { Inquiries } from './Inquiries'
 import { Pages } from './Pages'
 import { Photos } from './Photos'
 import { Posts } from './Posts'
@@ -20,7 +21,7 @@ import { SiteDesign } from '@/globals/SiteDesign'
 // Payload serves every collection and setting over /api. A rule that is not written means
 // "signed in only"; these are the written ones.
 const ALL = [
-  FavoriteLists, Galleries, Pages, Photos, Posts, Projects, Services, Users,
+  FavoriteLists, Galleries, Inquiries, Pages, Photos, Posts, Projects, Services, Users,
   AboutPage, Availability, BookingSettings, EmailTemplates, GalleryPresets, HeroSlides, SiteConfig, SiteDesign,
 ]
 const ADMIN_SETTINGS = [Availability, BookingSettings, EmailTemplates, GalleryPresets, SiteConfig, SiteDesign]
@@ -47,6 +48,11 @@ describe('an editor', () => {
       expect.soft(ask(config.access?.read, editor), `${config.slug} read`).toBe(false)
       expect.soft(ask(config.access?.update, editor), `${config.slug} update`).toBe(false)
     }
+  })
+
+  it('cannot read or delete the inquiries', () => {
+    expect(ask(Inquiries.access?.read, editor)).toBe(false)
+    expect(ask(Inquiries.access?.delete, editor, 1)).toBe(false)
   })
 
   it('cannot add, remove or unlock accounts, or change a role', () => {

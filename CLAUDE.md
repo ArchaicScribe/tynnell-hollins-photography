@@ -120,7 +120,8 @@ Two confirmed rules for reliable production deploys:
 - Admin at `/admin`
 - The sign-in cookie is only accepted from the addresses in `app/lib/siteOrigins.ts` (Payload `csrf`). A new domain for the studio must be added there or its saves are refused
 - A sign-in lasts a week (`SESSION_SECONDS` in `app/lib/session.ts`), used by both `Users.auth.tokenExpiration` and the Google sign-in callback
-- Collections: Users, Photos, Galleries, Testimonials, Services, Posts, Pages (visual builder), Projects
+- Collections: Users, Photos, Galleries, Testimonials, Services, Posts, Pages (visual builder), Projects, FavoriteLists, Inquiries
+- Every message from the site's forms is saved to `inquiries` before it is emailed (`app/lib/inquiryRecord.ts`) and read in `/studio-manager/inquiries` (admins only). A failed save never stops the email. A new inquiry form must save through the same helper
 - Globals: HeroSlides, AboutPage, SiteConfig, SiteDesign, BookingSettings, Availability, GalleryPresets, EmailTemplates
 
 ### Media (Cloudflare R2)

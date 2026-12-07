@@ -13,6 +13,7 @@ import { CONTACT_EMAIL, EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants
 import { getActiveOoo, getBlockedDateResult } from '@/app/lib/availability'
 import { verifyTurnstile } from '@/app/lib/turnstile'
 import { parseInquiryKind, validateKindFields } from '@/app/lib/inquiry'
+import { saveInquiry, markInquiryEmailed } from '@/app/lib/inquiryRecord'
 
 export const dynamic = 'force-dynamic'
 
@@ -138,6 +139,23 @@ export async function POST(request: Request) {
   // Check if today is within an OOO period - used to set acknowledgment expectations
   const activeOoo = blockedRanges.length > 0 ? getActiveOoo(blockedRanges) : null
 
+  // Saved before the email, so it is kept even if the email fails.
+  const copy = await saveInquiry({
+    name: String(name),
+    email,
+    phone,
+    form: kind === 'wedding' ? 'Wedding form' : kind === 'portrait' ? 'Portrait form' : 'Contact form',
+    answers: {
+      'Session type': sessionType,
+      Partner: partnerName,
+      'Preferred contact': contactPreference,
+      Date: hasDate ? date : undefined,
+      Location: location,
+      'How they heard': howHeard,
+    },
+    message,
+  })
+
   const safeName              = escapeHtml(name)
   const safeEmail             = escapeHtml(email)
   const safePhone             = phone ? escapeHtml(phone) : undefined
@@ -202,6 +220,8 @@ export async function POST(request: Request) {
       console.error('[contact] inquiry email failed:', JSON.stringify(inquiryResult.error))
       return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })
     }
+
+    await markInquiryEmailed(copy)
 
     if (ackResult.error) {
       // Non-fatal: inquiry already delivered; log but still return success

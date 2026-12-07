@@ -296,9 +296,9 @@ export function oooReturnNotificationEmailHtml(f: OooReturnNotificationFields): 
   return internalWrapper(`
     <h2 style="margin:0 0 16px;font-size:20px;">Welcome back</h2>
     <p>Your time off, <strong>${f.internalLabel}</strong>, has ended. As of <strong>${f.returnDate}</strong>, the website no longer shows you as away.</p>
-    <p>Inquiries sent while you were away are in your email, not in the studio. Search for &ldquo;Inquiry&rdquo;, check your spam folder too, and reply to anyone who is waiting.</p>
+    <p>Everything sent through your website while you were away is listed under Inquiries in the studio. Please reply to anyone who is waiting.</p>
     <p style="margin-top:20px;">
-      <a href="${SITE_URL}/studio" style="color:#333;">Open the studio &rarr;</a>
+      <a href="${SITE_URL}/studio-manager/inquiries" style="color:#333;">See your inquiries &rarr;</a>
     </p>
   `)
 }

@@ -4,6 +4,8 @@ import { studioToday } from '@/app/lib/studioTime'
 const sendMock = vi.fn()
 const findGlobalMock = vi.fn()
 const safeLimitMock = vi.fn()
+const createMock = vi.fn()
+const updateMock = vi.fn()
 
 vi.mock('resend', () => ({
   Resend: class {
@@ -12,7 +14,7 @@ vi.mock('resend', () => ({
 }))
 
 vi.mock('payload', () => ({
-  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock }),
+  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock, create: createMock, update: updateMock }),
 }))
 
 vi.mock('@payload-config', () => ({ default: {} }))
@@ -88,6 +90,7 @@ beforeEach(() => {
   safeLimitMock.mockResolvedValue({ success: true })
   herSettings()
   sendMock.mockResolvedValue({ data: { id: 'email_123' }, error: null })
+  createMock.mockResolvedValue({ id: 7 })
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -354,5 +357,17 @@ describe('the shorter wedding and portrait forms', () => {
     await POST(makeRequest(portraitBody({ partnerName: 'Sneaky' })))
 
     expect(emails().some((m) => m.html.includes('Sneaky'))).toBe(false)
+  })
+})
+
+describe("the studio's copy of an inquiry", () => {
+  it('keeps the answers she asked for, and notes that the email reached her', async () => {
+    await POST(makeRequest(weddingBody()))
+
+    expect(createMock.mock.calls[0][0]).toMatchObject({
+      collection: 'inquiries',
+      data: { name: 'Ana Reyes', email: 'ana@example.com', form: 'Wedding form', details: expect.stringContaining('Partner: Sam Ortiz'), message: 'We are getting married!' },
+    })
+    expect(updateMock.mock.calls[0][0]).toMatchObject({ collection: 'inquiries', id: 7, data: { emailed: true } })
   })
 })

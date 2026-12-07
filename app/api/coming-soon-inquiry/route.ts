@@ -6,6 +6,7 @@ import { isAllowedOrigin } from '@/app/lib/cors'
 import { verifyTurnstile } from '@/app/lib/turnstile'
 import { comingSoonInquiryEmailHtml } from '@/app/lib/emails'
 import { EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
+import { saveInquiry, markInquiryEmailed } from '@/app/lib/inquiryRecord'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,6 +80,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Verification failed. Please try again.' }, { status: 400 })
   }
 
+  // Saved before the email, so it is kept even if the email fails.
+  const copy = await saveInquiry({ name, email, phone, form: 'Front page', answers: { 'Event date': eventDate }, message })
+
   const safeName      = escapeHtml(name)
   const safeEmail     = escapeHtml(email)
   const safePhone     = phone ? escapeHtml(phone) : undefined
@@ -105,6 +109,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })
     }
 
+    await markInquiryEmailed(copy)
     console.log('[coming-soon-inquiry] inquiry sent')
     return NextResponse.json({ success: true })
   } catch (e) {
