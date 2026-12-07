@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
 import { isBcryptHash } from '@/app/lib/bcryptHash'
 import { validateSlug } from '@/app/lib/slug'
+import { keepClientPhotosPrivateOnChange, keepClientPhotosPrivateOnDelete } from './clientPhotosStayPrivate'
 
 function toSlug(str: string): string {
   return str
@@ -104,9 +105,9 @@ export const Galleries: CollectionConfig = {
   hooks: {
     beforeChange: [hashGalleryPassword, resetExpiryReminderOnChange],
     beforeValidate: [applyGalleryPresets, autoSlugFromTitle],
-    afterChange: [revalidateGallery],
+    afterChange: [keepClientPhotosPrivateOnChange, revalidateGallery],
     afterDelete: [revalidateGallery],
-    beforeDelete: [deleteFavoriteLists],
+    beforeDelete: [keepClientPhotosPrivateOnDelete, deleteFavoriteLists],
   },
   admin: {
     group: 'My Portfolio',
