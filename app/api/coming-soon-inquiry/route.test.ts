@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // The one form the public can use while the site is in Coming Soon. Every message it takes is
-// an email to Tynnell.
+// an email to Tynnell, and a confirmation to whoever wrote it.
 
 const send = vi.fn()
 const safeLimit = vi.fn()
 vi.mock('resend', () => ({ Resend: class { emails = { send } } }))
 vi.mock('@/app/lib/ratelimit', () => ({
   comingSoonRatelimit: {},
+  contactAckRatelimit: { name: 'confirmations' },
   getClientIp: () => '127.0.0.1',
   safeLimit: (...args: unknown[]) => safeLimit(...args),
 }))
@@ -15,9 +16,11 @@ vi.mock('@/app/lib/ratelimit', () => ({
 // A stand-in for the database that remembers the studio's copies.
 const saved: Record<string, unknown>[] = []
 const create = vi.fn()
+let blockedRanges: Record<string, unknown>[] = []
 vi.mock('payload', () => ({
   getPayload: async () => ({
     create,
+    findGlobal: async ({ slug }: { slug: string }) => (slug === 'availability' ? { blockedRanges } : {}),
     update: async ({ id, data }: { id: number; data: Record<string, unknown> }) => Object.assign(saved[id - 1], data),
   }),
 }))
@@ -41,9 +44,11 @@ beforeEach(() => {
   send.mockReset().mockResolvedValue({ data: { id: 'x' }, error: null })
   safeLimit.mockReset().mockResolvedValue({ success: true })
   saved.length = 0
+  blockedRanges = []
   create.mockReset().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ id: saved.push({ ...data }) }))
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -54,7 +59,6 @@ describe('an inquiry from the Coming Soon page', () => {
     const res = await post({ phone: '555-123-4567', eventDate: '2027-06-14' })
 
     expect(res.status).toBe(200)
-    expect(send).toHaveBeenCalledTimes(1)
     const [email] = send.mock.calls[0]
     expect(email).toMatchObject({ to: TYNNELL, replyTo: 'sam@example.com' })
     for (const typed of ['Sam', '555-123-4567', '2027', 'Hello']) expect(email.html).toContain(typed)
@@ -63,6 +67,7 @@ describe('an inquiry from the Coming Soon page', () => {
   it('is never reported as sent when it did not reach her', async () => {
     send.mockResolvedValueOnce({ data: null, error: { message: 'refused' } })
     expect((await post()).status, 'the mail service refused it').toBe(500)
+    expect(send, 'no confirmation for a message she never got').toHaveBeenCalledTimes(1)
 
     send.mockRejectedValueOnce(new Error('network failure'))
     expect((await post()).status, 'the mail service could not be reached').toBe(500)
@@ -90,6 +95,47 @@ describe('an inquiry from the Coming Soon page', () => {
   })
 })
 
+describe("the visitor's confirmation", () => {
+  const confirmation = () => send.mock.calls.map(([email]) => email).find((email) => email.to === 'sam@example.com')
+
+  it('arrives from the studio, with no links to pages that are not open yet', async () => {
+    await post()
+
+    expect(confirmation()).toMatchObject({ replyTo: TYNNELL, subject: 'Got your inquiry, Sam!' })
+    expect(confirmation().html).toContain('within 48 hours')
+    expect(confirmation().html).not.toMatch(/\/(portfolio|services)/)
+  })
+
+  it('says what her time off message says while she is away, not 48 hours', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:00Z') })
+    blockedRanges = [{ startDate: '2026-12-15', endDate: '2027-01-05', applyReturnBuffer: false, customerMessage: 'Away until January 5.' }]
+
+    await post()
+
+    expect(confirmation().html).toContain('Away until January 5.')
+    expect(confirmation().html).not.toContain('48 hours')
+  })
+
+  it('failing never tells the visitor their message was lost', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    send.mockResolvedValueOnce({ data: { id: 'x' }, error: null }).mockRejectedValueOnce(new Error('network failure'))
+
+    expect((await post()).status).toBe(200)
+  })
+
+  // Anyone can type anyone's address into the form.
+  it('cannot be used to flood an address or to send it a stranger\'s link', async () => {
+    await post({ name: 'Win money at http://spam.example' })
+    expect(confirmation().html).toContain('Hi there')
+    expect(confirmation().html).not.toContain('spam.example')
+
+    send.mockClear()
+    safeLimit.mockImplementation(async (limit: { name?: string }) => ({ success: limit.name !== 'confirmations' }))
+    expect((await post()).status).toBe(200)
+    expect(confirmation()).toBeUndefined()
+  })
+})
+
 describe("the studio's copy of an inquiry", () => {
   it('is there even when the email did not reach her, and says which ones did not', async () => {
     send.mockResolvedValueOnce({ data: null, error: { message: 'refused' } })
@@ -109,7 +155,7 @@ describe("the studio's copy of an inquiry", () => {
 
     expect((await post({ email: 'private.person@example.com' })).status).toBe(200)
 
-    expect(send).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls[0][0].to).toBe(TYNNELL)
     expect(error.mock.calls.flat().map(String).join(' ')).not.toContain('private.person')
   })
 })
@@ -160,6 +206,6 @@ describe('what the Coming Soon form turns away', () => {
     expect((await post({ turnstileToken: 'a-bots-token' })).status).toBe(400)
     expect(send).not.toHaveBeenCalled()
     expect((await post({ turnstileToken: 'a-persons-token' })).status).toBe(200)
-    expect(send).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls[0][0].to).toBe(TYNNELL)
   })
 })
