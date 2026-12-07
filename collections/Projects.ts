@@ -1,4 +1,8 @@
 import type { CollectionConfig } from 'payload'
+import { isAdmin } from '@/app/lib/access'
+
+// Money is for admins only, like the revenue and orders screens. An editor's save leaves it as it was.
+const adminsOnly = { create: isAdmin, read: isAdmin, update: isAdmin }
 
 export const Projects: CollectionConfig = {
   slug: 'projects',
@@ -167,6 +171,7 @@ export const Projects: CollectionConfig = {
     {
       name: 'payments',
       type: 'array',
+      access: adminsOnly,
       label: 'Payments',
       labels: { singular: 'Payment', plural: 'Payments' },
       admin: {
@@ -268,6 +273,7 @@ export const Projects: CollectionConfig = {
         {
           name: 'amount',
           type: 'number',
+          access: adminsOnly,
           label: 'Amount (USD)',
           admin: { description: 'For invoices: the invoice total.' },
         },
