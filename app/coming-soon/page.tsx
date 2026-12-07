@@ -3,7 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import styles from './page.module.css'
 import { CONTACT_EMAIL } from '@/app/lib/constants'
-import { getLandingAwayDates } from '@/app/lib/availability'
+import { getLandingTimeOff, type LandingTimeOff } from '@/app/lib/availability'
 import ComingSoonForm from './ComingSoonForm'
 
 // The out of office notice starts and ends by date, so the page is rebuilt as the days pass.
@@ -17,11 +17,11 @@ export const metadata: Metadata = {
 
 // This is the only page visitors can see before launch, so it comes up without the notice rather
 // than not at all.
-async function readAwayDates(): Promise<string | null> {
+async function readTimeOff(): Promise<LandingTimeOff | null> {
   try {
     const payload = await getPayload({ config })
     const availability = await payload.findGlobal({ slug: 'availability' })
-    return getLandingAwayDates(availability?.blockedRanges ?? [])
+    return getLandingTimeOff(availability?.blockedRanges ?? [])
   } catch (err) {
     console.error('[coming-soon] could not read availability:', err)
     return null
@@ -29,7 +29,7 @@ async function readAwayDates(): Promise<string | null> {
 }
 
 export default async function ComingSoonPage() {
-  const awayDates = await readAwayDates()
+  const timeOff = await readTimeOff()
 
   return (
     <main className={styles.main}>
@@ -37,11 +37,14 @@ export default async function ComingSoonPage() {
         <p className={styles.tagline}>Lost in the Moment, Found in Forever</p>
         <h1 className={styles.name}>Tynnell Hollins Photography</h1>
         <p className={styles.message}>Something beautiful is coming.</p>
-        {awayDates && (
+        {timeOff && (
           <div className={styles.notice} role="note" aria-label="Out of office">
             <p className={styles.noticeHeading}>Out of Office</p>
-            <p className={styles.noticeDates}>{awayDates}</p>
-            <p className={styles.noticeText}>You are welcome to send a message. I will reply after I return.</p>
+            <p className={styles.noticeDates}>{timeOff.dates}</p>
+            <p className={styles.noticeText}>
+              I&rsquo;d love to hear what you&rsquo;re planning. Send your inquiry any time, and I&rsquo;ll
+              be in touch after {timeOff.lastDay}.
+            </p>
           </div>
         )}
         <a href={`mailto:${CONTACT_EMAIL}`} className={styles.email}>
