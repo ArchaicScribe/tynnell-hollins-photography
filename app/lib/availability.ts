@@ -144,11 +144,18 @@ export function getContactNotice(ranges: BlockedRange[]): string | null {
 
 const LANDING_NOTICE_DAYS = 30
 
+export interface LandingTimeOff {
+  /** "December 15, 2026 to January 5, 2027" */
+  dates: string
+  /** "January 5" */
+  lastDay: string
+}
+
 /**
- * The dates for the landing page's out of office notice: from a month before time off through
+ * Time off for the landing page's out of office notice: from a month before it starts through
  * its last day, or null when there is nothing to announce.
  */
-export function getLandingAwayDates(ranges: BlockedRange[]): string | null {
+export function getLandingTimeOff(ranges: BlockedRange[]): LandingTimeOff | null {
   const today = studioToday()
   const horizon = new Date(today)
   horizon.setDate(horizon.getDate() + LANDING_NOTICE_DAYS)
@@ -162,5 +169,8 @@ export function getLandingAwayDates(ranges: BlockedRange[]): string | null {
 
   const from = formatDate(next.start)
   const to = formatDate(next.end)
-  return from === to ? from : `${from} to ${to}`
+  return {
+    dates: from === to ? from : `${from} to ${to}`,
+    lastDay: next.end.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }),
+  }
 }

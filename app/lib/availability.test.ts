@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { studioToday } from './studioTime'
-import { getBlockedDateResult, getActiveOoo, getContactNotice, getLandingAwayDates, parseLocalDate, type BlockedRange } from './availability'
+import { getBlockedDateResult, getActiveOoo, getContactNotice, getLandingTimeOff, parseLocalDate, type BlockedRange } from './availability'
 
 /** Local calendar day `days` from today as "YYYY-MM-DD", the shape a booking form submits. */
 function dayOffset(days: number): string {
@@ -100,15 +100,16 @@ describe('the landing page notice about time off', () => {
   const on = (day: string) => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(`${day}T19:00:00Z`))
-    return getLandingAwayDates([holidays])
+    return getLandingTimeOff([holidays])
   }
   afterEach(() => {
     vi.useRealTimers()
   })
 
   it('tells visitors the dates before the trip, through the last day she gave', () => {
-    expect(on('2026-12-07')).toBe('December 15, 2026 to January 5, 2027')
-    expect(on('2027-01-05')).toBe('December 15, 2026 to January 5, 2027')
+    const announced = { dates: 'December 15, 2026 to January 5, 2027', lastDay: 'January 5' }
+    expect(on('2026-12-07')).toEqual(announced)
+    expect(on('2027-01-05')).toEqual(announced)
   })
 
   it('comes down the day after, even with recovery days still blocked for booking', () => {
