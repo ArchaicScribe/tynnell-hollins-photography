@@ -7,8 +7,9 @@ import { isPageData } from '@/app/builder/isPageData'
 // Persist edits from the in-context blog editor (/blog-editor/[slug]).
 // Autosave never changes what visitors see: a draft post takes the changes
 // directly, and a published post keeps them in `draftEdits` until
-// `publish: true` (Publish or Update) puts them on the post. The reply says
-// `waiting: true` while there are changes not on the site yet.
+// `publish: true` (Publish or Update) puts them on the post. `unpublish: true`
+// (Take Off Site) makes it a draft again. The reply says `waiting: true` while
+// there are changes not on the site yet.
 // Posts.ts's own afterChange hook (revalidatePost) handles revalidation, so
 // no manual revalidatePath call is needed here.
 export const dynamic = 'force-dynamic'
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
   let id: number
   let patch: Patch
   let publish = false
+  let takeDown = false
   try {
     const body = await request.json()
     id = Number(body?.id)
@@ -35,6 +37,7 @@ export async function POST(request: Request) {
       }
     }
     publish = body?.publish === true
+    takeDown = body?.unpublish === true && !publish
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
@@ -42,7 +45,7 @@ export async function POST(request: Request) {
   if (!id || Number.isNaN(id)) {
     return NextResponse.json({ error: 'Missing post id' }, { status: 400 })
   }
-  if (Object.keys(patch).length === 0 && !publish) {
+  if (Object.keys(patch).length === 0 && !publish && !takeDown) {
     return NextResponse.json({ error: 'Nothing to save' }, { status: 400 })
   }
   if ('body' in patch && patch.body !== null && !isPageData(patch.body)) {
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
     const post = await payload.findByID({ collection: 'posts', id, depth: 0 })
     const waiting = (post.draftEdits ?? null) as Patch | null
 
-    if (post.status === 'published' && !publish) {
+    if (post.status === 'published' && !publish && !takeDown) {
       // Checked now: an address that is already taken would make every Update fail.
       if (patch.slug && patch.slug !== post.slug) {
         const { docs } = await payload.find({
@@ -81,8 +84,8 @@ export async function POST(request: Request) {
     const updated = await payload.update({
       collection: 'posts',
       id,
-      data: publish
-        ? { ...waiting, ...patch, status: 'published', ...(waiting ? { draftEdits: null } : {}) }
+      data: publish || takeDown
+        ? { ...waiting, ...patch, status: publish ? 'published' : 'draft', ...(waiting ? { draftEdits: null } : {}) }
         : patch,
     })
     return NextResponse.json({ ok: true, slug: updated.slug, waiting: false })

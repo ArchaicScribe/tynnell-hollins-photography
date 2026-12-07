@@ -24,6 +24,8 @@ export function BlogEditorTopBar({
   onOpenSettings,
   onPublish,
   publishing,
+  onTakeDown,
+  takingDown,
 }: {
   status: SaveStatus
   notLive: boolean
@@ -31,6 +33,8 @@ export function BlogEditorTopBar({
   onOpenSettings: () => void
   onPublish: () => void
   publishing: boolean
+  onTakeDown: () => void
+  takingDown: boolean
 }) {
   return (
     <div
@@ -64,7 +68,12 @@ export function BlogEditorTopBar({
         <button type="button" onClick={onOpenSettings} style={ghostBtn}>
           Post Settings
         </button>
-        <button type="button" onClick={onPublish} disabled={publishing} aria-busy={publishing} style={primaryBtn(publishing)}>
+        {published && (
+          <button type="button" onClick={onTakeDown} disabled={publishing || takingDown} aria-busy={takingDown} style={ghostBtn}>
+            {takingDown ? 'Taking Off...' : 'Take Off Site'}
+          </button>
+        )}
+        <button type="button" onClick={onPublish} disabled={publishing || takingDown} aria-busy={publishing} style={primaryBtn(publishing || takingDown)}>
           {publishing ? 'Publishing...' : published ? 'Update Published Post' : 'Publish Post'}
         </button>
       </div>

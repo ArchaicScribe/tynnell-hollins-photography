@@ -149,6 +149,15 @@ describe('POST /api/blog-editor/save - a post already on the site', () => {
     expect(row).toMatchObject({ title: 'New title', excerpt: 'New summary', draftEdits: null })
   })
 
+  it('comes off the site when she takes it down, keeping the changes that were waiting', async () => {
+    await POST(makeRequest({ id: 1, patch: { title: 'New title' } }))
+
+    const res = await POST(makeRequest({ id: 1, patch: {}, unpublish: true }))
+
+    expect(res.status).toBe(200)
+    expect(row).toMatchObject({ status: 'draft', title: 'New title', draftEdits: null })
+  })
+
   // Accepted now, it would make every later Update fail.
   it('refuses a web address another post already has', async () => {
     const res = await POST(makeRequest({ id: 1, patch: { slug: 'taken address' } }))

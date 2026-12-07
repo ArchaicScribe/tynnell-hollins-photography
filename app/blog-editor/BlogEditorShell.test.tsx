@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import type { Post } from '@/payload-types'
 
 // Puck measures layout and reads media queries the moment it is imported.
@@ -79,5 +79,30 @@ describe('BlogEditorShell save status', () => {
     expect(screen.getByText('We met at golden hour.')).toBeTruthy()
     expect(saveCalls()).toEqual([])
     expect(screen.getByText('All changes saved')).toBeTruthy()
+  })
+})
+
+describe('taking a published post off the site', () => {
+  const published = () => ({ ...post(null), status: 'published' }) as Post
+  const takeOff = () => fireEvent.click(screen.getByRole('button', { name: 'Take Off Site' }))
+
+  it('makes it a draft again once she agrees', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<BlogEditorShell selectedPost={published()} />)
+
+    takeOff()
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish Post' })).toBeTruthy())
+    expect(JSON.parse(String(saveCalls()[0][1]?.body))).toMatchObject({ id: 7, unpublish: true, publish: false })
+  })
+
+  it('leaves it alone if she changes her mind', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<BlogEditorShell selectedPost={published()} />)
+
+    takeOff()
+
+    expect(saveCalls()).toEqual([])
+    expect(screen.getByRole('button', { name: 'Update Published Post' })).toBeTruthy()
   })
 })
