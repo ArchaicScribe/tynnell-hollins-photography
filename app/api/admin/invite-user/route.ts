@@ -7,6 +7,7 @@ import config from '@payload-config'
 import { isValidEmail, escapeHtml } from '@/app/lib/validation'
 import { adminInviteEmailHtml } from '@/app/lib/emails'
 import { EMAIL_FROM } from '@/app/lib/constants'
+import { INVITE_PASSWORD_DAYS } from '@/app/lib/passwordRules'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
         role,
         password: tempPassword,
         mustChangePassword: true,
+        tempPasswordExpiresAt: new Date(Date.now() + INVITE_PASSWORD_DAYS * 86_400_000).toISOString(),
       },
     })
   } catch (err) {

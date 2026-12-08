@@ -58,6 +58,34 @@ describe('the password from the invite email', () => {
     await expect(choose(EMAILED)).rejects.toThrow(/different from the one in your invite email/)
   })
 
+  const signIn = async (user: Record<string, unknown>) => {
+    for (const hook of Users.hooks!.beforeLogin ?? []) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (hook as any)({ user, req: {}, context: {} })
+    }
+  }
+  const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+
+  it('stops working once the invite has expired, and says how to get in', async () => {
+    await expect(signIn({ mustChangePassword: true, tempPasswordExpiresAt: daysFromNow(-1) })).rejects.toThrow(/Forgot password/)
+    await expect(signIn({ mustChangePassword: true, tempPasswordExpiresAt: daysFromNow(1) })).resolves.toBeUndefined()
+    // Asked to change an old password by an admin: there was no invite, so nothing expires.
+    await expect(signIn({ mustChangePassword: true, tempPasswordExpiresAt: null })).resolves.toBeUndefined()
+  })
+
+  // What the invite email failure tells an admin to do must not hand out a dead password.
+  it('does not expire a password an admin sets on the account afterwards', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const saved = await (Users.hooks!.beforeChange![0] as any)({
+      operation: 'update',
+      data: { password: 'set-by-the-admin', mustChangePassword: true, tempPasswordExpiresAt: daysFromNow(-1) },
+      originalDoc: { ...flagged(), tempPasswordExpiresAt: daysFromNow(-1) },
+      req: { user: { id: 1 } },
+    })
+
+    expect(saved.tempPasswordExpiresAt).toBeNull()
+  })
+
   it('is replaced by any other password, which ends the prompt', async () => {
     await expect(choose('a-new-personal-one')).resolves.toMatchObject({ mustChangePassword: false })
   })

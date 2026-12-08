@@ -28,7 +28,11 @@ describe('POST /api/admin/invite-user', () => {
     send.mockResolvedValue({ data: { id: 'x' }, error: null })
 
     expect((await invite()).status).toBe(200)
-    expect(create.mock.calls[0][0].data).toMatchObject({ email: 'sam@example.com', role: 'editor', mustChangePassword: true })
+    const { data } = create.mock.calls[0][0]
+    expect(data).toMatchObject({ email: 'sam@example.com', role: 'editor', mustChangePassword: true })
+    // A week, so a password left in an inbox does not stay good for ever.
+    const daysLeft = (Date.parse(data.tempPasswordExpiresAt) - Date.now()) / 86_400_000
+    expect(Math.round(daysLeft)).toBe(7)
   })
 
   // The mail service answers a refusal with an error value, not an exception.
