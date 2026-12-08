@@ -96,7 +96,7 @@ export default async function ContactPage() {
       <>
         <JsonLd data={contactPageSchema} />
         {oooMessage && (
-          <div className={styles.oooBanner} role="note" aria-label="Availability notice">
+          <div className={styles.oooTop} role="note" aria-label="Availability notice">
             <p className={styles.oooMessage}>{oooMessage}</p>
           </div>
         )}

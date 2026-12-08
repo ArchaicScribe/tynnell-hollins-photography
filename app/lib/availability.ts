@@ -128,7 +128,7 @@ export function getBlockedDateResult(
 }
 
 /**
- * The banner on the contact page: her away message while she is gone, and a plain
+ * The banner on the contact page: her away message while she is gone, and an
  * "I will be away" note during the week before. Her own message is written for
  * while she is away, so it is not shown early.
  */
@@ -144,7 +144,7 @@ export function getContactNotice(ranges: BlockedRange[]): string | null {
     if (!range.startDate || !range.endDate) continue
     const start = parseLocalDate(range.startDate)
     if (start > now && start <= sevenDaysOut) {
-      return `I will be away from ${formatDate(start)} through ${formatDate(parseLocalDate(range.endDate))}.`
+      return `I will be away from ${formatDate(start)} through ${formatDate(parseLocalDate(range.endDate))}. You are still welcome to write, and it would be a pleasure to hear about your plans.`
     }
   }
   return null
