@@ -2,7 +2,9 @@
 
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
 import Link from 'next/link'
-import type { LibraryPhoto } from './page'
+import { isUnsupportedImage, uploadPhotoToLibrary } from '@/app/lib/uploadPhoto'
+import { PhotoDetails } from './PhotoDetails'
+import { toLibraryPhoto, type LibraryPhoto } from './libraryPhoto'
 
 // ---------------------------------------------------------------------------
 // Icons
@@ -57,43 +59,13 @@ function UploadIcon() {
 
 
 // ---------------------------------------------------------------------------
-// Upload logic (presign -> R2 -> ingest)
+// Upload progress
 // ---------------------------------------------------------------------------
 
 type UploadState =
   | { phase: 'idle' }
   | { phase: 'uploading'; done: number; total: number; errors: string[] }
   | { phase: 'done'; uploaded: number; errors: string[] }
-
-async function uploadFile(file: File, category: string | null): Promise<void> {
-  const presignRes = await fetch('/api/upload-presign', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ filename: file.name, contentType: file.type }),
-  })
-  if (!presignRes.ok) {
-    const err = await presignRes.json().catch(() => ({}))
-    throw new Error((err as { error?: string }).error ?? 'Failed to get upload URL')
-  }
-  const { uploadUrl, key } = await presignRes.json() as { uploadUrl: string; key: string }
-
-  const putRes = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type },
-    body: file,
-  })
-  if (!putRes.ok) throw new Error('Upload to storage failed')
-
-  const ingestRes = await fetch('/api/photos/ingest', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key, filename: file.name, contentType: file.type, category }),
-  })
-  if (!ingestRes.ok) {
-    const err = await ingestRes.json().catch(() => ({}))
-    throw new Error((err as { error?: string }).error ?? 'Ingest failed')
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Date grouping
@@ -115,7 +87,7 @@ function groupByMonth(photos: LibraryPhoto[]): { label: string; photos: LibraryP
 // Sidebar
 // ---------------------------------------------------------------------------
 
-function Sidebar({ activeTab, onTabChange }: { activeTab: string; onTabChange: (t: string) => void }) {
+function Sidebar({ featuredOnly, onFeaturedOnly }: { featuredOnly: boolean; onFeaturedOnly: (only: boolean) => void }) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -215,30 +187,29 @@ function Sidebar({ activeTab, onTabChange }: { activeTab: string; onTabChange: (
           icon={<CollectionsIcon />}
           label="Collections"
           href="/gallery-editor"
-          active={activeTab === 'collections'}
+          active={false}
         />
         <NavItem
           icon={<LibraryIcon />}
           label="Library"
-          href="/photo-library"
-          active={activeTab === 'library'}
+          active={!featuredOnly}
+          onClick={() => onFeaturedOnly(false)}
         />
         <NavItem
           icon={<StarIcon />}
           label="Starred"
-          active={activeTab === 'starred'}
-          onClick={() => onTabChange('starred')}
+          active={featuredOnly}
+          onClick={() => onFeaturedOnly(true)}
         />
 
         <div style={{ margin: '16px 8px 6px', fontSize: 10, fontWeight: 600, color: '#555', textTransform: 'uppercase', letterSpacing: 1 }}>
           Tools
         </div>
-        <NavItem
-          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>}
-          label="Marketing"
-          active={false}
-          onClick={() => {}}
-        />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', fontSize: 13, color: '#555' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+          Marketing
+          <span style={{ marginLeft: 'auto', fontSize: 10, textTransform: 'uppercase', letterSpacing: 1 }}>Soon</span>
+        </div>
       </nav>
 
       {/* Footer */}
@@ -302,49 +273,32 @@ function NavItem({
 // Photo card
 // ---------------------------------------------------------------------------
 
-function PhotoCard({ photo, selected, onSelect }: {
+function PhotoCard({ photo, onOpen }: {
   photo: LibraryPhoto
-  selected: boolean
-  onSelect: (id: number) => void
+  onOpen: (id: number) => void
 }) {
   const [hovered, setHovered] = useState(false)
   const src = photo.cardUrl ?? photo.thumbUrl ?? photo.url
 
   return (
-    <div
-      style={{ position: 'relative', borderRadius: 4, overflow: 'hidden', cursor: 'pointer', aspectRatio: '4/3', background: '#1a1a1a' }}
+    <button
+      type="button"
+      aria-label={`Edit ${photo.filename ?? 'photo'}`}
+      style={{ position: 'relative', display: 'block', width: '100%', padding: 0, border: 'none', borderRadius: 4, overflow: 'hidden', cursor: 'pointer', aspectRatio: '4/3', background: '#1a1a1a', fontFamily: 'inherit', textAlign: 'left' }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onClick={() => onSelect(photo.id)}
+      onClick={() => onOpen(photo.id)}
     >
       {src && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
-          alt={photo.filename ?? ''}
+          alt=""
+          draggable={false}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           loading="lazy"
         />
       )}
-
-      {/* Checkbox overlay */}
-      {(hovered || selected) && (
-        <div style={{ position: 'absolute', top: 8, left: 8 }}>
-          <div style={{
-            width: 20, height: 20, borderRadius: 4,
-            background: selected ? '#2dd4bf' : 'rgba(0,0,0,0.5)',
-            border: selected ? '2px solid #2dd4bf' : '2px solid rgba(255,255,255,0.7)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            {selected && (
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Featured star */}
       {photo.featured && (
         <div style={{ position: 'absolute', top: 8, right: 8, color: '#facc15' }}>
@@ -369,7 +323,7 @@ function PhotoCard({ photo, selected, onSelect }: {
           )}
         </div>
       )}
-    </div>
+    </button>
   )
 }
 
@@ -402,10 +356,10 @@ const CATEGORIES = ['All', 'Weddings', 'Portraits', 'Families', 'Couples', 'Bran
 
 export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPhoto[] }) {
   const [photos, setPhotos] = useState<LibraryPhoto[]>(initialPhotos)
-  const [activeTab, setActiveTab] = useState('library')
+  const [featuredOnly, setFeaturedOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
-  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [openId, setOpenId] = useState<number | null>(null)
   const [uploadState, setUploadState] = useState<UploadState>({ phase: 'idle' })
   const [dragging, setDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -413,28 +367,22 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
 
   const filtered = useMemo(() => {
     let list = photos
-    if (activeTab === 'starred') list = list.filter(p => p.featured)
+    if (featuredOnly) list = list.filter(p => p.featured)
     if (category !== 'All') list = list.filter(p => p.category?.toLowerCase() === category.toLowerCase())
     if (search.trim()) {
       const q = search.toLowerCase()
       list = list.filter(p => p.filename?.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q))
     }
     return list
-  }, [photos, activeTab, category, search])
+  }, [photos, featuredOnly, category, search])
 
   const groups = useMemo(() => groupByMonth(filtered), [filtered])
 
-  const toggleSelect = useCallback((id: number) => {
-    setSelected(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }, [])
+  const openPhoto = photos.find(p => p.id === openId)
 
   const runUpload = useCallback(async (files: File[]) => {
-    const imageFiles = files.filter(f => f.type.startsWith('image/'))
+    // Windows gives HEIC photos no type, so they are picked up by name and refused out loud.
+    const imageFiles = files.filter(f => f.type.startsWith('image/') || isUnsupportedImage(f))
     if (!imageFiles.length) return
 
     setUploadState({ phase: 'uploading', done: 0, total: imageFiles.length, errors: [] })
@@ -443,8 +391,8 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
 
     for (const file of imageFiles) {
       try {
-        const cat = category !== 'All' ? category.toLowerCase() : null
-        await uploadFile(file, cat)
+        if (isUnsupportedImage(file)) throw new Error('This kind of file is not supported. Export the photo as JPEG and upload that.')
+        await uploadPhotoToLibrary(file, { category: category !== 'All' ? category.toLowerCase() : null })
         done++
         setUploadState({ phase: 'uploading', done, total: imageFiles.length, errors: [...errors] })
       } catch (err) {
@@ -457,11 +405,12 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
     // Refresh photo list
     const res = await fetch('/api/photos?limit=500&depth=0&sort=-createdAt')
     if (res.ok) {
-      const data = await res.json() as { docs?: LibraryPhoto[] }
-      if (data.docs) setPhotos(data.docs)
+      const data = await res.json() as { docs?: Parameters<typeof toLibraryPhoto>[0][] }
+      if (data.docs) setPhotos(data.docs.map(toLibraryPhoto))
     }
 
-    setTimeout(() => setUploadState({ phase: 'idle' }), 3000)
+    // A failure stays on screen until she dismisses it.
+    if (!errors.length) setTimeout(() => setUploadState(s => (s.phase === 'done' ? { phase: 'idle' } : s)), 3000)
   }, [category])
 
   const onDragEnter = useCallback((e: React.DragEvent) => {
@@ -499,7 +448,20 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
     >
       {dragging && <DropOverlay />}
 
-      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <Sidebar featuredOnly={featuredOnly} onFeaturedOnly={setFeaturedOnly} />
+
+      {openPhoto && (
+        <PhotoDetails
+          key={openPhoto.id}
+          photo={openPhoto}
+          onSaved={saved => setPhotos(prev => prev.map(p => (p.id === saved.id ? saved : p)))}
+          onDeleted={id => {
+            setPhotos(prev => prev.filter(p => p.id !== id))
+            setOpenId(null)
+          }}
+          onClose={() => setOpenId(null)}
+        />
+      )}
 
       {/* Main */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowY: 'auto', height: '100vh' }}>
@@ -573,21 +535,28 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
 
           <button
             type="button"
-            onClick={() => setCategory('Starred')}
+            onClick={() => setFeaturedOnly(only => !only)}
+            aria-pressed={featuredOnly}
             style={{
               marginLeft: 'auto',
               display: 'flex', alignItems: 'center', gap: 5,
               padding: '5px 14px', borderRadius: 20, border: '1px solid',
               fontSize: 12, fontWeight: 500, cursor: 'pointer',
-              background: category === 'Starred' ? '#facc15' : 'transparent',
-              borderColor: category === 'Starred' ? '#facc15' : '#333',
-              color: category === 'Starred' ? '#000' : '#9b9a9a',
+              background: featuredOnly ? '#facc15' : 'transparent',
+              borderColor: featuredOnly ? '#facc15' : '#333',
+              color: featuredOnly ? '#000' : '#9b9a9a',
             }}
           >
-            <StarIcon filled={category === 'Starred'} />
+            <StarIcon filled={featuredOnly} />
             Featured
           </button>
         </div>
+
+        {category !== 'All' && (
+          <p style={{ margin: '12px 24px 0', fontSize: 12, color: '#9b9a9a' }}>
+            Photos you upload now are added to {category} and shown on your portfolio.
+          </p>
+        )}
 
         {/* Upload feedback */}
         {uploadState.phase === 'done' && (
@@ -603,6 +572,15 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
                 {uploadState.errors.map((e, i) => <li key={i}>{e}</li>)}
               </ul>
             )}
+            {uploadState.errors.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setUploadState({ phase: 'idle' })}
+                style={{ marginTop: 6, background: 'none', border: 'none', padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}
+              >
+                Dismiss
+              </button>
+            )}
           </div>
         )}
 
@@ -614,24 +592,6 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
           </div>
         ) : (
           <div style={{ padding: '24px', flex: 1 }}>
-            {/* Selection bar */}
-            {selected.size > 0 && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '10px 16px', marginBottom: 20, borderRadius: 8,
-                background: '#1e1e1e', border: '1px solid #2a2a2a',
-              }}>
-                <span style={{ fontSize: 13, color: '#e6e1de' }}>{selected.size} selected</span>
-                <button
-                  type="button"
-                  onClick={() => setSelected(new Set())}
-                  style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#9b9a9a', fontSize: 12, cursor: 'pointer' }}
-                >
-                  Clear
-                </button>
-              </div>
-            )}
-
             {groups.length === 0 ? (
               <p style={{ color: '#555', fontSize: 14 }}>No photos match your filters.</p>
             ) : (
@@ -641,7 +601,7 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
                     <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#9b9a9a', letterSpacing: 0.5 }}>
                       {group.label.toUpperCase()}
                     </h2>
-                    <span style={{ fontSize: 12, color: '#444' }}>{group.photos.length} photos</span>
+                    <span style={{ fontSize: 12, color: '#444' }}>{group.photos.length} {group.photos.length === 1 ? 'photo' : 'photos'}</span>
                     <div style={{ flex: 1, height: 1, background: '#1e1e1e' }} />
                   </div>
                   <div style={{
@@ -650,12 +610,7 @@ export function PhotoLibraryClient({ initialPhotos }: { initialPhotos: LibraryPh
                     gap: 6,
                   }}>
                     {group.photos.map(p => (
-                      <PhotoCard
-                        key={p.id}
-                        photo={p}
-                        selected={selected.has(p.id)}
-                        onSelect={toggleSelect}
-                      />
+                      <PhotoCard key={p.id} photo={p} onOpen={setOpenId} />
                     ))}
                   </div>
                 </div>
