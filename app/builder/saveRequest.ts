@@ -25,11 +25,14 @@ export async function saveRequest(url: string, init: RequestInit): Promise<strin
 type DraftPage = { id: string | number; title?: string; published?: boolean; draftContent?: unknown }
 
 /**
- * Publishes every unpublished page and every saved draft. Reads fresh pages, since the list
- * on screen is loaded without the draft field. `approve` is shown what would go live and can
- * stop it. Returns null when nothing went wrong.
+ * Publishes every saved draft and every page that is not live. Reads fresh pages, since the
+ * list on screen is loaded without the draft field. `approve` is asked about the two groups
+ * separately, so a page taken offline stays there while other changes go live. Returns null
+ * when nothing went wrong.
  */
-export async function publishAllPages(approve?: (lines: string[]) => boolean): Promise<string | null> {
+export async function publishAllPages(
+  approve?: (titles: string[], kind: 'changes' | 'offline') => boolean,
+): Promise<string | null> {
   let pages: DraftPage[]
   try {
     const res = await fetch('/api/pages?limit=100&depth=0', { credentials: 'include' })
@@ -39,10 +42,13 @@ export async function publishAllPages(approve?: (lines: string[]) => boolean): P
     return OFFLINE
   }
 
-  const waiting = pages.filter((page) => !page.published || page.draftContent != null)
+  const agreed = (group: DraftPage[], kind: 'changes' | 'offline') =>
+    group.length > 0 && (!approve || approve(group.map((page) => page.title ?? `page ${page.id}`), kind)) ? group : []
+  const waiting = [
+    ...agreed(pages.filter((page) => page.published && page.draftContent != null), 'changes'),
+    ...agreed(pages.filter((page) => !page.published), 'offline'),
+  ]
   if (waiting.length === 0) return null
-  const lines = waiting.map((page) => `${page.title ?? `page ${page.id}`} (${page.published ? 'saved changes' : 'not live yet'})`)
-  if (approve && !approve(lines)) return null
 
   const results = await Promise.all(
     waiting.map(async (page) => ({
