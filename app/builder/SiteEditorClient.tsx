@@ -9,6 +9,7 @@ import { DEFAULT_THEME } from '@/app/lib/siteTheme'
 import { getTemplateContent } from './templates'
 import type { SiteTheme } from '@/app/lib/siteTheme'
 import { saveRequest, publishAllPages } from './saveRequest'
+import { homeAndAboutLinks } from '@/app/lib/homeAndAboutLinks'
 
 // System font stack matches Pixieset's clean UI look
 const ui = "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
@@ -962,8 +963,7 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
               {/* eslint-disable @next/next/no-html-link-for-pages */}
               {[
                 { label: 'Site Config', href: '/site-settings' },
-                { label: 'Hero Slides', href: '/admin/globals/hero-slides'  },
-                { label: 'About Page',  href: '/admin/globals/about-page'   },
+                ...homeAndAboutLinks(pages),
               ].map(item => (
                 <a key={item.href} href={item.href}
                   style={{ display: 'block', padding: '0.55rem 0.75rem', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 7, color: '#c4bfb9', textDecoration: 'none', fontFamily: ui, fontSize: '0.83rem' }}
