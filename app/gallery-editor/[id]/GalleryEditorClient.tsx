@@ -18,7 +18,6 @@ type Props = {
   initialCategory: string
   initialStatus: string
   initialTapedStyle: boolean
-  initialFeatured: boolean
   initialIsPasswordProtected: boolean
   initialPasswordSet: boolean
   initialAllowDownload: boolean
@@ -46,7 +45,6 @@ export function GalleryEditorClient({
   initialCategory,
   initialStatus,
   initialTapedStyle,
-  initialFeatured,
   initialIsPasswordProtected,
   initialPasswordSet,
   initialAllowDownload,
@@ -70,7 +68,6 @@ export function GalleryEditorClient({
   const [category, setCategory] = useState(initialCategory)
   const [status, setStatus] = useState(initialStatus)
   const [tapedStyle, setTapedStyle] = useState(initialTapedStyle)
-  const [featured, setFeatured] = useState(initialFeatured)
   const [isPasswordProtected, setIsPasswordProtected] = useState(initialIsPasswordProtected)
   const [allowDownload, setAllowDownload] = useState(initialAllowDownload)
   const [favoritesEnabled, setFavoritesEnabled] = useState(initialFavoritesEnabled)
@@ -363,7 +360,6 @@ export function GalleryEditorClient({
           slug: slug.trim() || undefined,
           category,
           status: targetStatus,
-          featured,
           tapedStyle,
           isPasswordProtected,
           allowDownload,
@@ -446,7 +442,7 @@ export function GalleryEditorClient({
     autoSaveTimer.current = setTimeout(() => { void save() }, 2500)
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasChanges, saving, uploading, title, slug, category, status, featured, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, passwordReady, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
+  }, [hasChanges, saving, uploading, title, slug, category, status, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, passwordReady, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
 
   // Warn before closing/navigating away with unsaved changes
   useEffect(() => {
@@ -1100,20 +1096,6 @@ export function GalleryEditorClient({
                     <div>
                       <div style={{ fontSize: '0.82rem', fontWeight: 500, color: '#d6d1ce', fontFamily: ui }}>Taped style</div>
                       <div style={{ fontSize: '0.7rem', color: '#4b4b4b', fontFamily: ui, marginTop: '0.1rem' }}>Editorial look with tape corners</div>
-                    </div>
-                  </label>
-
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={featured}
-                      onChange={e => setField(setFeatured)(e.target.checked)}
-                      style={{ width: 15, height: 15, accentColor: '#1db954', cursor: 'pointer', flexShrink: 0 }}
-                      aria-label="Featured on homepage"
-                    />
-                    <div>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 500, color: '#d6d1ce', fontFamily: ui }}>Featured on homepage</div>
-                      <div style={{ fontSize: '0.7rem', color: '#4b4b4b', fontFamily: ui, marginTop: '0.1rem' }}>Show in homepage portfolio section</div>
                     </div>
                   </label>
                 </div>

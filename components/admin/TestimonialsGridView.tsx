@@ -9,7 +9,6 @@ type TestimonialDoc = {
   clientName?: string | null
   quote?: string | null
   sessionType?: string | null
-  featured?: boolean | null
   displayOrder?: number | null
 }
 
@@ -94,19 +93,6 @@ const css = {
     lineHeight: 1.3,
     flex: 1,
   } as React.CSSProperties,
-  featuredBadge: {
-    flexShrink: 0,
-    padding: '0.14rem 0.45rem',
-    background: 'rgba(155,154,154,0.14)',
-    border: '1px solid rgba(155,154,154,0.25)',
-    borderRadius: '3px',
-    fontSize: '0.58rem',
-    letterSpacing: '0.1em',
-    textTransform: 'uppercase' as const,
-    color: '#d6d1ce',
-    fontWeight: 500,
-    whiteSpace: 'nowrap' as const,
-  } as React.CSSProperties,
   quoteText: {
     fontSize: '0.78rem',
     color: 'var(--theme-text-dim, #9b9a9a)',
@@ -178,13 +164,10 @@ export function TestimonialsGridView() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
-  const [featuredOnly, setFeaturedOnly] = useState(false)
   const [loading, setLoading] = useState(true)
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [togglingIds, setTogglingIds] = useState<Set<number>>(new Set())
   const [loadError, setLoadError] = useState('')
-  const [toggleError, setToggleError] = useState('')
 
   useEffect(() => {
     if (searchTimeout.current) clearTimeout(searchTimeout.current)
@@ -216,9 +199,6 @@ export function TestimonialsGridView() {
     if (typeFilter !== 'all') {
       params.append('where[sessionType][equals]', typeFilter)
     }
-    if (featuredOnly) {
-      params.append('where[featured][equals]', 'true')
-    }
 
     loadJson<{ docs?: TestimonialDoc[]; totalDocs?: number; totalPages?: number }>(`/api/testimonials?${params.toString()}`)
       .then(data => {
@@ -233,44 +213,7 @@ export function TestimonialsGridView() {
         setLoading(false)
         setLoadError(loadMessage(err))
       })
-  }, [debouncedSearch, typeFilter, featuredOnly, page])
-
-  const toggleHomepage = async (e: React.MouseEvent, t: TestimonialDoc) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (togglingIds.has(t.id)) return
-    setTogglingIds(prev => new Set([...prev, t.id]))
-    try {
-      const res = await fetch(`/api/testimonials/${t.id}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ featured: !t.featured }),
-      })
-      if (res.ok) {
-        setTestimonials(prev => prev.map(item =>
-          item.id === t.id ? { ...item, featured: !item.featured } : item
-        ))
-        // If "Homepage only" filter is active and we just un-featured, remove from list
-        if (featuredOnly && t.featured) {
-          setTestimonials(prev => prev.filter(item => item.id !== t.id))
-          setTotal(n => n - 1)
-        }
-      } else {
-        setToggleError("Couldn't save - please try again.")
-        setTimeout(() => setToggleError(''), 3500)
-      }
-    } catch {
-      setToggleError("Couldn't save - please try again.")
-      setTimeout(() => setToggleError(''), 3500)
-    } finally {
-      setTogglingIds(prev => {
-        const next = new Set(prev)
-        next.delete(t.id)
-        return next
-      })
-    }
-  }
+  }, [debouncedSearch, typeFilter, page])
 
   return (
     <div style={css.root}>
@@ -314,24 +257,9 @@ export function TestimonialsGridView() {
             {type === 'all' ? 'All Types' : type}
           </button>
         ))}
-        <span style={{ width: '1px', height: '16px', background: 'var(--theme-elevation-300, #2a2a2a)', margin: '0 0.2rem' }} />
-        <button
-          style={{
-            ...filterBtn(featuredOnly),
-            ...(featuredOnly ? { background: 'rgba(155,154,154,0.2)', borderColor: 'rgba(155,154,154,0.35)', color: '#d6d1ce' } : {}),
-          }}
-          aria-pressed={featuredOnly}
-          onClick={() => {
-            setFeaturedOnly(f => !f)
-            setPage(1)
-          }}
-        >
-          Homepage only
-        </button>
       </div>
 
       {loadError && <div role="alert" style={{ marginBottom: '0.75rem', padding: '0.55rem 0.75rem', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 4, fontSize: '0.8rem', color: '#f0a3a3' }}>{loadError}</div>}
-      {toggleError && <div role="alert" style={{ marginBottom: '0.75rem', padding: '0.55rem 0.75rem', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 4, fontSize: '0.8rem', color: '#f0a3a3' }}>{toggleError}</div>}
 
       {/* Grid */}
       {loading ? (
@@ -342,7 +270,7 @@ export function TestimonialsGridView() {
         </div>
       ) : loadError ? null : testimonials.length === 0 ? (
         <div style={css.empty}>
-          {debouncedSearch || typeFilter !== 'all' || featuredOnly
+          {debouncedSearch || typeFilter !== 'all'
             ? 'No testimonials match your filters.'
             : 'No testimonials yet. Click New Testimonial above to add your first one.'}
         </div>
@@ -358,34 +286,6 @@ export function TestimonialsGridView() {
             >
               <div style={css.cardTop}>
                 <div style={css.clientName}>{t.clientName ?? 'Unnamed'}</div>
-                <button
-                  type="button"
-                  onClick={(e) => { void toggleHomepage(e, t) }}
-                  title={t.featured ? 'On homepage - click to remove' : 'Click to show on homepage'}
-                  aria-label={t.featured ? 'Remove from homepage' : 'Show on homepage'}
-                  aria-pressed={t.featured ?? false}
-                  style={{
-                    flexShrink: 0,
-                    padding: '0.14rem 0.45rem',
-                    background: t.featured ? 'rgba(155,154,154,0.14)' : 'transparent',
-                    border: t.featured
-                      ? '1px solid rgba(155,154,154,0.25)'
-                      : '1px dashed rgba(155,154,154,0.2)',
-                    borderRadius: '3px',
-                    fontSize: '0.58rem',
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase' as const,
-                    color: t.featured ? '#d6d1ce' : 'rgba(155,154,154,0.4)',
-                    fontWeight: t.featured ? 500 : 400,
-                    whiteSpace: 'nowrap' as const,
-                    cursor: togglingIds.has(t.id) ? 'wait' : 'pointer',
-                    opacity: togglingIds.has(t.id) ? 0.5 : 1,
-                    fontFamily: 'inherit',
-                    transition: 'background 0.15s, color 0.15s, border-color 0.15s',
-                  }}
-                >
-                  Homepage
-                </button>
               </div>
               {t.quote && (
                 <div style={css.quoteText}>&ldquo;{t.quote}&rdquo;</div>

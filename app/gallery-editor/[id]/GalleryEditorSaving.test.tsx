@@ -34,7 +34,6 @@ const props: Props = {
   initialCategory: 'weddings',
   initialStatus: 'published',
   initialTapedStyle: false,
-  initialFeatured: false,
   initialIsPasswordProtected: false,
   initialPasswordSet: false,
   initialAllowDownload: false,

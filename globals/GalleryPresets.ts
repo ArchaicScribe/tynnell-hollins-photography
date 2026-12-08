@@ -52,12 +52,13 @@ export const GalleryPresets: GlobalConfig = {
       },
     },
     {
+      // No longer used (see `featured` on Galleries). Hidden, and kept so the
+      // stored column is not dropped.
       name: 'defaultFeatured',
       type: 'checkbox',
-      label: 'Default to Show on Homepage',
       defaultValue: false,
       admin: {
-        description: 'New galleries start featured on the homepage.',
+        hidden: true,
       },
     },
     {

@@ -26,7 +26,6 @@ type GalleryPresetsData = {
   defaultCategory: string
   defaultStatus: string
   defaultTapedStyle: boolean
-  defaultFeatured: boolean
   defaultAllowDownload: boolean
 }
 
@@ -749,12 +748,6 @@ export function SiteSettingsClient({
             description="New galleries start with the editorial taped-photo look already turned on."
             checked={presets.defaultTapedStyle}
             onChange={(v) => setPreset('defaultTapedStyle', v)}
-          />
-          <CheckboxField
-            label="Default to Show on Homepage"
-            description="New galleries start featured on the homepage."
-            checked={presets.defaultFeatured}
-            onChange={(v) => setPreset('defaultFeatured', v)}
           />
           <CheckboxField
             label="Default to Allow Photo Downloads"

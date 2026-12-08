@@ -306,9 +306,6 @@ export interface Gallery {
    * Display this gallery with the editorial taped-photo look (each photo on a cream mat with tape corners and a slight tilt). Leave off for a clean grid.
    */
   tapedStyle?: boolean | null;
-  /**
-   * Turn on to feature this gallery on your homepage.
-   */
   featured?: boolean | null;
   displayOrder?: number | null;
   isPasswordProtected?: boolean | null;
@@ -349,9 +346,6 @@ export interface Testimonial {
    * Optional photo to show with this testimonial on the Testimonials page. Pick from your photo library.
    */
   photo?: (number | null) | Photo;
-  /**
-   * When checked, this testimonial appears in the Testimonials section on your homepage. Uncheck to keep it off the homepage (it will still appear on your full Testimonials page).
-   */
   featured?: boolean | null;
   /**
    * Controls the order testimonials appear, both on the homepage and the full Testimonials page. 1 shows first, 2 shows second, and so on. Leave blank and they display in the order they were added.
@@ -1339,9 +1333,6 @@ export interface GalleryPreset {
    * New galleries start with the editorial taped-photo look already turned on.
    */
   defaultTapedStyle?: boolean | null;
-  /**
-   * New galleries start featured on the homepage.
-   */
   defaultFeatured?: boolean | null;
   /**
    * New galleries start with client photo downloads turned on.
