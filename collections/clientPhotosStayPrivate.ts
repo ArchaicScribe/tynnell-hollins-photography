@@ -9,8 +9,8 @@ const isClientGallery = (gallery: Gallery | undefined): gallery is Gallery =>
   Boolean(gallery) && (gallery!.isPasswordProtected === true || isGalleryExpired(gallery!.expiresAt))
 
 // Public photo lists hide a client's photos only while they sit in a private gallery, so a photo
-// that leaves its last gallery loses its category and cannot turn up there. A photo she put on
-// the homepage is public by her own choice and is left alone.
+// that leaves its last gallery loses its category and cannot turn up there. A photo she
+// featured is public by her own choice and is left alone.
 async function keepOffPublicLists(req: PayloadRequest, leaving: number[], galleries: Gallery[]) {
   const stillHeld = new Set(galleries.flatMap(galleryPhotoIds))
   const loose = leaving.filter((id) => !stillHeld.has(id))

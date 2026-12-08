@@ -185,11 +185,11 @@ export const Photos: CollectionConfig = {
     {
       name: 'featured',
       type: 'checkbox',
-      label: 'Show on Homepage',
+      label: 'Feature This Photo',
       defaultValue: false,
       admin: {
         description:
-          'Turn on to feature this photo in the portfolio preview section on your homepage. Up to 6 photos are shown.',
+          'Featured photos appear in the row of photos at the bottom of your pages. Up to six are shown.',
       },
     },
     {

@@ -215,7 +215,7 @@ export interface Photo {
    */
   caption?: string | null;
   /**
-   * Turn on to feature this photo in the portfolio preview section on your homepage. Up to 6 photos are shown.
+   * Featured photos appear in the row of photos at the bottom of your pages. Up to six are shown.
    */
   featured?: boolean | null;
   /**

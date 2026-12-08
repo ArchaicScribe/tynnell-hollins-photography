@@ -406,7 +406,7 @@ The Payload admin sidebar is organized into four groups:
   - Drag a tile to reorder (grid order = order on the public album), remove a photo, or set the cover photo from the grid (writes `coverPhoto`)
   - Drag image files onto the grid (or Browse) to upload via presign -> R2 -> ingest with NO category on purpose (a category would publish a client photo to the public portfolio, even from a private gallery; `/gallery-editor` uploads do the same); file-drop vs tile-reorder is disambiguated by the drag payload
 - `PhotoEditHeader`: registered on `Photos` as a top `ui` field, `admin.components.Field` (photo edit revamp)
-  - Large preview (with onError fallback), filename + dimensions/size/type, category badge, interactive Feature-on-homepage toggle (bound to the form via `useField`), and gallery membership pills. Payload still owns Save, validation, and the upload field
+  - Large preview (with onError fallback), filename + dimensions/size/type, category badge, interactive Feature toggle (bound to the form via `useField`; featured photos fill the footer photo strip), and gallery membership pills. Payload still owns Save, validation, and the upload field
 - Galleries and Testimonials have no homepage switch (removed 2026-12-08): the home page is built in the website editor and nothing read them. The `featured` columns stay, hidden. Photos `featured` is still used (the photo strip in the footer)
 - `TestimonialsGridView`: registered on `Testimonials` collection under `admin.components.views.list.Component` (TYN-198)
   - Card grid: client name (heading), italic quote excerpt (3-line clamp), session type badge, display order number

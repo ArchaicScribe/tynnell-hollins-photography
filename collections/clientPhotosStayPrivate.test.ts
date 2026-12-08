@@ -64,7 +64,7 @@ describe('a client\'s photos stay off the public site', () => {
     expect(photos[1].category).toBeNull()
   })
 
-  it('without touching photos she shows elsewhere or put on the homepage herself', async () => {
+  it('without touching photos she shows elsewhere or featured herself', async () => {
     await deleteGallery(5)
 
     expect(photos[2].category).toBe('family')
