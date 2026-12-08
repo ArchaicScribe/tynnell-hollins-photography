@@ -10,7 +10,7 @@ const site = {
   title: 'Tynnell Hollins Photography', tagline: '', email: '', phone: '', instagramUrl: '', facebookUrl: '',
   tiktokUrl: '', pinterestUrl: '', footerBio: '', footerLocation: '', freebieTitle: '', freebieUrl: '', menuCards: [],
 }
-const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultFeatured: false, defaultAllowDownload: false }
+const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultAllowDownload: false }
 const templates = {
   shareSubject: '', shareHeading: '', shareBody: '', shareButtonLabel: '',
   reminderSubject: '', reminderHeading: '', reminderBody: '', reminderButtonLabel: '', reminderDaysBefore: '3',

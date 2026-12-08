@@ -51,7 +51,6 @@ export default async function SiteSettingsPage() {
         defaultCategory: galleryPresets.defaultCategory ?? '',
         defaultStatus: galleryPresets.defaultStatus ?? 'draft',
         defaultTapedStyle: galleryPresets.defaultTapedStyle ?? false,
-        defaultFeatured: galleryPresets.defaultFeatured ?? false,
         defaultAllowDownload: galleryPresets.defaultAllowDownload ?? false,
       }}
       initialEmailTemplates={{

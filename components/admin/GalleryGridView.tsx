@@ -18,7 +18,6 @@ type GalleryDoc = {
   slug?: string | null
   category?: string | null
   status?: string | null
-  featured?: boolean | null
   updatedAt?: string | null
   coverPhoto?: CoverPhoto | number | null
   photos?: { photo?: number | object | null; id?: string | null }[] | null
@@ -43,7 +42,6 @@ export function GalleryGridView() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [toggleError, setToggleError] = useState('')
-  const [togglingIds, setTogglingIds] = useState<Set<number>>(new Set())
   const [dragIdx, setDragIdx] = useState<number | null>(null)
   const [overIdx, setOverIdx] = useState<number | null>(null)
   const [reordering, setReordering] = useState(false)
@@ -82,22 +80,6 @@ export function GalleryGridView() {
         setLoadError(loadMessage(err))
       })
   }, [debouncedSearch, category, statusFilter, page, reloads])
-
-  const toggleFeatured = useCallback(async (e: React.MouseEvent, gallery: GalleryDoc) => {
-    e.preventDefault(); e.stopPropagation()
-    if (togglingIds.has(gallery.id)) return
-    setTogglingIds(prev => new Set([...prev, gallery.id]))
-    try {
-      const res = await fetch(`/api/galleries/${gallery.id}`, {
-        method: 'PATCH', credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ featured: !gallery.featured }),
-      })
-      if (res.ok) setGalleries(prev => prev.map(g => g.id === gallery.id ? { ...g, featured: !g.featured } : g))
-      else { setToggleError("Couldn't save - please try again."); setTimeout(() => setToggleError(''), 3500) }
-    } catch { setToggleError("Couldn't save - please try again."); setTimeout(() => setToggleError(''), 3500) }
-    finally { setTogglingIds(prev => { const n = new Set(prev); n.delete(gallery.id); return n }) }
-  }, [togglingIds])
 
   const canReorder = totalPages === 1 && !debouncedSearch && !category && !statusFilter && !loading
 
@@ -265,31 +247,6 @@ export function GalleryGridView() {
                         <span style={{ fontSize: '0.6rem', letterSpacing: '0.12em', textTransform: 'uppercase' }}>No cover</span>
                       </div>
                     )}
-
-                    {/* Featured badge (top-right) */}
-                    <button
-                      type="button"
-                      onClick={e => { e.stopPropagation(); void toggleFeatured(e, gallery) }}
-                      disabled={togglingIds.has(gallery.id)}
-                      aria-busy={togglingIds.has(gallery.id)}
-                      aria-pressed={gallery.featured ?? false}
-                      aria-label={gallery.featured ? 'Remove from homepage' : 'Feature on homepage'}
-                      title={gallery.featured ? 'Featured on homepage' : 'Click to feature on homepage'}
-                      style={{
-                        position: 'absolute', top: '0.5rem', right: '0.5rem',
-                        padding: '0.18rem 0.45rem',
-                        background: gallery.featured ? 'rgba(212,175,55,0.9)' : 'rgba(0,0,0,0.5)',
-                        border: 'none', borderRadius: '3px',
-                        fontSize: '0.58rem', letterSpacing: '0.1em', textTransform: 'uppercase',
-                        color: gallery.featured ? '#0c0c0c' : 'rgba(255,255,255,0.35)',
-                        fontWeight: gallery.featured ? 700 : 400,
-                        cursor: togglingIds.has(gallery.id) ? 'wait' : 'pointer',
-                        opacity: togglingIds.has(gallery.id) ? 0.5 : 1,
-                        fontFamily: 'inherit',
-                      }}
-                    >
-                      Featured
-                    </button>
 
                     {/* Drag dots overlay */}
                     {canReorder && (

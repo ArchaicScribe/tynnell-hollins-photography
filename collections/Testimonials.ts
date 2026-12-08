@@ -22,7 +22,7 @@ export const Testimonials: CollectionConfig = {
     useAsTitle: 'clientName',
     description:
       'Reviews and quotes from your clients, shown on your homepage and testimonials page.',
-    defaultColumns: ['clientName', 'sessionType', 'featured', 'displayOrder', 'updatedAt'],
+    defaultColumns: ['clientName', 'sessionType', 'displayOrder', 'updatedAt'],
     components: {
       views: {
         list: {
@@ -93,14 +93,13 @@ export const Testimonials: CollectionConfig = {
       },
     },
     {
+      // Nothing on the live site reads this: the home page is built in the
+      // website editor. Hidden, and kept so the stored column is not dropped.
       name: 'featured',
       type: 'checkbox',
-      label: 'Show on Homepage',
       defaultValue: false,
       admin: {
-        description:
-          'When checked, this testimonial appears in the Testimonials section on your homepage. Uncheck to keep it off the homepage (it will still appear on your full Testimonials page).',
-        position: 'sidebar',
+        hidden: true,
       },
     },
     {

@@ -11,7 +11,6 @@ const FIELDS = [
   'defaultCategory',
   'defaultStatus',
   'defaultTapedStyle',
-  'defaultFeatured',
   'defaultAllowDownload',
 ] as const
 

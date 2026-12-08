@@ -95,7 +95,6 @@ export default async function GalleryEditorPage({ params, searchParams }: Props)
       initialCategory={gallery.category ?? 'portraits'}
       initialStatus={gallery.status ?? 'published'}
       initialTapedStyle={gallery.tapedStyle ?? false}
-      initialFeatured={gallery.featured ?? false}
       initialIsPasswordProtected={gallery.isPasswordProtected ?? false}
       initialPasswordSet={typeof gallery.password === 'string' && gallery.password.length > 0}
       initialAllowDownload={gallery.allowDownload ?? false}

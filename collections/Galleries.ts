@@ -34,7 +34,7 @@ const autoSlugFromTitle: CollectionBeforeValidateHook = ({ data = {} }) => {
 }
 
 // Apply Gallery Presets (TYN-323) on creation only - fills in status,
-// tapedStyle, featured, and allowDownload when the create request does not
+// tapedStyle, and allowDownload when the create request does not
 // already specify them, so the "New Collection" modals don't have to be
 // rebuilt with pickers for every preset-able field. Never overrides a value
 // the client actually sent. Best-effort: falls through to the field's own
@@ -46,7 +46,6 @@ const applyGalleryPresets: CollectionBeforeValidateHook = async ({ data = {}, op
     if (data.category === undefined && presets.defaultCategory) data.category = presets.defaultCategory
     if (data.status === undefined && presets.defaultStatus) data.status = presets.defaultStatus
     if (data.tapedStyle === undefined) data.tapedStyle = presets.defaultTapedStyle ?? false
-    if (data.featured === undefined) data.featured = presets.defaultFeatured ?? false
     if (data.allowDownload === undefined) data.allowDownload = presets.defaultAllowDownload ?? false
   } catch (err) {
     console.warn('[galleries] failed to apply gallery presets on create (non-fatal):', err)
@@ -114,7 +113,7 @@ export const Galleries: CollectionConfig = {
     useAsTitle: 'title',
     description:
       'Curated collections of photos shown on your Portfolio page. Each gallery has a category, a cover photo, and a set of photos.',
-    defaultColumns: ['coverPhoto', 'title', 'category', 'featured', 'updatedAt'],
+    defaultColumns: ['coverPhoto', 'title', 'category', 'updatedAt'],
     components: {
       views: {
         list: {
@@ -275,12 +274,12 @@ export const Galleries: CollectionConfig = {
       },
     },
     {
-      // No defaultValue - see the note on `status` above.
+      // Nothing on the site reads this: the home page is built in the website
+      // editor. Hidden, and kept so the stored column is not dropped.
       name: 'featured',
       type: 'checkbox',
-      label: 'Show on Homepage',
       admin: {
-        description: 'Turn on to feature this gallery on your homepage.',
+        hidden: true,
       },
     },
     {
