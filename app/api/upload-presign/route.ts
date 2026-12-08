@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import config from '@payload-config'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { MAX_PHOTO_BYTES } from '@/app/lib/uploadKey'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,10 +47,12 @@ export async function POST(request: Request) {
 
   let filename: string
   let contentType: string
+  let size: unknown
   try {
     const body = await request.json()
     filename = body?.filename
     contentType = body?.contentType
+    size = body?.size
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
@@ -75,6 +78,20 @@ export async function POST(request: Request) {
     )
   }
 
+  if (size === 0) {
+    return NextResponse.json({ error: 'That file is empty. Export the photo again, then upload it.' }, { status: 400 })
+  }
+  // Only a page loaded before sizes were sent leaves it out.
+  if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) {
+    return NextResponse.json({ error: 'Please reload the page and try the upload again.' }, { status: 400 })
+  }
+  if (size > MAX_PHOTO_BYTES) {
+    return NextResponse.json(
+      { error: `That photo is too large (${Math.ceil(size / 1024 / 1024)} MB). The limit is 200 MB.` },
+      { status: 413 }
+    )
+  }
+
   // Use a temp/ prefix with a UUID so the key is unguessable and easy to clean up
   const key = `temp/${crypto.randomUUID()}-${Date.now()}.${storedExt}`
 
@@ -89,6 +106,7 @@ export async function POST(request: Request) {
       Bucket: process.env.R2_BUCKET ?? 'tynnell-hollins-photos',
       Key: key,
       ContentType: contentType,
+      ContentLength: size,
     })
     // 10-minute window: enough for a slow connection uploading a large RAW/JPEG
     // The type must be named in signableHeaders: otherwise only the host is signed and the
