@@ -484,7 +484,7 @@ export interface Page {
   showInNav?: boolean | null;
   isHomepage?: boolean | null;
   /**
-   * Make this page render at one of your real site routes instead of its own URL. Only one page can be promoted to a given route at a time.
+   * Make this page render at one of your real site routes instead of its own URL. A page that already holds the route is taken offline.
    */
   promotedRoute?: ('about' | 'portfolio' | 'services' | 'testimonials' | 'contact' | 'blog') | null;
   updatedAt: string;

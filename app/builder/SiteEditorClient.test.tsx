@@ -36,6 +36,15 @@ describe('the website editor', () => {
 })
 
 describe('the website editor page list', () => {
+  // Visitors would get the old built-in page, since only a live page is shown at the address.
+  it('does not offer to put a page that is not live in place of a real one', async () => {
+    render(<SiteEditorClient initialTheme={DEFAULT_THEME} initialPages={[{ id: 8, title: 'Half written', slug: 'draft', published: false }]} />)
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /options for Half written/i })) })
+
+    expect(screen.queryByRole('button', { name: /Replace \/about/ })).toBeNull()
+  })
+
   it('takes a published page offline once she confirms', async () => {
     const sent = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ docs: [] }), { status: 200 }))
     vi.stubGlobal('fetch', sent)
