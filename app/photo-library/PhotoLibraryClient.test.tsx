@@ -135,6 +135,8 @@ describe('the photo library', () => {
     fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } })
     await waitFor(() => expect(sent('POST', '/api/photos/ingest')).toHaveLength(1))
     expect(bodyOf('POST', '/api/photos/ingest').category).toBeNull()
+    // The upload link is only made for a stated size.
+    expect(bodyOf('POST', '/api/upload-presign').size).toBe(file.size)
   })
 
   it('says an iPhone HEIC photo cannot be uploaded instead of doing nothing', async () => {
