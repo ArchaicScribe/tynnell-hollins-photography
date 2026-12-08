@@ -66,6 +66,8 @@ describe('sending a message', () => {
     send()
 
     await waitFor(() => expect(thankYou()).not.toBeNull())
+    // Someone using a screen reader hears that it was sent.
+    expect(screen.getByRole('status')).toHaveFocus()
     expect(screen.queryByTestId('turnstile')).toBeNull()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/coming-soon-inquiry')
     expect(sent()).toMatchObject({ name: 'Sam', email: 'sam@example.com', phone: '555-123-4567', eventDate: '2027-06-14', message: 'Hello', website: '' })
