@@ -20,7 +20,7 @@ describe('favorites lists', () => {
   // deleted unless they go first.
   it('are deleted along with their gallery', async () => {
     const remove = vi.fn().mockResolvedValue({ docs: [] })
-    const req = { payload: { delete: remove } } as unknown as PayloadRequest
+    const req = { payload: { delete: remove, findByID: async () => ({ id: 5 }) } } as unknown as PayloadRequest
 
     for (const hook of Galleries.hooks?.beforeDelete ?? []) {
       await hook({ id: 5, req } as unknown as Parameters<typeof hook>[0])

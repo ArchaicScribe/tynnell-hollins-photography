@@ -17,14 +17,37 @@ beforeAll(() => {
 })
 afterAll(() => { process.env = { ...env } })
 
-const presign = async (body: unknown) =>
-  (await POST(new Request('https://x.test/api/upload-presign', { method: 'POST', body: JSON.stringify(body) }))).json()
+const ask = (body: unknown) =>
+  POST(new Request('https://x.test/api/upload-presign', { method: 'POST', body: JSON.stringify(body) }))
+const presign = async (body: object) => (await ask({ size: 1000, ...body })).json()
+const signedHeaders = (uploadUrl: string) => new URL(uploadUrl).searchParams.get('X-Amz-SignedHeaders')!.split(';')
 
 describe('POST /api/upload-presign', () => {
   it('signs the file type, so the link cannot store a web page', async () => {
     const { uploadUrl } = await presign({ filename: 'a.jpg', contentType: 'image/jpeg' })
 
-    expect(new URL(uploadUrl).searchParams.get('X-Amz-SignedHeaders')!.split(';')).toContain('content-type')
+    expect(signedHeaders(uploadUrl)).toContain('content-type')
+  })
+
+  it('signs the size, so the link cannot store a bigger file than was declared', async () => {
+    const { uploadUrl } = await presign({ filename: 'a.jpg', contentType: 'image/jpeg' })
+
+    expect(signedHeaders(uploadUrl)).toContain('content-length')
+  })
+
+  it('makes no link for a file over 200 MB', async () => {
+    const res = await ask({ filename: 'a.jpg', contentType: 'image/jpeg', size: 200 * 1024 * 1024 + 1 })
+
+    expect(res.status).toBe(413)
+    expect(await res.json()).not.toHaveProperty('uploadUrl')
+  })
+
+  // A link made without a size would take a file of any size.
+  it('makes no link when the size is left out', async () => {
+    const res = await ask({ filename: 'a.jpg', contentType: 'image/jpeg' })
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).not.toHaveProperty('uploadUrl')
   })
 
   it('names the stored file after its type, not after the name it was sent with', async () => {

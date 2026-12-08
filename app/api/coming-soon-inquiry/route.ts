@@ -1,15 +1,52 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
-import { isValidEmail, isValidPhone, escapeHtml, oneLine } from '@/app/lib/validation'
-import { comingSoonRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { createHash } from 'crypto'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { isValidEmail, isValidPhone, escapeHtml, oneLine, CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
+import { comingSoonRatelimit, contactAckRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
+import { ackName } from '@/app/lib/ackWords'
+import { getActiveOoo } from '@/app/lib/availability'
+import { getEmailBrand } from '@/app/lib/emailBrand'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { verifyTurnstile } from '@/app/lib/turnstile'
-import { comingSoonInquiryEmailHtml } from '@/app/lib/emails'
+import { comingSoonInquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
 import { EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
+import { saveInquiry, markInquiryEmailed } from '@/app/lib/inquiryRecord'
 
 export const dynamic = 'force-dynamic'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
+
+// The visitor's own copy. Their message has already reached her, so nothing here may fail it. If
+// the time off cannot be read, nothing is sent rather than a promise of a reply she cannot keep.
+async function confirmToVisitor(name: string, email: string, studio: string) {
+  try {
+    // Anyone can type any address, so each one only gets a few of these a day.
+    const addressKey = createHash('sha256').update(email.trim().toLowerCase()).digest('hex')
+    if (!(await safeLimit(contactAckRatelimit, addressKey)).success) return
+
+    const payload = await getPayload({ config })
+    const availability = await payload.findGlobal({ slug: 'availability' })
+    const away = getActiveOoo(availability?.blockedRanges ?? [])
+    const confirmName = ackName(name)
+    const { error } = await resend.emails.send({
+      from: EMAIL_FROM,
+      to: email,
+      replyTo: studio,
+      subject: confirmName ? `Got your inquiry, ${oneLine(confirmName)}!` : 'Got your inquiry!',
+      html: clientAcknowledgmentEmailHtml({
+        name: escapeHtml(confirmName || 'there'),
+        sessionType: '',
+        oooMessage: away ? escapeHtml(away.message) : undefined,
+        beforeLaunch: true,
+      }, await getEmailBrand()),
+    })
+    if (error) console.error('[coming-soon-inquiry] confirmation failed:', JSON.stringify(error))
+  } catch (e) {
+    console.error('[coming-soon-inquiry] confirmation failed:', e)
+  }
+}
 
 export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) {
@@ -29,11 +66,6 @@ export async function POST(request: Request) {
   if (typeof website === 'string' && website.trim().length > 0) {
     console.log('[coming-soon-inquiry] honeypot triggered, silently dropping submission')
     return NextResponse.json({ success: true })
-  }
-
-  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
-  if (!success) {
-    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
   }
 
   if (!name || !email || !message) {
@@ -61,14 +93,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 })
   }
 
-  if (phone && !isValidPhone(phone)) {
+  // isValidPhone only counts digits, so the length is checked too. 30 is what the form's phone
+  // box accepts (more than the contact route's 20), so nothing typed there is refused.
+  if (phone && (phone.length > 30 || !isValidPhone(phone))) {
     return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 })
+  }
+
+  // The date box sends YYYY-MM-DD.
+  if (eventDate && eventDate.length > CONTACT_MAX_LENGTHS.date) {
+    return NextResponse.json({ error: 'Please enter a valid event date.' }, { status: 400 })
+  }
+
+  // Counted only once the fields are right, so a visitor's own typos do not use up their limit.
+  // Still ahead of the bot check, so that cannot be hammered.
+  const { success } = await safeLimit(comingSoonRatelimit, getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
   }
 
   // Cloudflare Turnstile (TYN-357): lets everything through until its keys are set.
   if (!(await verifyTurnstile(turnstileToken, getClientIp(request)))) {
     return NextResponse.json({ error: 'Verification failed. Please try again.' }, { status: 400 })
   }
+
+  // Saved before the email, so it is kept even if the email fails.
+  const copy = await saveInquiry({ name, email, phone, form: 'Front page', answers: { 'Event date': eventDate }, message })
 
   const safeName      = escapeHtml(name)
   const safeEmail     = escapeHtml(email)
@@ -96,6 +145,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })
     }
 
+    await markInquiryEmailed(copy)
+    await confirmToVisitor(name, email, contactTo)
     console.log('[coming-soon-inquiry] inquiry sent')
     return NextResponse.json({ success: true })
   } catch (e) {

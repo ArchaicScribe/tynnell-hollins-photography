@@ -9,8 +9,7 @@ import ContactForm from './ContactForm'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import styles from './page.module.css'
 import { getSiteConfig, instagramHandle } from '@/app/lib/siteConfig'
-import { getActiveOoo, type BlockedRange } from '@/app/lib/availability'
-import { studioToday } from '@/app/lib/studioTime'
+import { getContactNotice } from '@/app/lib/availability'
 import { computeBookingDateBounds } from '@/app/lib/validation'
 import { isPreviewMode, pageRenderData } from '@/app/lib/builderPreview'
 import { PAGE_DESCRIPTIONS } from '@/app/constants/pageDescriptions'
@@ -48,32 +47,6 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-function findActiveOrUpcoming(ranges: BlockedRange[]): string | null {
-  // Check active OOO first
-  const active = getActiveOoo(ranges)
-  if (active) return active.message
-
-  // Also surface an upcoming range starting within 7 days
-  const now = studioToday()
-  const sevenDaysOut = new Date(now)
-  sevenDaysOut.setDate(sevenDaysOut.getDate() + 7)
-
-  for (const range of ranges) {
-    if (!range.startDate || !range.endDate) continue
-    const start = new Date(range.startDate)
-    start.setHours(0, 0, 0, 0)
-    if (start > now && start <= sevenDaysOut) {
-      const returnDate = new Date(range.endDate)
-      const bufferDays = range.applyReturnBuffer !== false ? (range.returnBufferDays ?? 2) : 0
-      if (bufferDays > 0) returnDate.setDate(returnDate.getDate() + bufferDays)
-      const returnDateStr = returnDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-      return (range.customerMessage ?? `I will be away soon and back on ${returnDateStr}.`)
-        .replace('{returnDate}', returnDateStr)
-    }
-  }
-  return null
-}
-
 export default async function ContactPage() {
   const [promoted, site] = await Promise.all([getPromotedPage(), getSiteConfig()])
 
@@ -88,7 +61,7 @@ export default async function ContactPage() {
       payload.findGlobal({ slug: 'booking-settings' }).catch(() => null),
     ])
     if (Array.isArray(availability?.blockedRanges)) {
-      oooMessage = findActiveOrUpcoming(availability.blockedRanges)
+      oooMessage = getContactNotice(availability.blockedRanges)
     }
     const bounds = computeBookingDateBounds({
       minLeadTimeHours: typeof bookingSettings?.minLeadTimeHours === 'number' ? bookingSettings.minLeadTimeHours : undefined,

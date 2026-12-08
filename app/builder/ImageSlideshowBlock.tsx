@@ -54,7 +54,9 @@ export function ImageSlideshowBlock({
   const under = slide.prev === null ? null : slide.prev % images.length
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+    // `isolation` keeps the photos' z-index inside this box. Without it the shown photo
+    // paints over whatever follows the slideshow: the page title, the darkening layer.
+    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', isolation: 'isolate' }}>
       {images.map((img, i) => {
         const visible = i === shown || i === under
         return (

@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
   // `detail` only goes to the logs.
   const fail = (reason: string, detail?: string) => {
     console.error(`[google-sso] fail: ${reason}${detail ? `:${detail}` : ''}`)
+    logSecurity('sign-in-refused', { via: 'google', reason, ip: clientIp(request.headers) })
     return NextResponse.redirect(new URL(`/admin/login?sso_error=${reason}`, origin))
   }
 

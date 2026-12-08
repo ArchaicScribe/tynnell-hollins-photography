@@ -15,7 +15,7 @@ const base = {
   footerBio: '',
   footerLocation: '',
 }
-const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultFeatured: false, defaultAllowDownload: false }
+const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultAllowDownload: false }
 const templates = {
   shareSubject: '', shareHeading: '', shareBody: '', shareButtonLabel: '',
   reminderSubject: '', reminderHeading: '', reminderBody: '', reminderButtonLabel: '', reminderDaysBefore: '3',

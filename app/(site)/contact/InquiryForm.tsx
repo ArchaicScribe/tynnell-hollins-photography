@@ -4,6 +4,7 @@ import styles from './ContactForm.module.css'
 import { CONTACT_EMAIL } from '@/app/lib/constants'
 import Turnstile from '@/app/components/Turnstile/Turnstile'
 import { PORTRAIT_SESSIONS } from '@/app/lib/inquiry'
+import { CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
 
 // Same public Turnstile key and fail-open rule as ContactForm.tsx: unset means
 // no widget here and no check on the server.
@@ -36,6 +37,7 @@ export default function InquiryForm({ kind, minDate, maxDate }: { kind: Kind | '
   const [status, setStatus] = useState<FormStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<ReactNode>('')
   const [turnstileToken, setTurnstileToken] = useState('')
+  const [awayMessage, setAwayMessage] = useState('')
   // A Turnstile token works once. After any attempt the widget is remounted
   // (new key) and the spent token dropped, so a retry never sends a stale one.
   const [widgetKey, setWidgetKey] = useState(0)
@@ -109,6 +111,7 @@ export default function InquiryForm({ kind, minDate, maxDate }: { kind: Kind | '
         return
       }
 
+      setAwayMessage(data.awayMessage ?? '')
       setStatus('success')
       setFields(EMPTY)
     } catch {
@@ -122,7 +125,9 @@ export default function InquiryForm({ kind, minDate, maxDate }: { kind: Kind | '
       <div className={styles.success} role="status" tabIndex={-1} ref={successRef}>
         <p className={styles.successEyebrow}>Message Sent</p>
         <p className={styles.successHeading}>Thank you.</p>
-        <p className={styles.successBody}>I received your inquiry and will be in touch within 48 hours.</p>
+        <p className={styles.successBody}>
+          {awayMessage ? `I received your inquiry. ${awayMessage}` : 'I received your inquiry and will be in touch within 48 hours.'}
+        </p>
         <button className={styles.resetBtn} onClick={() => setStatus('idle')}>
           Send another message
         </button>
@@ -193,7 +198,7 @@ export default function InquiryForm({ kind, minDate, maxDate }: { kind: Kind | '
         <div className={styles.row}>
           <div className={styles.field}>
             <label htmlFor={id('name')} className={styles.label}>Name <span className={styles.required} aria-hidden="true">*</span></label>
-            <input id={id('name')} type="text" className={styles.input} value={fields.name} onChange={update('name')} required autoComplete="name" placeholder="Your full name" />
+            <input id={id('name')} type="text" className={styles.input} value={fields.name} onChange={update('name')} required autoComplete="name" placeholder="Your full name" maxLength={CONTACT_MAX_LENGTHS.name} />
           </div>
           <div className={styles.field}>
             <label htmlFor={id('email')} className={styles.label}>Email <span className={styles.required} aria-hidden="true">*</span></label>
@@ -204,7 +209,7 @@ export default function InquiryForm({ kind, minDate, maxDate }: { kind: Kind | '
         {wedding ? (
           <div className={styles.field}>
             <label htmlFor={id('partnerName')} className={styles.label}>Partner&rsquo;s name <span className={styles.required} aria-hidden="true">*</span></label>
-            <input id={id('partnerName')} type="text" className={styles.input} value={fields.partnerName} onChange={update('partnerName')} required />
+            <input id={id('partnerName')} type="text" className={styles.input} value={fields.partnerName} onChange={update('partnerName')} required maxLength={CONTACT_MAX_LENGTHS.partnerName} />
           </div>
         ) : (
           <div className={styles.field}>
@@ -223,18 +228,18 @@ export default function InquiryForm({ kind, minDate, maxDate }: { kind: Kind | '
           </div>
           <div className={styles.field}>
             <label htmlFor={id('location')} className={styles.label}>{wedding ? 'Wedding location' : 'Location'}</label>
-            <input id={id('location')} type="text" className={styles.input} value={fields.location} onChange={update('location')} placeholder="City or venue (optional)" />
+            <input id={id('location')} type="text" className={styles.input} value={fields.location} onChange={update('location')} placeholder="City or venue (optional)" maxLength={CONTACT_MAX_LENGTHS.location} />
           </div>
         </div>
 
         <div className={styles.field}>
           <label htmlFor={id('howHeard')} className={styles.label}>How did you find me?</label>
-          <input id={id('howHeard')} type="text" className={styles.input} value={fields.howHeard} onChange={update('howHeard')} placeholder="Optional" />
+          <input id={id('howHeard')} type="text" className={styles.input} value={fields.howHeard} onChange={update('howHeard')} placeholder="Optional" maxLength={CONTACT_MAX_LENGTHS.howHeard} />
         </div>
 
         <div className={styles.field}>
           <label htmlFor={id('message')} className={styles.label}>Message <span className={styles.required} aria-hidden="true">*</span></label>
-          <textarea id={id('message')} className={styles.textarea} value={fields.message} onChange={update('message')} rows={5} required />
+          <textarea id={id('message')} className={styles.textarea} value={fields.message} onChange={update('message')} rows={5} required maxLength={CONTACT_MAX_LENGTHS.message} />
         </div>
 
         {TURNSTILE_SITE_KEY && (

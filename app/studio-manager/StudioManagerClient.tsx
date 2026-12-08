@@ -158,7 +158,7 @@ function RevenueChart({ data }: { data: MonthRevenue[] }) {
 // ---------------------------------------------------------------------------
 
 // `soon` marks what is not built yet: shown, so the layout is complete, but not a link.
-// Booking Settings is open to admins only, and so is the money.
+// Booking Settings and inquiries are open to admins only, and so is the money.
 type MenuItem = { label: string; icon: React.ReactNode; href: string; active?: boolean; soon?: boolean; adminOnly?: boolean }
 const allowed = <T extends { adminOnly?: boolean }>(items: T[], isAdmin: boolean) => items.filter((item) => isAdmin || !item.adminOnly)
 
@@ -166,7 +166,7 @@ const NAV_ITEMS: MenuItem[] = [
   { label: 'Home', icon: <HomeIcon />, href: '/studio-manager', active: true },
   { label: 'Projects', icon: <ProjectsIcon />, href: '/studio-manager/projects' },
   { label: 'Contacts', icon: <ContactsIcon />, href: '/studio-manager/contacts', soon: true },
-  { label: 'Inbox', icon: <InboxIcon />, href: '/studio-manager/inbox', soon: true },
+  { label: 'Inquiries', icon: <InboxIcon />, href: '/studio-manager/inquiries', adminOnly: true },
 ]
 
 const TOOL_ITEMS: MenuItem[] = [
@@ -286,7 +286,7 @@ function Sidebar({ userName, isAdmin }: { userName: string; isAdmin: boolean }) 
 
       {/* Nav */}
       <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto' }}>
-        {NAV_ITEMS.map(item => (
+        {allowed(NAV_ITEMS, isAdmin).map(item => (
           <NavItem key={item.label} {...item} />
         ))}
 

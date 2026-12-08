@@ -1,6 +1,6 @@
 /**
  * Shared helpers for OOO / blocked availability detection.
- * Used by the contact API route, Stripe webhook, and contact page.
+ * Used by the contact API route, Stripe webhook, contact page and landing page.
  */
 
 import { studioToday } from './studioTime'
@@ -37,12 +37,21 @@ export function parseLocalDate(dateStr: string): Date {
   return new Date(year, (month ?? 1) - 1, day ?? 1)
 }
 
-export function computeReturnDate(range: BlockedRange): Date {
+// The last day nothing can be booked: her end date, plus any days she added for getting back.
+export function lastDayAway(range: BlockedRange): Date {
   const end = parseLocalDate(range.endDate!)
   const bufferDays = range.applyReturnBuffer !== false ? (range.returnBufferDays ?? 2) : 0
   if (bufferDays > 0) end.setDate(end.getDate() + bufferDays)
   end.setHours(23, 59, 59, 999)
   return end
+}
+
+// The day to say she is back.
+export function firstDayBack(range: BlockedRange): Date {
+  const day = lastDayAway(range)
+  day.setDate(day.getDate() + 1)
+  day.setHours(0, 0, 0, 0)
+  return day
 }
 
 function formatDate(date: Date): string {
@@ -60,9 +69,8 @@ export function getActiveOoo(ranges: BlockedRange[]): ActiveOoo | null {
     if (!range.startDate || !range.endDate) continue
 
     const start = parseLocalDate(range.startDate)
-    const returnDate = computeReturnDate(range)
-
-    if (now >= start && now <= returnDate) {
+    if (now >= start && now <= lastDayAway(range)) {
+      const returnDate = firstDayBack(range)
       const returnDateStr = formatDate(returnDate)
       // `||`: a message that was typed and then cleared is saved as empty text.
       const message = (
@@ -101,12 +109,12 @@ export function getBlockedDateResult(
     if (!range.startDate || !range.endDate) continue
 
     const start = parseLocalDate(range.startDate)
-    const returnDate = computeReturnDate(range)
+    const lastDay = lastDayAway(range)
 
-    if (returnDate < now) continue
+    if (lastDay < now) continue
 
-    if (submitted >= start && submitted <= returnDate) {
-      const returnDateStr = formatDate(returnDate)
+    if (submitted >= start && submitted <= lastDay) {
+      const returnDateStr = formatDate(firstDayBack(range))
       const message = (
         range.customerMessage ||
         'That date is not currently available. Please select a different date or reach out directly.'
@@ -117,4 +125,64 @@ export function getBlockedDateResult(
   }
 
   return null
+}
+
+/**
+ * The banner on the contact page: her away message while she is gone, and a plain
+ * "I will be away" note during the week before. Her own message is written for
+ * while she is away, so it is not shown early.
+ */
+export function getContactNotice(ranges: BlockedRange[]): string | null {
+  const active = getActiveOoo(ranges)
+  if (active) return active.message
+
+  const now = studioToday()
+  const sevenDaysOut = new Date(now)
+  sevenDaysOut.setDate(sevenDaysOut.getDate() + 7)
+
+  for (const range of ranges) {
+    if (!range.startDate || !range.endDate) continue
+    const start = parseLocalDate(range.startDate)
+    if (start > now && start <= sevenDaysOut) {
+      return `I will be away from ${formatDate(start)} through ${formatDate(parseLocalDate(range.endDate))}.`
+    }
+  }
+  return null
+}
+
+const LANDING_NOTICE_DAYS = 30
+
+export interface LandingTimeOff {
+  /** "December 15, 2026 to January 5, 2027" */
+  dates: string
+  /** "January 5" */
+  lastDay: string
+  /** "December 15", only while the time off has not started */
+  startsOn?: string
+}
+
+/**
+ * Time off for the landing page's out of office notice: from a month before it starts through
+ * its last day, or null when there is nothing to announce.
+ */
+export function getLandingTimeOff(ranges: BlockedRange[]): LandingTimeOff | null {
+  const today = studioToday()
+  const horizon = new Date(today)
+  horizon.setDate(horizon.getDate() + LANDING_NOTICE_DAYS)
+
+  const [next] = ranges
+    .filter((range) => range.startDate && range.endDate)
+    .map((range) => ({ start: parseLocalDate(range.startDate!), end: parseLocalDate(range.endDate!) }))
+    .filter(({ start, end }) => end >= today && start <= horizon)
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
+  if (!next) return null
+
+  const from = formatDate(next.start)
+  const to = formatDate(next.end)
+  const monthAndDay = (date: Date) => date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+  return {
+    dates: from === to ? from : `${from} to ${to}`,
+    lastDay: monthAndDay(next.end),
+    startsOn: next.start > today ? monthAndDay(next.start) : undefined,
+  }
 }

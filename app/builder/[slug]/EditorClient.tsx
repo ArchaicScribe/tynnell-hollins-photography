@@ -419,8 +419,8 @@ function HelpPanel({ onClose, isPublished }: { onClose: () => void; isPublished:
         <Tip n="6" title="Save or publish">
           Click <strong>Save draft</strong> to keep your work without going live, or <strong>Publish</strong> to put it on your site. The status pill shows where you stand.
         </Tip>
-        <Tip n="7" title="Put it in your menu or make it home">
-          Back on the Pages list, use the <strong>In menu</strong> and <strong>Homepage</strong> toggles on each page.
+        <Tip n="7" title="Put it in your menu">
+          Back on the Pages list, open the three dots beside a page and choose <strong>Add to menu</strong>.
         </Tip>
 
         <p style={{ color: '#9b9a9a', fontSize: '0.78rem', marginTop: '1.2rem', borderTop: '1px solid rgba(155,154,154,0.15)', paddingTop: '0.9rem' }}>

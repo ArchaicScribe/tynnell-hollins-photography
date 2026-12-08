@@ -33,6 +33,8 @@ import PaneWindow from '@/app/components/StickyPanels/PaneWindow'
 import EmailSignupFormComponent from '@/app/components/EmailSignup/EmailSignupForm'
 import BlogClientComponent from '@/app/(site)/blog/BlogClient'
 import { AccordionBlock } from './AccordionBlock'
+import { QuizBlock } from './QuizBlock'
+import { canvasIsEdgeToEdge } from '@/app/lib/navHero'
 import { TypewriterText } from './TypewriterText'
 import ContactForm from '@/app/(site)/contact/ContactForm'
 import InquiryFormComponent from '@/app/(site)/contact/InquiryForm'
@@ -1774,12 +1776,21 @@ export const config: Config = {
       label: 'Accordion',
       fields: {
         heading: { type: 'text', label: 'Heading (optional)' },
+        layout: {
+          type: 'radio',
+          label: 'Show as',
+          options: [
+            { label: 'Folding questions', value: 'folding' },
+            { label: 'Quiz, all answers showing', value: 'quiz' },
+          ],
+        },
         items: {
           type: 'array',
           label: 'Sections',
           arrayFields: {
             title: { type: 'text', label: 'Title' },
-            body: { type: 'textarea', label: 'Body' },
+            body: { type: 'textarea', label: 'Body (for a quiz: one choice per line)' },
+            pick: { type: 'number', label: 'Quiz only: circle which line (1 is the first)' },
           },
           defaultItemProps: { title: 'A common question', body: 'The answer, in a sentence or two.' },
           getItemSummary: (item: any) => item?.title || 'Section',
@@ -1790,6 +1801,7 @@ export const config: Config = {
       },
       defaultProps: {
         heading: 'Frequently Asked Questions',
+        layout: 'folding',
         items: [
           { title: 'How far in advance should I book?', body: 'Most sessions book 4-8 weeks out - weddings often further ahead.' },
         ],
@@ -1797,11 +1809,11 @@ export const config: Config = {
         ...styleDefaults,
         ...responsiveDefaults,
       },
-      render: ({ heading, items, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ heading, layout, items, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <GateEmpty hide={hideUntilFilled} empty={faqIsEmpty({ items })} editing={puck?.isEditing} label="questions">
         <Section stagger background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           {heading && <h2 {...staggerItem(0, { ...headingStyle(), textAlign: 'center', marginBottom: '2rem' })}>{heading}</h2>}
-          <AccordionBlock items={items ?? []} />
+          {layout === 'quiz' ? <QuizBlock items={items ?? []} /> : <AccordionBlock items={items ?? []} />}
         </Section>
         </GateEmpty>
       ),
@@ -2670,9 +2682,9 @@ export const config: Config = {
         ...responsiveFields,
       },
       defaultProps: { canvasHeight: '65vh', elements: [], ...styleDefaults, ...responsiveDefaults },
-      render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
-        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} bleed={canvasHeight === '100vh'} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div className={canvasHeight === '100vh' ? 'freeform-canvas pk-canvas-full' : 'freeform-canvas'} data-freeform-backdrop={backgroundImage ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
+      render: ({ elements: Elements, canvasHeight, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, navHero }: any) => (
+        <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} bleed={canvasIsEdgeToEdge({ canvasHeight, spacing })} className={visClass(hideOnMobile, hideOnDesktop)}>
+          <div className={canvasHeight === '100vh' ? 'freeform-canvas pk-canvas-full' : 'freeform-canvas'} data-freeform-backdrop={backgroundImage ? '' : undefined} data-nav-hero={navHero ? '' : undefined} style={{ position: 'relative', width: '100%', height: canvasHeight, overflow: 'hidden' }}>
             <Elements />
           </div>
         </Section>
@@ -2724,7 +2736,9 @@ export const config: Config = {
               ? eyebrowStyle
               : { color: C.body, fontSize: '1.05rem', lineHeight: 1.6, fontFamily: BODY_FONT }
         return (
-          <div style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, textAlign: align, overflow: 'auto' }}>
+          // Words that need more lines than the box was drawn with (a phone is narrow) run on
+          // below it. A fixed, scrolling box looks like the sentence was cut off.
+          <div style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: rotate ? `rotate(${rotate}deg)` : undefined, textAlign: align, overflow: 'visible' }}>
             {/* Saved text from before the control has no value, which counts as automatic:
                 FREEFORM_CSS turns it light when it sits on a photo. */}
             <Tag data-freeform-text={textColour || 'auto'} style={{ ...style, ...(textColour === 'light' && { color: HERO_TEXT }), whiteSpace: 'pre-wrap', margin: 0 }}>{text}</Tag>

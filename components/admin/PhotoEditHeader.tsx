@@ -161,8 +161,8 @@ export function PhotoEditHeader() {
           <button
             type="button"
             onClick={() => setFeatured(!featured)}
-            title={featured ? 'Shown on the homepage. Click to remove.' : 'Add to the homepage portfolio preview.'}
-            aria-label={featured ? 'Remove from homepage' : 'Feature on homepage'}
+            title={featured ? 'Shown in the row of photos at the bottom of your pages. Click to remove.' : 'Add to the row of photos at the bottom of your pages.'}
+            aria-label={featured ? 'Stop featuring this photo' : 'Feature this photo'}
             aria-pressed={featured ?? false}
             style={{
               fontSize: '0.72rem',
@@ -174,7 +174,7 @@ export function PhotoEditHeader() {
               color: featured ? '#e8c468' : '#9b9a9a',
             }}
           >
-            {featured ? <><span aria-hidden="true">★ </span>On homepage</> : <><span aria-hidden="true">☆ </span>Feature on homepage</>}
+            {featured ? <><span aria-hidden="true">★ </span>Featured</> : <><span aria-hidden="true">☆ </span>Feature this photo</>}
           </button>
         </div>
 

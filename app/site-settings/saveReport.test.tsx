@@ -10,7 +10,7 @@ const site = {
   title: 'Tynnell Hollins Photography', tagline: '', email: '', phone: '', instagramUrl: '', facebookUrl: '',
   tiktokUrl: '', pinterestUrl: '', footerBio: '', footerLocation: '', freebieTitle: '', freebieUrl: '', menuCards: [],
 }
-const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultFeatured: false, defaultAllowDownload: false }
+const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultAllowDownload: false }
 const templates = {
   shareSubject: '', shareHeading: '', shareBody: '', shareButtonLabel: '',
   reminderSubject: '', reminderHeading: '', reminderBody: '', reminderButtonLabel: '', reminderDaysBefore: '3',
@@ -70,6 +70,24 @@ describe('Site Settings, when only part of a save goes through', () => {
     save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The Instagram link must start with https://')
+  })
+})
+
+describe('Site Settings, closing the tab', () => {
+  const closingTabAsks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+  it('asks first while changes are unsaved, and not once they are saved', async () => {
+    answer({})
+    open()
+    expect(closingTabAsks()).toBe(false)
+    fireEvent.change(screen.getByLabelText('Send Reminder (Days Before Expiry)'), { target: { value: '5' } })
+    expect(closingTabAsks()).toBe(true)
+
+    save()
+
+    await screen.findByRole('button', { name: /^saved$/i })
+    // The warning is taken away just after "Saved" appears, later still on a busy machine.
+    await waitFor(() => expect(closingTabAsks()).toBe(false))
   })
 })
 

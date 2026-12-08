@@ -114,6 +114,27 @@ describe('EditorClient preview', () => {
     expect(tab.close).not.toHaveBeenCalled()
   })
 
+  // Publish is the only button that may change what visitors see.
+  it('keeps Preview and Save draft off the site, and puts it live only on Publish', async () => {
+    vi.stubGlobal('open', vi.fn(() => null))
+    const sent: boolean[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (!String(url).includes('/api/builder/save')) return liveApi()
+      sent.push(JSON.parse(String(init?.body)).publish)
+      return new Response('{}', { status: 200 })
+    }))
+    openEditor()
+    await waitForLiveData()
+
+    for (const name of ['Preview', 'Save draft', 'Publish']) {
+      // Puck draws its own Publish control without a button role.
+      fireEvent.click(screen.getByText(name))
+      await new Promise((r) => setTimeout(r, 300))
+    }
+
+    expect(sent).toEqual([false, false, true])
+  })
+
   // Otherwise the older saved draft opens and looks like the current page.
   it('does not open an old version when the draft could not be saved, and says why', async () => {
     const { tab } = await openPreview(401)

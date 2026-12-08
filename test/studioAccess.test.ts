@@ -55,12 +55,7 @@ const ANY_SIGN_IN: Route[] = [
   ['blog-editor/create', 'POST', () => import('@/app/api/blog-editor/create/route')],
   ['blog-editor/save', 'POST', () => import('@/app/api/blog-editor/save/route')],
   ['builder-preview?slug=a', 'GET', () => import('@/app/api/builder-preview/route')],
-  ['builder/delete', 'POST', () => import('@/app/api/builder/delete/route')],
-  ['builder/duplicate', 'POST', () => import('@/app/api/builder/duplicate/route')],
-  ['builder/rename', 'POST', () => import('@/app/api/builder/rename/route')],
-  ['builder/reorder', 'POST', () => import('@/app/api/builder/reorder/route')],
   ['builder/save', 'POST', () => import('@/app/api/builder/save/route')],
-  ['builder/settings', 'POST', () => import('@/app/api/builder/settings/route')],
   ['galleries/1/favorites', 'GET', () => import('@/app/api/galleries/[id]/favorites/route')],
   ['galleries/1/favorites?list=1', 'DELETE', () => import('@/app/api/galleries/[id]/favorites/route')],
   ['galleries/1/share', 'POST', () => import('@/app/api/galleries/[id]/share/route')],
@@ -141,9 +136,10 @@ const SCREENS: [path: string, load: () => Promise<{ default: unknown }>][] = [
   ['/site-settings', () => import('@/app/site-settings/page')],
   ['/studio', () => import('@/app/studio/page')],
   ['/studio-manager', () => import('@/app/studio-manager/page')],
+  ['/studio-manager/inquiries', () => import('@/app/studio-manager/inquiries/page')],
 ]
 
-const ADMIN_SCREENS = ['/availability', '/design', '/site-settings']
+const ADMIN_SCREENS = ['/availability', '/design', '/site-settings', '/studio-manager/inquiries']
 
 const openScreen = async (load: () => Promise<{ default: unknown }>) =>
   ((await load()).default as Page)({ params: Promise.resolve({ id: '1', slug: 'a' }), searchParams: Promise.resolve({}) })

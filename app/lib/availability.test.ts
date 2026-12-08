@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { studioToday } from './studioTime'
-import { getBlockedDateResult, getActiveOoo, type BlockedRange } from './availability'
+import { getBlockedDateResult, getActiveOoo, getContactNotice, getLandingTimeOff, parseLocalDate, type BlockedRange } from './availability'
 
 /** Local calendar day `days` from today as "YYYY-MM-DD", the shape a booking form submits. */
 function dayOffset(days: number): string {
@@ -59,11 +59,75 @@ describe('whether she is away today', () => {
     }
   })
 
+  // "Back on January 5" while January 5 is still a day off sends people to a closed door.
+  it('names the first day she can be booked again, not her last day off', () => {
+    const range = around(-2, 2, { applyReturnBuffer: true, returnBufferDays: 3, customerMessage: '{returnDate}' })
+    const open = [5, 6].find((day) => getBlockedDateResult(dayOffset(day), [range]) === null)!
+
+    expect(open).toBe(6)
+    expect(getActiveOoo([range])?.message).toBe(
+      parseLocalDate(dayOffset(open)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+    )
+  })
+
   // A message field that was typed in and then emptied is saved as empty text.
   it('falls back to the standard words when her message was cleared', () => {
     const range = around(-2, 2, { customerMessage: '' })
 
     expect(getActiveOoo([range])?.message).toContain('will be back accepting inquiries on')
     expect(getBlockedDateResult(dayOffset(1), [range])?.message).toContain('not currently available')
+  })
+})
+
+describe('the contact page notice before a trip', () => {
+  const longDay = (days: number) =>
+    parseLocalDate(dayOffset(days)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+
+  // Her message is written for while she is gone ("I am currently away...").
+  it('names the days she will be gone, and does not say she is away yet', () => {
+    const trip = {
+      startDate: isoDateOffset(3),
+      endDate: isoDateOffset(5),
+      applyReturnBuffer: true,
+      customerMessage: 'I am currently away. Please check back on {returnDate}.',
+    }
+
+    expect(getContactNotice([trip])).toBe(`I will be away from ${longDay(3)} through ${longDay(5)}.`)
+  })
+
+  it('says nothing more than a week ahead', () => {
+    expect(getContactNotice([{ startDate: isoDateOffset(8), endDate: isoDateOffset(9) }])).toBeNull()
+  })
+})
+
+describe('the landing page notice about time off', () => {
+  const holidays: BlockedRange = {
+    startDate: '2026-12-15T00:00:00.000Z',
+    endDate: '2027-01-05T00:00:00.000Z',
+    applyReturnBuffer: true,
+    returnBufferDays: 2,
+  }
+  // Midday in New Mexico on the given day.
+  const on = (day: string) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(`${day}T19:00:00Z`))
+    return getLandingTimeOff([holidays])
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('tells visitors the dates before the trip, through the last day she gave', () => {
+    const announced = { dates: 'December 15, 2026 to January 5, 2027', lastDay: 'January 5' }
+    expect(on('2026-12-07')).toEqual({ ...announced, startsOn: 'December 15' })
+    expect(on('2027-01-05')).toEqual(announced)
+  })
+
+  it('comes down the day after, even with recovery days still blocked for booking', () => {
+    expect(on('2027-01-06')).toBeNull()
+  })
+
+  it('says nothing about time off that is more than a month ahead', () => {
+    expect(on('2026-11-01')).toBeNull()
   })
 })

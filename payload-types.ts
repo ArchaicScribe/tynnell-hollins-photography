@@ -76,6 +76,7 @@ export interface Config {
     pages: Page;
     projects: Project;
     'favorite-lists': FavoriteList;
+    inquiries: Inquiry;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +93,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     'favorite-lists': FavoriteListsSelect<false> | FavoriteListsSelect<true>;
+    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -163,7 +165,7 @@ export interface User {
    */
   role: 'admin' | 'editor';
   /**
-   * When checked, the user is prompted to set a new password before accessing the admin.
+   * When checked, the user is prompted to set a new password before using the studio.
    */
   mustChangePassword?: boolean | null;
   updatedAt: string;
@@ -214,7 +216,7 @@ export interface Photo {
    */
   caption?: string | null;
   /**
-   * Turn on to feature this photo in the portfolio preview section on your homepage. Up to 6 photos are shown.
+   * Featured photos appear in the row of photos at the bottom of your pages. Up to six are shown.
    */
   featured?: boolean | null;
   /**
@@ -305,9 +307,6 @@ export interface Gallery {
    * Display this gallery with the editorial taped-photo look (each photo on a cream mat with tape corners and a slight tilt). Leave off for a clean grid.
    */
   tapedStyle?: boolean | null;
-  /**
-   * Turn on to feature this gallery on your homepage.
-   */
   featured?: boolean | null;
   displayOrder?: number | null;
   isPasswordProtected?: boolean | null;
@@ -348,9 +347,6 @@ export interface Testimonial {
    * Optional photo to show with this testimonial on the Testimonials page. Pick from your photo library.
    */
   photo?: (number | null) | Photo;
-  /**
-   * When checked, this testimonial appears in the Testimonials section on your homepage. Uncheck to keep it off the homepage (it will still appear on your full Testimonials page).
-   */
   featured?: boolean | null;
   /**
    * Controls the order testimonials appear, both on the homepage and the full Testimonials page. 1 shows first, 2 shows second, and so on. Leave blank and they display in the order they were added.
@@ -438,6 +434,15 @@ export interface Post {
    */
   excerpt?: string | null;
   body?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  draftEdits?:
     | {
         [k: string]: unknown;
       }
@@ -609,6 +614,22 @@ export interface FavoriteList {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries".
+ */
+export interface Inquiry {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  form?: string | null;
+  details?: string | null;
+  message?: string | null;
+  emailed?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -666,6 +687,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'favorite-lists';
         value: number | FavoriteList;
+      } | null)
+    | ({
+        relationTo: 'inquiries';
+        value: number | Inquiry;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -877,6 +902,7 @@ export interface PostsSelect<T extends boolean = true> {
   category?: T;
   excerpt?: T;
   body?: T;
+  draftEdits?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -957,6 +983,21 @@ export interface FavoriteListsSelect<T extends boolean = true> {
   photoIds?: T;
   sentAt?: T;
   sentPhotoIds?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries_select".
+ */
+export interface InquiriesSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  phone?: T;
+  form?: T;
+  details?: T;
+  message?: T;
+  emailed?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1294,9 +1335,6 @@ export interface GalleryPreset {
    * New galleries start with the editorial taped-photo look already turned on.
    */
   defaultTapedStyle?: boolean | null;
-  /**
-   * New galleries start featured on the homepage.
-   */
   defaultFeatured?: boolean | null;
   /**
    * New galleries start with client photo downloads turned on.

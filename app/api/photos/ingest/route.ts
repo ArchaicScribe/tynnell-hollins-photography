@@ -3,7 +3,7 @@ import { getPayload } from 'payload'
 import { headers } from 'next/headers'
 import config from '@payload-config'
 import { S3Client, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
-import { isUploadKey } from '@/app/lib/uploadKey'
+import { isUploadKey, MAX_PHOTO_BYTES } from '@/app/lib/uploadKey'
 
 export const dynamic = 'force-dynamic'
 // This function downloads a full-size DSLR file from R2, runs it through sharp
@@ -113,8 +113,7 @@ export async function POST(request: Request) {
       }
 
       // Sanity check: reject files over 200 MB (protects against memory exhaustion)
-      const MAX_BYTES = 200 * 1024 * 1024
-      if (fileBuffer.length > MAX_BYTES) {
+      if (fileBuffer.length > MAX_PHOTO_BYTES) {
         console.warn(`[photos/ingest] file too large: ${fileBuffer.length} bytes (${filename})`)
         return NextResponse.json(
           { error: `File is too large (${Math.round(fileBuffer.length / 1024 / 1024)} MB). Maximum size is 200 MB.` },

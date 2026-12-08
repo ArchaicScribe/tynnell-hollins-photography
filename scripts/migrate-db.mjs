@@ -1059,6 +1059,18 @@ async function run() {
     console.log('✓ pages.draft_content column ready')
 
     // ------------------------------------------------------------------
+    // Migration 20261204_100000: posts.draft_edits column
+    // Autosave in the blog editor wrote straight to published posts, so
+    // half-finished edits appeared on the site. Edits to a published post now
+    // wait here until Update copies them onto the post.
+    // ------------------------------------------------------------------
+
+    await client.query(`
+      ALTER TABLE "posts" ADD COLUMN IF NOT EXISTS "draft_edits" jsonb
+    `)
+    console.log('✓ posts.draft_edits column ready')
+
+    // ------------------------------------------------------------------
     // Migration 20261105_100000: site_config_menu_cards (Rising Roots gap 4)
     // The "Work with me" cards in the full-screen menu, an array field on
     // the SiteConfig global (maxRows 2). The shape Payload's postgres adapter
@@ -1255,6 +1267,56 @@ async function run() {
       ALTER TABLE "photos" ADD COLUMN IF NOT EXISTS "_objectkey" varchar
     `)
     console.log('✓ Payload 3.90 columns (users.reset_password_requested_at, photos._objectkey) ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261207_100000: the studio's copy of each inquiry. Names
+    // are the ones Payload's own schema generates.
+    // ------------------------------------------------------------------
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "inquiries" (
+        "id"         serial  PRIMARY KEY NOT NULL,
+        "name"       varchar NOT NULL,
+        "email"      varchar NOT NULL,
+        "phone"      varchar,
+        "form"       varchar,
+        "details"    varchar,
+        "message"    varchar,
+        "emailed"    boolean DEFAULT false,
+        "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+        "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+      )
+    `)
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "inquiries_updated_at_idx" ON "inquiries" USING btree ("updated_at")
+    `)
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "inquiries_created_at_idx" ON "inquiries" USING btree ("created_at")
+    `)
+    // Payload's document-lock table has one column per collection.
+    await client.query(`
+      ALTER TABLE IF EXISTS "payload_locked_documents_rels"
+        ADD COLUMN IF NOT EXISTS "inquiries_id" integer
+    `)
+    await client.query(`
+      DO $$ BEGIN
+        ALTER TABLE "payload_locked_documents_rels"
+          ADD CONSTRAINT "payload_locked_documents_rels_inquiries_fk"
+          FOREIGN KEY ("inquiries_id")
+          REFERENCES "inquiries"("id")
+          ON DELETE CASCADE ON UPDATE NO ACTION;
+      EXCEPTION
+        WHEN duplicate_object THEN NULL;
+        WHEN undefined_table THEN NULL;
+      END $$
+    `)
+    await client.query(`
+      DO $$ BEGIN
+        CREATE INDEX IF NOT EXISTS "payload_locked_documents_rels_inquiries_id_idx"
+          ON "payload_locked_documents_rels" USING btree ("inquiries_id");
+      EXCEPTION WHEN undefined_table THEN NULL;
+      END $$
+    `)
+    console.log('✓ inquiries table ready')
   } finally {
     client.release()
     await pool.end()

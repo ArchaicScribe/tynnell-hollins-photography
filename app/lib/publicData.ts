@@ -37,7 +37,7 @@ export async function getPublicServices() {
   }))
 }
 
-// All testimonials, matching /testimonials: the "featured" flag only governs the home teaser.
+// All testimonials, matching /testimonials.
 export async function getPublicTestimonials() {
   const payload = await db()
   const { docs } = await payload.find({ collection: 'testimonials', sort: 'displayOrder', depth: 1, limit: 200 })

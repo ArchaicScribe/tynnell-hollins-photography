@@ -14,9 +14,13 @@ vi.mock('@payloadcms/ui', async () => {
   }
 })
 let finishUpload: (id: number) => Promise<void>
+const uploads: { category?: string | null }[] = []
 vi.mock('@/app/lib/uploadPhoto', () => ({
   isUnsupportedImage: () => false,
-  uploadPhotoToLibrary: () => new Promise((resolve) => { finishUpload = (id) => act(async () => resolve({ id })) }),
+  uploadPhotoToLibrary: (_file: File, opts: { category?: string | null } = {}) => {
+    uploads.push(opts)
+    return new Promise((resolve) => { finishUpload = (id) => act(async () => resolve({ id })) })
+  },
 }))
 
 import { GalleryPhotoArranger } from './GalleryPhotoArranger'
@@ -24,6 +28,8 @@ import { GalleryPhotoArranger } from './GalleryPhotoArranger'
 const ids = () => (form.photos as { photo: number }[]).map((row) => row.photo)
 
 beforeEach(() => {
+  uploads.length = 0
+  form.category = 'weddings'
   form.photos = [{ id: 'a', photo: 1 }, { id: 'b', photo: 2 }]
   form.coverPhoto = null
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"docs":[]}', { status: 200 })))
@@ -45,6 +51,14 @@ describe('gallery photos: editing while an upload runs', () => {
     await finishUpload(3)
 
     expect(ids()).toEqual([1, 2, 3])
+  })
+
+  // A category is what puts a photo on the public portfolio.
+  it('gives a client photo no category, even in a gallery that has one', async () => {
+    const { container } = render(<GalleryPhotoArranger />)
+    await startUpload(container)
+
+    expect(uploads.map((opts) => opts.category)).toEqual([undefined])
   })
 
   // The upload used to put back the list it started with.

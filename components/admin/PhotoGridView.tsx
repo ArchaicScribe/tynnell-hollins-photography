@@ -315,6 +315,7 @@ async function uploadFile(file: File, category: string | null): Promise<void> {
     body: JSON.stringify({
       filename: file.name,
       contentType: file.type || 'image/jpeg',
+      size: file.size,
     }),
   })
   if (!presignRes.ok) {
@@ -663,7 +664,7 @@ export function PhotoGridView() {
           }}
           aria-pressed={featuredOnly}
           onClick={() => { setFeaturedOnly(f => !f); setPage(1) }}
-          title="Show only photos featured on the homepage"
+          title="Show only featured photos"
         >
           Featured
         </button>

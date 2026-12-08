@@ -58,8 +58,8 @@ describe('time off: dates in a US time zone', () => {
     on(11)
     render(<AvailabilityEditorClient initialRanges={[period({ applyReturnBuffer: true, returnBufferDays: 2 })]} />)
 
-    expect(screen.getByText(/back Dec 14, 2026/)).toBeTruthy()
-    expect(screen.getByText(/returns Dec 14, 2026/)).toBeTruthy()
+    expect(screen.getByText(/back Dec 15, 2026/)).toBeTruthy()
+    expect(screen.getByText(/returns Dec 15, 2026/)).toBeTruthy()
   })
 })
 

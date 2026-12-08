@@ -1,6 +1,9 @@
 import Link from 'next/link'
 
-export function GalleryExpiredNotice() {
+// `email` is set while the website is hidden: the client writes to the studio instead of
+// going to a contact page they cannot open.
+export function GalleryExpiredNotice({ email }: { email?: string }) {
+  const Contact = email ? 'a' : Link
   return (
     <main style={{
       minHeight: '100vh',
@@ -41,7 +44,7 @@ export function GalleryExpiredNotice() {
           This gallery is no longer available. Reach out if you&apos;d like access extended.
         </p>
 
-        <Link href="/contact" style={{
+        <Contact href={email ? `mailto:${email}` : '/contact'} style={{
           display: 'inline-block',
           background: 'var(--color-btn-bg, #9B9A9A)',
           color: 'var(--color-btn-text, #0C0C0C)',
@@ -55,21 +58,23 @@ export function GalleryExpiredNotice() {
           textDecoration: 'none',
         }}>
           Get in Touch
-        </Link>
+        </Contact>
 
-        <div>
-          <Link href="/portfolio" style={{
-            display: 'inline-block',
-            marginTop: '1.75rem',
-            fontFamily: 'var(--font-heading, Archivo, sans-serif)',
-            fontSize: '0.75rem',
-            color: 'var(--color-detail, #9B9A9A)',
-            textDecoration: 'none',
-            letterSpacing: '0.05em',
-          }}>
-            &#8592; Back to Portfolio
-          </Link>
-        </div>
+        {!email && (
+          <div>
+            <Link href="/portfolio" style={{
+              display: 'inline-block',
+              marginTop: '1.75rem',
+              fontFamily: 'var(--font-heading, Archivo, sans-serif)',
+              fontSize: '0.75rem',
+              color: 'var(--color-detail, #9B9A9A)',
+              textDecoration: 'none',
+              letterSpacing: '0.05em',
+            }}>
+              &#8592; Back to Portfolio
+            </Link>
+          </div>
+        )}
       </div>
     </main>
   )

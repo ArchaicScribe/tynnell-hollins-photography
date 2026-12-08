@@ -63,6 +63,8 @@ describe('GET /api/auth/google/callback', () => {
 
     expect(res.headers.get('location')).toBe('https://www.tynnellhollinsphotography.com/admin')
     expect(res.cookies.get('payload-token')?.value).toBeTruthy()
+    // Page scripts must not be able to read the sign-in.
+    expect(res.cookies.get('payload-token')).toMatchObject({ httpOnly: true, sameSite: 'lax' })
     expect(updateOneMock).toHaveBeenCalledWith(expect.objectContaining({ id: 7, collection: 'users' }))
   })
 
@@ -171,10 +173,14 @@ describe('GET /api/auth/google/callback', () => {
     }))
   })
 
-  it('turns away a Google account that has no user on the site', async () => {
+  it('turns away a Google account that has no user on the site, and records it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     google({ email: 'stranger@gmail.com' })
 
     const res = await GET(callback())
+
+    // The stranger's address is not written down.
+    expect(warn).toHaveBeenCalledWith('[security] {"event":"sign-in-refused","via":"google","reason":"user_not_found","ip":"unknown"}')
 
     expect(ssoError(res)).toBe('user_not_found')
     expect(res.cookies.get('payload-token')).toBeUndefined()

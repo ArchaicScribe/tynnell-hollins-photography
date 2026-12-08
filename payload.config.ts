@@ -5,6 +5,7 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import { Resend } from 'resend'
 import sharp from 'sharp'
 import path from 'path'
+import type { EventEmitter } from 'node:events'
 import { fileURLToPath } from 'url'
 
 import { Users } from './collections/Users'
@@ -24,10 +25,12 @@ import { EmailTemplates } from './globals/EmailTemplates'
 import { Pages } from './collections/Pages'
 import { Projects } from './collections/Projects'
 import { FavoriteLists } from './collections/FavoriteLists'
+import { Inquiries } from './collections/Inquiries'
 import { sendPayloadEmail } from './app/lib/payloadEmail'
 import { CONTACT_EMAIL } from './app/lib/constants'
 import { trustedOrigins } from './app/lib/siteOrigins'
 import { logRefusedRequest, withSecurityLog } from './app/lib/securityLog'
+import { verifiedConnectionString, watchIdleConnections } from './app/lib/database'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -97,7 +100,7 @@ export default buildConfig({
   },
   sharp,
   // Sign-ins, account changes and deletions leave a "[security]" line in the logs.
-  collections: [Users, Photos, Galleries, Testimonials, Services, Posts, Pages, Projects, FavoriteLists].map(withSecurityLog),
+  collections: [Users, Photos, Galleries, Testimonials, Services, Posts, Pages, Projects, FavoriteLists, Inquiries].map(withSecurityLog),
   hooks: { afterError: [logRefusedRequest] },
   globals: [HeroSlides, AboutPage, SiteConfig, SiteDesign, BookingSettings, Availability, GalleryPresets, EmailTemplates],
   editor: lexicalEditor(),
@@ -107,11 +110,15 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
+    // The schema belongs to scripts/migrate-db.mjs alone. Left on, any run outside production
+    // would reshape the database it is pointed at, which locally is the live one.
+    push: false,
     pool: {
-      connectionString: process.env.DATABASE_URI || '',
+      connectionString: verifiedConnectionString(process.env.DATABASE_URI || ''),
       ssl: { rejectUnauthorized: true },
     },
   }),
+  onInit: (payload) => watchIdleConnections((payload.db as unknown as { pool: EventEmitter }).pool),
   plugins: [
     s3Storage({
       collections: {

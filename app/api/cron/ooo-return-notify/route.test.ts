@@ -13,7 +13,8 @@ const { GET } = await import('./route')
 
 const run = () => GET(new Request('https://example.test/api/cron/ooo-return-notify', { headers: { authorization: 'Bearer cron-secret' } }))
 
-// A time off period as Payload returns it. With no buffer, the return day is the end day.
+// A time off period as Payload returns it. With no buffer, she is back the day after the end day.
+// Today is December 10.
 const range = (endDate: string, more: object = {}) => ({
   internalLabel: 'Autumn break',
   startDate: '2026-11-01T00:00:00.000Z',
@@ -33,8 +34,8 @@ afterEach(() => vi.useRealTimers())
 const given = (...blockedRanges: object[]) => findGlobal.mockResolvedValue({ blockedRanges })
 
 describe('the "you are back" reminder', () => {
-  it('is sent on the return day and not sent again', async () => {
-    given(range('2026-12-10'))
+  it('is sent on her first day back and not sent again', async () => {
+    given(range('2026-12-09'))
     await run()
 
     expect(send).toHaveBeenCalledTimes(1)
@@ -43,7 +44,7 @@ describe('the "you are back" reminder', () => {
 
   // The job runs once a day. A missed run or a refused email used to lose the reminder.
   it('is sent late when the return day was missed', async () => {
-    given(range('2026-12-07'))
+    given(range('2026-12-06'))
     await run()
 
     expect(send).toHaveBeenCalledTimes(1)
@@ -51,9 +52,9 @@ describe('the "you are back" reminder', () => {
   })
 
   it.each([
-    ['before the return day', range('2026-12-11')],
-    ['more than a week late', range('2026-12-02')],
-    ['already sent', range('2026-12-10', { notificationSent: true })],
+    ['on her last day off', range('2026-12-10')],
+    ['more than a week late', range('2026-12-01')],
+    ['already sent', range('2026-12-09', { notificationSent: true })],
   ])('is not sent %s', async (_when, period) => {
     given(period)
     await run()
@@ -62,14 +63,14 @@ describe('the "you are back" reminder', () => {
   })
 
   it('waits for the return buffer to end', async () => {
-    given(range('2026-12-09', { applyReturnBuffer: true, returnBufferDays: 2 }))
+    given(range('2026-12-08', { applyReturnBuffer: true, returnBufferDays: 2 }))
     await run()
 
     expect(send).not.toHaveBeenCalled()
   })
 
   it('writes the period name safely', async () => {
-    given(range('2026-12-10', { internalLabel: 'Break <b>' }))
+    given(range('2026-12-09', { internalLabel: 'Break <b>' }))
     await run()
 
     expect(send.mock.calls[0][0].html).toContain('Break &lt;b&gt;')
@@ -78,7 +79,7 @@ describe('the "you are back" reminder', () => {
 
   it('tries again tomorrow when the email is refused', async () => {
     send.mockResolvedValue({ data: null, error: { message: 'refused' } })
-    given(range('2026-12-10'))
+    given(range('2026-12-09'))
     await run()
 
     expect(updateGlobal).not.toHaveBeenCalled()

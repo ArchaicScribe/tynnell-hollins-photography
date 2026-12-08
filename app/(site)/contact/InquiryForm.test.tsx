@@ -35,6 +35,21 @@ describe('InquiryForm - wedding', () => {
     expect(sentBody()).toMatchObject({ kind: 'wedding', name: 'Ana Reyes', email: 'ana@example.com', partnerName: 'Sam Ortiz', date: '2027-06-14', location: 'Taos', message: 'We are getting married!', website: '' })
   })
 
+  it('does not promise a reply in 48 hours while she is away', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ success: true, awayMessage: 'I am away until May 3.' }), { status: 200 }))
+    const user = userEvent.setup()
+    render(<InquiryForm kind="wedding" />)
+
+    await user.type(screen.getByLabelText(/^Name/i), 'Ana')
+    await user.type(screen.getByLabelText(/^Email/i), 'ana@example.com')
+    await user.type(screen.getByLabelText(/Partner.s name/i), 'Sam')
+    await user.type(screen.getByLabelText(/Message/i), 'Hi')
+    await user.click(screen.getByRole('button', { name: 'Send Inquiry' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('I am away until May 3.')
+    expect(screen.getByRole('status')).not.toHaveTextContent('48 hours')
+  })
+
   it('shows the server message when it rejects the inquiry', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: 'That date is blocked.' }), { status: 400 }))
     const user = userEvent.setup()

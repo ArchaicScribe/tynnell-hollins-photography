@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import { loadJson } from '@/app/lib/loadList'
 import Link from 'next/link'
-import { type BlockedRange, computeReturnDate, parseLocalDate } from '@/app/lib/availability'
+import { type BlockedRange, firstDayBack, lastDayAway, parseLocalDate } from '@/app/lib/availability'
 import { InviteUserModal } from './InviteUserModal'
 
 // ---------------------------------------------------------------------------
@@ -18,8 +18,8 @@ interface RecentOrder { id: string; orderNum: string; status: string; customer: 
 
 interface OooState {
   status: 'ooo' | 'upcoming' | 'available'
-  activeRange?: { label: string; start: Date; end: Date; effectiveEnd: Date }
-  nextRange?: { label: string; start: Date; end: Date; effectiveEnd: Date }
+  activeRange?: { label: string; start: Date; end: Date; back: Date }
+  nextRange?: { label: string; start: Date; end: Date; back: Date }
 }
 
 // ---------------------------------------------------------------------------
@@ -54,11 +54,11 @@ function computeOooState(ranges: BlockedRange[]): OooState {
     if (!r.startDate || !r.endDate) continue
     const start = parseLocalDate(r.startDate)
     const end = parseLocalDate(r.endDate)
-    const effectiveEnd = computeReturnDate(r)
-    if (today >= start && today <= effectiveEnd) {
-      activeRange = { label: r.internalLabel ?? '', start, end, effectiveEnd }
+    const back = firstDayBack(r)
+    if (today >= start && today <= lastDayAway(r)) {
+      activeRange = { label: r.internalLabel ?? '', start, end, back }
     } else if (start > today) {
-      if (!nextRange || start < nextRange.start) nextRange = { label: r.internalLabel ?? '', start, end, effectiveEnd }
+      if (!nextRange || start < nextRange.start) nextRange = { label: r.internalLabel ?? '', start, end, back }
     }
   }
   if (activeRange) return { status: 'ooo', activeRange, nextRange }
@@ -151,7 +151,7 @@ const PRODUCTS: Product[] = [
       { label: 'Hero Slides', href: '/admin/globals/hero-slides' },
       { label: 'About Page', href: '/admin/globals/about-page' },
       { label: 'Availability / OOO', href: '/availability' },
-      { label: 'View Website', href: 'https://tynnellhollinsphotography.com', external: true },
+      { label: 'View Website', href: '/', external: true },
     ],
   },
   {
@@ -323,7 +323,7 @@ export function Dashboard() {
 
   const oooPillColor = oooState?.status === 'ooo' ? '#fb923c' : oooState?.status === 'upcoming' ? '#9B9A9A' : '#4ade80'
   const oooPillLabel = oooState?.status === 'ooo'
-    ? `Out of Office - returns ${fmtDate(oooState.activeRange!.effectiveEnd)}`
+    ? `Out of Office - returns ${fmtDate(oooState.activeRange!.back)}`
     : oooState?.status === 'upcoming'
     ? `Next unavailable ${fmtDate(oooState.nextRange!.start)}`
     : 'Available for Bookings'

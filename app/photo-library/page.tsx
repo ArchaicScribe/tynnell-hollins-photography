@@ -3,22 +3,10 @@ import config from '@payload-config'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { PhotoLibraryClient } from './PhotoLibraryClient'
+import { toLibraryPhoto } from './libraryPhoto'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Photo Library' }
-
-export type LibraryPhoto = {
-  id: number
-  filename: string | null
-  url: string | null
-  thumbUrl: string | null
-  cardUrl: string | null
-  category: string | null
-  featured: boolean
-  createdAt: string
-  width?: number | null
-  height?: number | null
-}
 
 export default async function PhotoLibraryPage() {
   const payload = await getPayload({ config })
@@ -32,18 +20,7 @@ export default async function PhotoLibraryPage() {
     sort: '-createdAt',
   })
 
-  const photos: LibraryPhoto[] = docs.map(p => ({
-    id: p.id,
-    filename: p.filename ?? null,
-    url: p.url ?? null,
-    thumbUrl: p.sizes?.thumbnail?.url ?? p.sizes?.card?.url ?? p.url ?? null,
-    cardUrl: p.sizes?.card?.url ?? p.url ?? null,
-    category: (p.category as string | null) ?? null,
-    featured: p.featured ?? false,
-    createdAt: p.createdAt,
-    width: p.width ?? null,
-    height: p.height ?? null,
-  }))
+  const photos = docs.map(toLibraryPhoto)
 
   return <PhotoLibraryClient initialPhotos={photos} />
 }

@@ -4,6 +4,8 @@ import { studioToday } from '@/app/lib/studioTime'
 const sendMock = vi.fn()
 const findGlobalMock = vi.fn()
 const safeLimitMock = vi.fn()
+const createMock = vi.fn()
+const updateMock = vi.fn()
 
 vi.mock('resend', () => ({
   Resend: class {
@@ -12,7 +14,7 @@ vi.mock('resend', () => ({
 }))
 
 vi.mock('payload', () => ({
-  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock }),
+  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock, create: createMock, update: updateMock }),
 }))
 
 vi.mock('@payload-config', () => ({ default: {} }))
@@ -88,6 +90,7 @@ beforeEach(() => {
   safeLimitMock.mockResolvedValue({ success: true })
   herSettings()
   sendMock.mockResolvedValue({ data: { id: 'email_123' }, error: null })
+  createMock.mockResolvedValue({ id: 7 })
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -158,10 +161,12 @@ describe("a visitor's inquiry", () => {
   it('tells the visitor she is away, in her own words and safely', async () => {
     herSettings({ blockedRanges: [{ startDate: payloadDate(-2), endDate: payloadDate(2), applyReturnBuffer: false, customerMessage: 'Back soon <3 <a href="https://x.example">here</a>' }] })
 
-    await POST(makeRequest(validBody()))
+    const res = await POST(makeRequest(validBody()))
 
     expect(confirmation().html).toContain('Back soon &lt;3')
     expect(confirmation().html).not.toContain('<a href="https://x.example"')
+    // For the thank-you screen, which shows it as plain text.
+    expect((await res.json()).awayMessage).toBe('Back soon <3 <a href="https://x.example">here</a>')
   })
 
   it('is confirmed with the business name and contact email saved in Site Settings', async () => {
@@ -300,11 +305,14 @@ describe('what is turned away', () => {
     expect((await POST(makeRequest(validBody({ date: futureDate(20) })))).status).toBe(200)
   })
 
-  it('a date inside her time off', async () => {
-    herSettings({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false }] })
+  // Her own message promises a reply, which would read as if the inquiry had gone through.
+  it('a date inside her time off, saying plainly that nothing was sent', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(5), endDate: payloadDate(15), applyReturnBuffer: false, customerMessage: 'I will reply once I return.' }] })
 
-    await refused(validBody({ date: futureDate(10) }))
+    const res = await POST(makeRequest(validBody({ date: futureDate(10) })))
 
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('That date is not available, so your inquiry has not been sent yet. Please choose another date.')
     expect(sendMock).not.toHaveBeenCalled()
   })
 })
@@ -352,5 +360,17 @@ describe('the shorter wedding and portrait forms', () => {
     await POST(makeRequest(portraitBody({ partnerName: 'Sneaky' })))
 
     expect(emails().some((m) => m.html.includes('Sneaky'))).toBe(false)
+  })
+})
+
+describe("the studio's copy of an inquiry", () => {
+  it('keeps the answers she asked for, and notes that the email reached her', async () => {
+    await POST(makeRequest(weddingBody()))
+
+    expect(createMock.mock.calls[0][0]).toMatchObject({
+      collection: 'inquiries',
+      data: { name: 'Ana Reyes', email: 'ana@example.com', form: 'Wedding form', details: expect.stringContaining('Partner: Sam Ortiz'), message: 'We are getting married!' },
+    })
+    expect(updateMock.mock.calls[0][0]).toMatchObject({ collection: 'inquiries', id: 7, data: { emailed: true } })
   })
 })

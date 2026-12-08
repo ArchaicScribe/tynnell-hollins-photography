@@ -48,6 +48,24 @@ describe('uploads that do not go through', () => {
     expect(await screen.findByText(/HEIC files are not supported/)).toBeTruthy()
   })
 
+  // The upload link is only made for a stated size, so a screen that leaves it out cannot upload.
+  it('says how big each photo is when asking to upload it from the photo grid', async () => {
+    const asked: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url) !== '/api/upload-presign') return list([])
+      asked.push(JSON.parse(String(init?.body)))
+      return reply(500, { error: 'Could not start the upload.' })
+    }))
+    render(<PhotoGridView />)
+    await act(async () => {
+      fireEvent.drop(screen.getByRole('button', { name: /upload photos by dragging/i }), {
+        dataTransfer: { files: [new File(['abc'], 'a.jpg', { type: 'image/jpeg' })] },
+      })
+    })
+
+    await waitFor(() => expect(asked).toEqual([expect.objectContaining({ size: 3 })]))
+  })
+
   it('names every gallery photo that failed', async () => {
     api((url) => (url === '/api/upload-presign' ? reply(500, { error: 'Could not start the upload.' }) : list([])))
     form.photos = []

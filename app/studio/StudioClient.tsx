@@ -30,6 +30,8 @@ interface Props {
   userRole: string
   galleries: Gallery[]
   photos: Photo[]
+  /** Where the home and About pages are changed (app/lib/homeAndAboutLinks.ts). */
+  pageLinks: { label: string; href: string }[]
 }
 
 // ---------------------------------------------------------------------------
@@ -303,7 +305,7 @@ function RecentCollections({ galleries }: { galleries: Gallery[] }) {
               // eslint-disable-next-line @next/next/no-html-link-for-pages
               <a
                 key={g.id}
-                href="/gallery-editor"
+                href={`/gallery-editor/${g.id}`}
                 style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', textDecoration: 'none', padding: '0.4rem 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}
                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.opacity = '0.75' }}
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '1' }}
@@ -408,7 +410,7 @@ function RecentPhotos({ photos }: { photos: Photo[] }) {
 // Main component
 // ---------------------------------------------------------------------------
 
-export function StudioClient({ userName, userRole, galleries, photos }: Props) {
+export function StudioClient({ userName, userRole, galleries, photos, pageLinks }: Props) {
   const isAdmin = userRole === 'admin'
 
   const ALL_PRODUCTS: Product[] = [
@@ -420,7 +422,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
         { label: 'Manage Collections', href: '/gallery-editor' },
         { label: 'Create Collection', href: '/gallery-editor/new' },
         { label: 'Search Photo Library', href: '/photo-library' },
-        { label: 'View Portfolio', href: 'https://tynnellhollinsphotography.com/portfolio', external: true },
+        { label: 'View Portfolio', href: '/portfolio', external: true },
       ],
     },
     {
@@ -431,7 +433,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
         { label: 'Edit Website', href: '/builder' },
         { label: 'Design', href: '/design', adminOnly: true },
         { label: 'Availability / OOO', href: '/availability', adminOnly: true },
-        { label: 'View Website', href: 'https://tynnellhollinsphotography.com', external: true },
+        { label: 'View Website', href: '/', external: true },
       ],
     },
     {
@@ -440,6 +442,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
       icon: <StudioIcon />,
       links: [
         { label: 'Home', href: '/studio-manager' },
+        { label: 'Inquiries', href: '/studio-manager/inquiries', adminOnly: true },
         { label: 'Projects', href: '/studio-manager/projects' },
         { label: 'Contacts (soon)', href: '#coming-soon' },
         { label: 'Payments', href: '/studio-manager', adminOnly: true },
@@ -452,7 +455,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
       links: [
         { label: 'All Posts', href: '/blog-editor' },
         { label: 'New Post', href: '/blog-editor/new' },
-        { label: 'View Blog', href: 'https://tynnellhollinsphotography.com/blog', external: true },
+        { label: 'View Blog', href: '/blog', external: true },
       ],
     },
     {
@@ -462,7 +465,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
       links: [
         { label: 'Booking Settings', href: '/admin/globals/booking-settings', adminOnly: true },
         { label: 'View Payments', href: '/studio-manager', adminOnly: true },
-        { label: 'Book a Session', href: 'https://tynnellhollinsphotography.com/book', external: true },
+        { label: 'Book a Session', href: '/book', external: true },
       ],
     },
     {
@@ -471,8 +474,7 @@ export function StudioClient({ userName, userRole, galleries, photos }: Props) {
       icon: <SettingsIcon />,
       links: [
         { label: 'Site Config', href: '/site-settings', adminOnly: true },
-        { label: 'Hero Slides', href: '/admin/globals/hero-slides' },
-        { label: 'About Page', href: '/admin/globals/about-page' },
+        ...pageLinks,
         { label: 'Admin Panel', href: '/admin' },
       ],
     },

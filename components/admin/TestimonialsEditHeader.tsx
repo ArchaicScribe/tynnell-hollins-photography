@@ -27,7 +27,6 @@ export function TestimonialsEditHeader() {
   const sessionType = useFormFields(([fields]) => fields.sessionType?.value as string | undefined)
   const displayOrder = useFormFields(([fields]) => fields.displayOrder?.value as number | undefined)
   const { value: rawPhoto } = useField<PhotoValue>({ path: 'photo' })
-  const { value: featured, setValue: setFeatured } = useField<boolean>({ path: 'featured' })
 
   const photoId = getPhotoId(rawPhoto)
   const inlineThumb = thumbFromValue(rawPhoto)
@@ -149,33 +148,6 @@ export function TestimonialsEditHeader() {
               #{displayOrder}
             </span>
           )}
-
-          <button
-            type="button"
-            onClick={() => setFeatured(!featured)}
-            title={featured ? 'Shown on the homepage. Click to remove.' : 'Add to the homepage testimonials section.'}
-            aria-label={featured ? 'Remove from homepage' : 'Feature on homepage'}
-            aria-pressed={featured ?? false}
-            style={{
-              fontSize: '0.72rem',
-              padding: '0.25rem 0.6rem',
-              borderRadius: 4,
-              cursor: 'pointer',
-              border: featured ? '1px solid #c9a227' : '1px solid rgba(155,154,154,0.3)',
-              background: featured ? 'rgba(201,162,39,0.16)' : 'transparent',
-              color: featured ? '#e8c468' : '#9b9a9a',
-            }}
-          >
-            {featured ? (
-              <>
-                <span aria-hidden="true">★ </span>On homepage
-              </>
-            ) : (
-              <>
-                <span aria-hidden="true">☆ </span>Feature on homepage
-              </>
-            )}
-          </button>
         </div>
       </div>
     </div>

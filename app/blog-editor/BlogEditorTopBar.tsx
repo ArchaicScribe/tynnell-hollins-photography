@@ -19,16 +19,22 @@ const STATUS_COLOR: Record<SaveStatus, string> = {
 
 export function BlogEditorTopBar({
   status,
+  notLive,
   published,
   onOpenSettings,
   onPublish,
   publishing,
+  onTakeDown,
+  takingDown,
 }: {
   status: SaveStatus
+  notLive: boolean
   published: boolean
   onOpenSettings: () => void
   onPublish: () => void
   publishing: boolean
+  onTakeDown: () => void
+  takingDown: boolean
 }) {
   return (
     <div
@@ -54,7 +60,7 @@ export function BlogEditorTopBar({
           &larr;
         </Link>
         <span style={{ fontSize: '0.72rem', fontFamily: "'Poppins', sans-serif", color: STATUS_COLOR[status] }}>
-          {STATUS_LABEL[status]}
+          {status === 'saved' && notLive ? 'Saved, not on your site yet' : STATUS_LABEL[status]}
         </span>
       </div>
 
@@ -62,7 +68,12 @@ export function BlogEditorTopBar({
         <button type="button" onClick={onOpenSettings} style={ghostBtn}>
           Post Settings
         </button>
-        <button type="button" onClick={onPublish} disabled={publishing} aria-busy={publishing} style={primaryBtn(publishing)}>
+        {published && (
+          <button type="button" onClick={onTakeDown} disabled={publishing || takingDown} aria-busy={takingDown} style={ghostBtn}>
+            {takingDown ? 'Taking Off...' : 'Take Off Site'}
+          </button>
+        )}
+        <button type="button" onClick={onPublish} disabled={publishing || takingDown} aria-busy={publishing} style={primaryBtn(publishing || takingDown)}>
           {publishing ? 'Publishing...' : published ? 'Update Published Post' : 'Publish Post'}
         </button>
       </div>
