@@ -50,7 +50,7 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
     const token = cookieStore.get(galleryCookieName(slug))?.value
     const authed = gallery.password ? checkGalleryToken(slug, gallery.password, token) : false
     if (!authed) {
-      return <GalleryPasswordGate slug={slug} studio={studio?.title} />
+      return <GalleryPasswordGate slug={slug} studio={studio} />
     }
   }
 
