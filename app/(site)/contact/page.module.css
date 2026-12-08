@@ -24,6 +24,21 @@
   margin: 0;
 }
 
+/* The same notice above a page built in the website editor. The menu is fixed over
+   the top of the page, so the band starts below it. It is dark so the menu stays
+   readable where it is see-through. */
+.oooTop {
+  padding: 6rem var(--padding-x) 1.25rem;
+  background: color-mix(in srgb, var(--color-nav-bg, var(--color-btn-bg)) 78%, #000);
+  text-align: center;
+}
+
+.oooTop .oooMessage {
+  max-width: 640px;
+  margin: 0 auto;
+  color: var(--color-nav-text, var(--color-btn-text));
+}
+
 .grid {
   max-width: 1200px;
   margin: 0 auto;

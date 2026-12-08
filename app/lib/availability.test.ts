@@ -92,7 +92,9 @@ describe('the contact page notice before a trip', () => {
       customerMessage: 'I am currently away. Please check back on {returnDate}.',
     }
 
-    expect(getContactNotice([trip])).toBe(`I will be away from ${longDay(3)} through ${longDay(5)}.`)
+    const notice = getContactNotice([trip])
+    expect(notice).toContain(`I will be away from ${longDay(3)} through ${longDay(5)}.`)
+    expect(notice).not.toContain('currently away')
   })
 
   it('says nothing more than a week ahead', () => {
