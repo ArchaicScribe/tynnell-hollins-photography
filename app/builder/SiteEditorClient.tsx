@@ -369,9 +369,10 @@ function SubPageRow({ child, isActive, onSelect, editSlug }: {
 // Custom Puck page row (NOT IN MENU section)
 // ---------------------------------------------------------------------------
 
-function PuckPageRow({ page, onDelete, onTakeOffline, onToggleNav, onReplace }: {
+function PuckPageRow({ page, onDelete, onRename, onTakeOffline, onToggleNav, onReplace }: {
   page: SitePage
   onDelete: (id: string | number) => void
+  onRename: (id: string | number, current: string) => void
   onTakeOffline: (id: string | number, title: string) => void
   onToggleNav: (id: string | number, current: boolean) => void
   onReplace: (id: string | number, title: string, route: string) => void
@@ -438,6 +439,7 @@ function PuckPageRow({ page, onDelete, onTakeOffline, onToggleNav, onReplace }: 
         >
           {[
             { label: 'Edit in builder', action: () => { window.location.href = `/builder/${page.slug ?? ''}` } },
+            { label: 'Rename', action: () => { onRename(page.id, page.title ?? ''); setMenuOpen(false); setHovered(false) } },
             { label: page.showInNav ? 'Remove from menu' : 'Add to menu', action: () => { onToggleNav(page.id, Boolean(page.showInNav)); setMenuOpen(false); setHovered(false) } },
             // Only a live page can stand in for a real one: visitors get nothing else there.
             ...(page.published
@@ -706,6 +708,19 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
     reload()
   }
 
+  // The name shows in the site menu and the browser tab. The address stays, so links keep working.
+  const renamePage = async (id: string | number, current: string) => {
+    const title = prompt('New name for this page. Its web address stays the same.', current)?.trim()
+    if (!title || title === current) return
+    const problem = await saveRequest(`/api/pages/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    })
+    if (problem) alert(problem)
+    reload()
+  }
+
   const takeOffline = async (id: string | number, title: string) => {
     if (!confirm(`Take "${title}" offline?\n\nVisitors will not be able to open it, and links to it will stop working. The page is kept: open it and press Publish to put it back.`)) return
     const problem = await saveRequest(`/api/pages/${id}`, {
@@ -913,7 +928,7 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
                 {customPages.length > 0 && (
                   <>
                     {customPages.map(p => (
-                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onTakeOffline={takeOffline} onToggleNav={toggleNav} onReplace={replaceRoute} />
+                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onRename={renamePage} onTakeOffline={takeOffline} onToggleNav={toggleNav} onReplace={replaceRoute} />
                     ))}
                   </>
                 )}
