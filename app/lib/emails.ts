@@ -256,6 +256,21 @@ export function adminInviteEmailHtml(f: AdminInviteEmailFields): string {
 }
 
 // ---------------------------------------------------------------------------
+// "Forgot password" for a studio account
+// ---------------------------------------------------------------------------
+
+export function passwordResetEmailHtml(resetUrl: string): string {
+  return emailWrapper(`
+    ${eyebrow('Studio sign-in')}
+    ${heading('Choose a new password.')}
+    ${body('A password reset was requested for your studio account. Use the button below to choose a new one.')}
+    ${ctaButton(resetUrl, 'Choose a new password')}
+    ${body('The link works for one hour. If you did not ask for this, you can ignore this email and your password stays the same.')}
+    ${body(`If the button does not open, paste this into your browser:<br /><a href="${resetUrl}" style="color:${BRAND_DARK};word-break:break-all;">${resetUrl}</a>`)}
+  `)
+}
+
+// ---------------------------------------------------------------------------
 // Coming-soon inquiry notification (sent to Tynnell during soft launch)
 // ---------------------------------------------------------------------------
 
