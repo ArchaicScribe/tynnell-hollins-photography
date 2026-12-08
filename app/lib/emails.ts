@@ -3,7 +3,8 @@
  *
  * All values passed in must already be HTML-escaped by the caller.
  * Templates use inline styles for maximum email client compatibility.
- * Fonts: Georgia/serif for headings (email-safe), system sans for body.
+ * Colours and type follow the website's look. Most mail programs have neither of its fonts,
+ * so each stack ends in one every device has.
  */
 
 import { CONTACT_EMAIL, SITE_URL } from './constants'
@@ -31,11 +32,14 @@ export const DEFAULT_EMAIL_BRAND: EmailBrand = {
   instagramUrl: 'https://instagram.com/tynnellhollinsphotography',
   instagramHandle: '@tynnellhollinsphotography',
 }
-const BRAND_ACCENT = '#9B9A9A'
-const BRAND_DARK = '#1a1a1a'
-const BODY_BG = '#faf9f7'
-const CARD_BG = '#ffffff'
-const BORDER = '#e8e5e1'
+const OLIVE = '#6F6950'
+const OLIVE_DEEP = '#5F5A44'
+const INK = '#242424'
+const BODY_BG = '#E4E2D8'
+const CARD_BG = '#F4F2EA'
+const BORDER = '#D4D1C4'
+const SERIF = "'Cormorant Garamond',Georgia,serif"
+const SANS = 'Barlow,Helvetica,Arial,sans-serif'
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -43,25 +47,25 @@ const BORDER = '#e8e5e1'
 
 function emailWrapper(content: string, brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
   const instagram = brand.instagramUrl
-    ? `<a href="${brand.instagramUrl}" style="font-family:'Courier New',monospace;font-size:10px;color:${BRAND_ACCENT};text-decoration:none;letter-spacing:1px;">${brand.instagramHandle}</a>
+    ? `<a href="${brand.instagramUrl}" style="font-family:${SANS};font-size:11px;color:${OLIVE_DEEP};text-decoration:none;letter-spacing:1px;">${brand.instagramHandle}</a>
               &nbsp;&nbsp;|&nbsp;&nbsp;`
     : ''
   return `
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
-<body style="margin:0;padding:0;background:${BODY_BG};font-family:Georgia,serif;">
+<body style="margin:0;padding:0;background:${BODY_BG};font-family:${SERIF};">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${BODY_BG};padding:40px 16px;">
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${CARD_BG};border:1px solid ${BORDER};">
 
         <!-- Header -->
         <tr>
-          <td style="padding:40px 48px 32px;border-bottom:1px solid ${BORDER};text-align:center;">
-            <p style="margin:0;font-family:Georgia,serif;font-size:22px;font-weight:400;letter-spacing:1px;color:${BRAND_DARK};">
+          <td style="padding:36px 32px 28px;border-bottom:1px solid ${BORDER};text-align:center;">
+            <p style="margin:0;font-family:${SERIF};font-size:26px;font-weight:400;letter-spacing:1px;color:${OLIVE};">
               ${brand.name}
             </p>
-            ${brand.location ? `<p style="margin:6px 0 0;font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${BRAND_ACCENT};">
+            ${brand.location ? `<p style="margin:6px 0 0;font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${OLIVE_DEEP};">
               ${brand.location}
             </p>` : ''}
           </td>
@@ -69,23 +73,23 @@ function emailWrapper(content: string, brand: EmailBrand = DEFAULT_EMAIL_BRAND):
 
         <!-- Body -->
         <tr>
-          <td style="padding:40px 48px;">
+          <td style="padding:36px 32px;">
             ${content}
           </td>
         </tr>
 
         <!-- Footer -->
         <tr>
-          <td style="padding:24px 48px 36px;border-top:1px solid ${BORDER};text-align:center;">
-            <p style="margin:0 0 10px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${BRAND_ACCENT};">
-              Questions? Reply to this email or reach us at
+          <td style="padding:24px 32px 32px;border-top:1px solid ${BORDER};text-align:center;">
+            <p style="margin:0 0 10px;font-family:${SANS};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${OLIVE_DEEP};">
+              Questions? Reply to this email, or write to
             </p>
             <p style="margin:0 0 12px;">
-              <a href="mailto:${brand.email}" style="font-family:'Courier New',monospace;font-size:11px;color:${BRAND_DARK};text-decoration:none;letter-spacing:0.5px;">${brand.email}</a>
+              <a href="mailto:${brand.email}" style="font-family:${SANS};font-size:11px;color:${INK};text-decoration:none;letter-spacing:0.5px;">${brand.email}</a>
             </p>
-            <p style="margin:0;">
+            <p style="margin:0;color:${OLIVE_DEEP};">
               ${instagram}
-              <a href="${SITE_URL}" style="font-family:'Courier New',monospace;font-size:10px;color:${BRAND_ACCENT};text-decoration:none;letter-spacing:1px;">tynnellhollinsphotography.com</a>
+              <a href="${SITE_URL}" style="font-family:${SANS};font-size:11px;color:${OLIVE_DEEP};text-decoration:none;letter-spacing:1px;">tynnellhollinsphotography.com</a>
             </p>
           </td>
         </tr>
@@ -111,8 +115,8 @@ function dateInWords(value: string): string {
 function tableRow(label: string, value: string): string {
   return `
     <tr>
-      <td style="padding:10px 0;font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:${BRAND_ACCENT};width:140px;vertical-align:top;">${label}</td>
-      <td style="padding:10px 0 10px 16px;font-family:Georgia,serif;font-size:14px;color:${BRAND_DARK};vertical-align:top;">${value}</td>
+      <td style="padding:10px 0;font-family:${SANS};font-size:11px;letter-spacing:1px;text-transform:uppercase;color:${OLIVE_DEEP};width:140px;vertical-align:top;">${label}</td>
+      <td style="padding:10px 0 10px 16px;font-family:${SERIF};font-size:14px;color:${INK};vertical-align:top;">${value}</td>
     </tr>`
 }
 
@@ -121,15 +125,15 @@ function table(rows: string): string {
 }
 
 function eyebrow(text: string): string {
-  return `<p style="margin:0 0 12px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${BRAND_ACCENT};">${text}</p>`
+  return `<p style="margin:0 0 12px;font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${OLIVE_DEEP};">${text}</p>`
 }
 
 function heading(text: string): string {
-  return `<h2 style="margin:0 0 24px;font-family:Georgia,serif;font-size:28px;font-weight:400;color:${BRAND_DARK};line-height:1.25;">${text}</h2>`
+  return `<h2 style="margin:0 0 24px;font-family:${SERIF};font-size:32px;font-weight:400;color:${OLIVE};line-height:1.25;">${text}</h2>`
 }
 
 function body(text: string): string {
-  return `<p style="margin:0 0 16px;font-family:Georgia,serif;font-size:15px;line-height:1.8;color:#444;">${text}</p>`
+  return `<p style="margin:0 0 16px;font-family:${SERIF};font-size:18px;line-height:1.65;color:${INK};">${text}</p>`
 }
 
 function divider(): string {
@@ -140,8 +144,8 @@ function ctaButton(href: string, label: string): string {
   return `
     <table cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
       <tr>
-        <td style="border-radius:4px;background:${BRAND_DARK};">
-          <a href="${href}" style="display:inline-block;padding:14px 32px;font-family:'Courier New',monospace;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#ffffff;text-decoration:none;">${label}</a>
+        <td style="border-radius:4px;background:${OLIVE};">
+          <a href="${href}" style="display:inline-block;padding:14px 32px;font-family:${SANS};font-size:12px;letter-spacing:1px;text-transform:uppercase;color:${CARD_BG};text-decoration:none;">${label}</a>
         </td>
       </tr>
     </table>`
@@ -149,10 +153,10 @@ function ctaButton(href: string, label: string): string {
 
 function signature(brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
   return `
-    <p style="margin:28px 0 0;font-family:Georgia,serif;font-size:15px;line-height:1.8;color:#444;">
+    <p style="margin:28px 0 0;font-family:${SERIF};font-size:18px;line-height:1.65;color:${INK};">
       Talk soon,<br />
-      <strong style="color:${BRAND_DARK};">Tynnell Hollins</strong><br />
-      <span style="font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;color:${BRAND_ACCENT};">${brand.name}</span>
+      <strong style="color:${INK};">Tynnell Hollins</strong><br />
+      <span style="font-family:${SANS};font-size:11px;letter-spacing:1px;color:${OLIVE_DEEP};">${brand.name}</span>
     </p>`
 }
 
@@ -225,7 +229,7 @@ export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields
     ${heading('Thank you for reaching out.')}
     ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about ${session}${when}.`)}
     ${responseNote}
-    ${f.beforeLaunch ? '' : body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${BRAND_DARK};'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:${BRAND_DARK};'>review my services</a>.`)}
+    ${f.beforeLaunch ? '' : body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${INK};'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:${INK};'>review my services</a>.`)}
     ${divider()}
     ${signature(brand)}
   `, brand)
@@ -266,7 +270,7 @@ export function passwordResetEmailHtml(resetUrl: string): string {
     ${body('A password reset was requested for your studio account. Use the button below to choose a new one.')}
     ${ctaButton(resetUrl, 'Choose a new password')}
     ${body('The link works for one hour. If you did not ask for this, you can ignore this email and your password stays the same.')}
-    ${body(`If the button does not open, paste this into your browser:<br /><a href="${resetUrl}" style="color:${BRAND_DARK};word-break:break-all;">${resetUrl}</a>`)}
+    ${body(`If the button does not open, paste this into your browser:<br /><a href="${resetUrl}" style="color:${INK};word-break:break-all;">${resetUrl}</a>`)}
   `)
 }
 
