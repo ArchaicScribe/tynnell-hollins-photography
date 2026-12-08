@@ -52,10 +52,11 @@ beforeEach(() => {
 })
 
 describe('a client opening their gallery before launch', () => {
-  it('is asked for the password, with no way into the website', async () => {
+  it('is asked for the password and can write to the studio, with no way into the website', async () => {
     const shown = await open({})
 
     expect(shown).toContain('type="password"')
+    expect(shown).toContain('mailto:hi@rowanlee.test')
     expect(shown).not.toMatch(/Smith|private-cover|private-photo/i)
     expect(shown).not.toMatch(INTO_THE_SITE)
   })

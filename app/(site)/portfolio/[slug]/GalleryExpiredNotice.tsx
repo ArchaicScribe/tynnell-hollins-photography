@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { GalleryIcon } from './GalleryIcon'
 
 // `email` is set while the website is hidden: the client writes to the studio instead of
 // going to a contact page they cannot open.
@@ -15,12 +16,7 @@ export function GalleryExpiredNotice({ email }: { email?: string }) {
       padding: '2rem',
     }}>
       <div style={{ textAlign: 'center', maxWidth: 420, width: '100%' }}>
-        <div style={{
-          fontSize: '2rem',
-          marginBottom: '1.5rem',
-          opacity: 0.35,
-          color: 'var(--color-detail, #9B9A9A)',
-        }} aria-hidden="true">&#8987;</div>
+        <GalleryIcon name="hourglass" />
 
         <h1 style={{
           fontFamily: 'var(--font-display, Tangerine, serif)',
@@ -35,13 +31,14 @@ export function GalleryExpiredNotice({ email }: { email?: string }) {
         </h1>
 
         <p style={{
-          fontFamily: 'var(--font-heading, Archivo, sans-serif)',
-          fontSize: '0.88rem',
+          fontFamily: 'var(--font-body, Archivo, sans-serif)',
+          fontSize: '1rem',
           color: 'var(--color-detail, #9B9A9A)',
           margin: '0 0 2rem',
           lineHeight: 1.6,
         }}>
-          This gallery is no longer available. Reach out if you&apos;d like access extended.
+          This gallery is no longer available. If you would like it opened again, please get in
+          touch and I&nbsp;will be glad to help.
         </p>
 
         <Contact href={email ? `mailto:${email}` : '/contact'} style={{
