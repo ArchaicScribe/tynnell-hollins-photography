@@ -132,7 +132,7 @@ describe('Coming Soon', () => {
     expect(await visit('/about', await cookie())).toBe('curtain')
   })
 
-  it.each(['/admin/login', '/studio', '/studio-manager', '/builder/home', '/blog-editor', '/api/coming-soon-inquiry', '/api/webhooks/stripe', '/coming-soon'])(
+  it.each(['/admin/login', '/studio', '/studio-manager', '/builder/home', '/blog-editor', '/api/coming-soon-inquiry', '/api/webhooks/stripe', '/coming-soon', '/manifest.webmanifest'])(
     'still lets %s through',
     async (path) => {
       expect(await visit(path)).toBe('site')

@@ -58,7 +58,14 @@ export default buildConfig({
     // The browser tab on the sign-in and account screens: her name and icon, not Payload's.
     meta: {
       titleSuffix: ' - Tynnell Hollins Photography',
-      icons: [{ rel: 'icon', url: '/favicon.ico' }],
+      icons: [
+        { rel: 'icon', url: '/favicon.ico' },
+        { rel: 'apple-touch-icon', url: '/apple-icon.png' },
+      ],
+      // Without these a shared sign-in link describes the software underneath, not the studio.
+      description: 'Studio sign-in for Tynnell Hollins Photography.',
+      defaultOGImageType: 'off',
+      openGraph: { siteName: 'Tynnell Hollins Photography', description: 'Studio sign-in for Tynnell Hollins Photography.' },
     },
     // Default is 'gravatar', which would require allowing a third-party image
     // host in the CSP just for an optional avatar (TYN-301). Not worth it.

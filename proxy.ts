@@ -25,7 +25,7 @@ const inFolder = (pathname: string, folder: string) => pathname === folder || pa
 // What a visitor can still reach under Coming Soon: the landing page, signing in, the studio
 // screens (each checks the sign-in itself) and the API behind them and the inquiry form.
 // Whole folders only, so a page that merely starts with one of these words stays hidden.
-const OPEN_BEFORE_LAUNCH = ['/coming-soon', '/admin', '/studio', '/studio-manager', '/gallery-editor', '/photo-library', '/availability', '/builder', '/blog-editor', '/api', '/_next']
+const OPEN_BEFORE_LAUNCH = ['/coming-soon', '/manifest.webmanifest', '/admin', '/studio', '/studio-manager', '/gallery-editor', '/photo-library', '/availability', '/builder', '/blog-editor', '/api', '/_next']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
