@@ -25,12 +25,12 @@ export const SiteConfig: GlobalConfig = {
       },
     },
     {
+      // Shown nowhere: each page holds its own words. Hidden, and kept so the
+      // stored column is not dropped.
       name: 'tagline',
       type: 'text',
-      label: 'Brand Tagline',
       admin: {
-        description:
-          "Your tagline shown on your homepage. Example: \"Capturing life's most meaningful moments\".",
+        hidden: true,
       },
     },
     {
@@ -38,7 +38,7 @@ export const SiteConfig: GlobalConfig = {
       type: 'email',
       label: 'Contact Email',
       admin: {
-        description: 'Your contact email address, displayed on your contact page.',
+        description: 'Shown at the bottom of your pages and in the emails sent to clients.',
       },
     },
     {
@@ -46,7 +46,7 @@ export const SiteConfig: GlobalConfig = {
       type: 'text',
       label: 'Phone Number',
       admin: {
-        description: 'Your phone number, displayed on your contact page.',
+        description: 'Shown at the bottom of your pages. Leave it empty to show no number.',
       },
     },
     {

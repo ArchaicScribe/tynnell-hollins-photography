@@ -20,7 +20,6 @@ const { default: Footer } = await import('./Footer')
 
 const baseSite: SiteConfigData = {
   title: 'Tynnell Hollins Photography',
-  tagline: 'Lost in the Moment, Found in Forever',
   email: 'hello@tynnell.test',
   phone: '',
   instagramUrl: 'https://instagram.com/tynnellhollinsphotography',
@@ -57,6 +56,15 @@ describe('the footer', () => {
     expect(screen.getByText('Photographing real moments.')).toBeInTheDocument()
   })
 
+  // The setting was once saved and shown nowhere.
+  it('shows her phone number as one a phone can dial, once she fills it in', async () => {
+    await renderFooter()
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+    cleanup()
+
+    await renderFooter({ site: { phone: ' +1 (575) 555-0123 ' } })
+    expect(link('+1 (575) 555-0123')).toHaveAttribute('href', 'tel:+15755550123')
+  })
   // Facebook was once saved but never shown.
   it('links each social profile that is saved', async () => {
     await renderFooter()

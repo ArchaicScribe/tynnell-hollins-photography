@@ -5,7 +5,7 @@ import { cleanMenuCards } from '@/app/lib/menuCards'
 import { isSafeLink } from '@/app/lib/safeLink'
 import { deleteR2Object, uploadedFreebieKey } from '@/app/lib/r2'
 
-// Persist Site Settings (TYN-313). Admin-only. Business name/tagline/contact
+// Persist Site Settings (TYN-313). Admin-only. Business name/contact
 // info/social links surface across the whole (site) layout (nav, footer,
 // contact page, homepage), so revalidate the entire layout tree rather than
 // guessing at individual routes.
@@ -13,7 +13,6 @@ export const dynamic = 'force-dynamic'
 
 const FIELDS = [
   'title',
-  'tagline',
   'email',
   'phone',
   'instagramUrl',

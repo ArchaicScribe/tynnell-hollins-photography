@@ -24,7 +24,6 @@ export default async function SiteSettingsPage() {
     <SiteSettingsClient
       initial={{
         title: siteConfig.title ?? '',
-        tagline: siteConfig.tagline ?? '',
         email: siteConfig.email ?? '',
         phone: siteConfig.phone ?? '',
         // The same rule as getSiteConfig: a value that was never saved shows (and the
