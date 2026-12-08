@@ -168,6 +168,7 @@ export interface User {
    * When checked, the user is prompted to set a new password before using the studio.
    */
   mustChangePassword?: boolean | null;
+  tempPasswordExpiresAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -741,6 +742,7 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   mustChangePassword?: T;
+  tempPasswordExpiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

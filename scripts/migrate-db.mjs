@@ -1305,6 +1305,15 @@ async function run() {
       END $$
     `)
     console.log('✓ inquiries table ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261208_100000: when the emailed temporary password of an
+    // invite stops working. Empty for everyone invited before this.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "temp_password_expires_at" timestamp(3) with time zone
+    `)
+    console.log('✓ users.temp_password_expires_at ready')
   } finally {
     client.release()
     await pool.end()

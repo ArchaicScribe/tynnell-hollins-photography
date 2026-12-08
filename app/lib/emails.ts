@@ -8,6 +8,7 @@
 
 import { CONTACT_EMAIL, SITE_URL } from './constants'
 import { escapeHtml } from './validation'
+import { INVITE_PASSWORD_DAYS } from './passwordRules'
 
 // What the emails clients receive say about the business. They come from Site Settings (see
 // app/lib/emailBrand.ts, which also makes them safe to put in HTML); every value here is
@@ -250,7 +251,7 @@ export function adminInviteEmailHtml(f: AdminInviteEmailFields): string {
       tableRow('Email', f.email),
       tableRow('Temporary password', `<code style="background:#f2f2f2;padding:2px 6px;border-radius:3px;">${f.tempPassword}</code>`),
     ].join(''))}
-    <p style="margin:20px 0 0;font-size:13px;color:#888;">You'll be asked to set your own password the first time you sign in. This temporary password will not work again after that.</p>
+    <p style="margin:20px 0 0;font-size:13px;color:#888;">You'll be asked to set your own password the first time you sign in. The temporary password works for ${INVITE_PASSWORD_DAYS} days; after that, choose "Forgot password" on the sign-in page.</p>
   `)
 }
 
