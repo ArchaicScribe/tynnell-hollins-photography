@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import payloadConfig from '@payload-config'
 import type { Photo } from '@/payload-types'
 import { StudioClient } from './StudioClient'
+import { homeAndAboutLinks } from '@/app/lib/homeAndAboutLinks'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,9 +13,10 @@ export default async function StudioPage() {
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) redirect('/admin/login')
 
-  const [galleriesRes, photosRes] = await Promise.all([
+  const [galleriesRes, photosRes, pagesRes] = await Promise.all([
     payload.find({ collection: 'galleries', limit: 6, sort: '-updatedAt', depth: 1 }),
     payload.find({ collection: 'photos', limit: 8, sort: '-updatedAt', depth: 0 }),
+    payload.find({ collection: 'pages', depth: 0, pagination: false, select: { slug: true, published: true, isHomepage: true, promotedRoute: true } }),
   ])
 
   const galleries = galleriesRes.docs.map(g => {
@@ -45,6 +47,7 @@ export default async function StudioPage() {
       userRole={user.role}
       galleries={galleries}
       photos={photos}
+      pageLinks={homeAndAboutLinks(pagesRes.docs)}
     />
   )
 }
