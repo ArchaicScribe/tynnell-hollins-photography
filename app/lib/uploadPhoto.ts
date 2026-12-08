@@ -35,7 +35,7 @@ export async function uploadPhotoToLibrary(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ filename: file.name, contentType: file.type }),
+    body: JSON.stringify({ filename: file.name, contentType: file.type, size: file.size }),
   })
   if (!pre.ok) {
     const j = await pre.json().catch(() => ({}))

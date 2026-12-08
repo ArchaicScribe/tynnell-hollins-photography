@@ -315,6 +315,7 @@ async function uploadFile(file: File, category: string | null): Promise<void> {
     body: JSON.stringify({
       filename: file.name,
       contentType: file.type || 'image/jpeg',
+      size: file.size,
     }),
   })
   if (!presignRes.ok) {
