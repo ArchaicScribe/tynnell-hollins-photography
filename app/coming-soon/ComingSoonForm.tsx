@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import Turnstile from '@/app/components/Turnstile/Turnstile'
 import styles from './page.module.css'
 
@@ -20,6 +20,12 @@ export default function ComingSoonForm({ repliesAfter }: { repliesAfter?: string
   // spent token dropped.
   const [widgetKey, setWidgetKey] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
+  const successRef = useRef<HTMLDivElement>(null)
+
+  // The form is replaced by the thank-you, so focus moves to it and a screen reader says it.
+  useEffect(() => {
+    if (state === 'success') successRef.current?.focus()
+  }, [state])
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -66,7 +72,7 @@ export default function ComingSoonForm({ repliesAfter }: { repliesAfter?: string
 
   if (state === 'success') {
     return (
-      <div className={styles.successState}>
+      <div className={styles.successState} role="status" tabIndex={-1} ref={successRef}>
         <p className={styles.successEyebrow}>Message received</p>
         <p className={styles.successText}>
           Thank you for sharing your plans. A personal reply will follow {repliesAfter ? `after ${repliesAfter}` : 'soon'}.

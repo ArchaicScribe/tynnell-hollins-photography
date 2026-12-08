@@ -9,6 +9,13 @@ body {
   overflow-x: clip;
 }
 
+/* The menu is fixed over the top of the page, so jumps to a section ("Inquire now")
+   and focus moves (the thank-you after a form) stop below it. The room beyond the
+   menu's height covers the 48px a section still has to rise as it fades in. */
+html {
+  scroll-padding-top: 8rem;
+}
+
 body {
   color: var(--color-body);
   background: var(--color-bg);
