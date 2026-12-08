@@ -5,7 +5,6 @@ import { SiteSettingsClient } from './SiteSettingsClient'
 
 const base = {
   title: 'Tynnell Hollins Photography',
-  tagline: '',
   email: '',
   phone: '',
   instagramUrl: '',

@@ -1147,16 +1147,13 @@ export interface SiteConfig {
    * Your business name as it appears in browser tabs and search results. Example: "Tynnell Hollins Photography".
    */
   title: string;
-  /**
-   * Your tagline shown on your homepage. Example: "Capturing life's most meaningful moments".
-   */
   tagline?: string | null;
   /**
-   * Your contact email address, displayed on your contact page.
+   * Shown at the bottom of your pages and in the emails sent to clients.
    */
   email?: string | null;
   /**
-   * Your phone number, displayed on your contact page.
+   * Shown at the bottom of your pages. Leave it empty to show no number.
    */
   phone?: string | null;
   /**

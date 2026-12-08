@@ -39,6 +39,9 @@ export default async function Footer({ logoUrl }: { logoUrl?: string }) {
   const [site, footer] = await Promise.all([getSiteConfig(), getFooterData()])
   const brand = splitBrand(site.title)
   const bio = site.footerBio.trim()
+  // Shown as she typed it; a phone dials only the digits and a leading plus.
+  const phone = site.phone.trim()
+  const dial = phone.replace(/[^\d+]/g, '')
   const links = [...FOOTER_LINKS, ...footer.builderLinks]
   const hasSocials = Boolean(site.instagramUrl || site.facebookUrl || site.tiktokUrl || site.pinterestUrl)
 
@@ -82,6 +85,11 @@ export default async function Footer({ logoUrl }: { logoUrl?: string }) {
           <a href={`mailto:${site.email}`} className={styles.link}>
             {site.email}
           </a>
+          {/\d/.test(dial) && (
+            <a href={`tel:${dial}`} className={styles.link}>
+              {phone}
+            </a>
+          )}
           {site.instagramUrl && (
             <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" className={styles.link}>
               {instagramHandle(site.instagramUrl)}

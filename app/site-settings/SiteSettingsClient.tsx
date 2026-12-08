@@ -8,7 +8,6 @@ import { isSafeLink } from '@/app/lib/safeLink'
 
 type SiteSettingsData = {
   title: string
-  tagline: string
   email: string
   phone: string
   instagramUrl: string
@@ -603,25 +602,19 @@ export function SiteSettingsClient({
             value={data.title}
             onChange={(v) => set('title', v)}
           />
-          <Field
-            label="Brand Tagline"
-            description="Your tagline shown on your homepage. Example: &quot;Capturing life's most meaningful moments&quot;."
-            value={data.tagline}
-            onChange={(v) => set('tagline', v)}
-          />
         </Section>
 
         <Section title="Contact Info">
           <Field
             label="Contact Email"
-            description="Your contact email address, displayed on your contact page."
+            description="Shown at the bottom of your pages and in the emails sent to clients."
             value={data.email}
             onChange={(v) => set('email', v)}
             type="email"
           />
           <Field
             label="Phone Number"
-            description="Your phone number, displayed on your contact page."
+            description="Shown at the bottom of your pages. Leave it empty to show no number."
             value={data.phone}
             onChange={(v) => set('phone', v)}
           />

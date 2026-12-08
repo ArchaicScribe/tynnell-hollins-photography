@@ -42,7 +42,7 @@ beforeEach(() => {
 
 describe('POST /api/site-settings/save, menu cards', () => {
   it('saves the contact details and wording along with the "Work with me" menu cards', async () => {
-    const details = { title: 'Tynnell Hollins Photography', tagline: 'Photos', email: 'hello@example.com', phone: '555-123-4567' }
+    const details = { title: 'Tynnell Hollins Photography', email: 'hello@example.com', phone: '555-123-4567' }
     const res = await POST(makeRequest({ ...details, menuCards: [card] }))
 
     expect(res.status).toBe(200)
