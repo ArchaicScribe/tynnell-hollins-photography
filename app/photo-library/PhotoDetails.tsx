@@ -173,15 +173,16 @@ export function PhotoDetails({ photo, onSaved, onDeleted, onClose }: {
 
         <label style={{ ...label, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <input type="checkbox" checked={featured} onChange={(e) => edit(setFeatured)(e.target.checked)} />
-          Show on homepage
+          Feature this photo
         </label>
+        <p style={hint}>Featured photos appear in the row of photos at the bottom of your pages. Up to six are shown.</p>
         </fieldset>
 
         {privacy === 'client' && (
-          <p style={warning}>This photo is only in a private gallery (password protected, draft or expired). Showing it on the homepage lets every visitor see it.</p>
+          <p style={warning}>This photo is only in a private gallery (password protected, draft or expired). Featuring it lets every visitor see it.</p>
         )}
         {privacy === 'unknown' && (
-          <p style={warning}>Could not check whether this photo is in a private gallery. Be sure before showing it on the homepage.</p>
+          <p style={warning}>Could not check whether this photo is in a private gallery. Be sure before featuring it.</p>
         )}
 
         {error && <p role="alert" style={{ ...warning, color: '#fca5a5', borderColor: '#7f1d1d' }}>{error}</p>}

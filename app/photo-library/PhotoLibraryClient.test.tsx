@@ -39,7 +39,7 @@ const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabe
 const press = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('the photo library', () => {
-  it('saves the description, caption, category and homepage choice she gives a photo', async () => {
+  it('saves the description, caption, category and featured choice she gives a photo', async () => {
     replies['PATCH /api/photos/1'] = { body: { doc: { id: 1, filename: 'beach.jpg', alt: 'A couple walking on the beach', caption: 'Port Aransas', category: 'weddings', featured: true, createdAt: '2026-11-01T12:00:00Z' } } }
     render(<PhotoLibraryClient initialPhotos={[photo()]} />)
     open()
@@ -47,7 +47,7 @@ describe('the photo library', () => {
     type(/alt text/i, 'A couple walking on the beach')
     type(/caption/i, 'Port Aransas')
     type(/category/i, 'weddings')
-    fireEvent.click(screen.getByLabelText(/show on homepage/i))
+    fireEvent.click(screen.getByLabelText(/feature this photo/i))
     press(/^save$/i)
 
     await screen.findByText('Saved')
@@ -112,12 +112,12 @@ describe('the photo library', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('homepage slideshow')
   })
 
-  it('warns that the homepage would show a private client photo to everyone', async () => {
+  it('warns that featuring a private gallery photo shows it to everyone', async () => {
     replies['GET /api/galleries'] = { body: { docs: [{ status: 'published', isPasswordProtected: true, photos: [{ photo: 1 }] }] } }
     render(<PhotoLibraryClient initialPhotos={[photo()]} />)
     open()
 
-    expect(await screen.findByText(/homepage lets every visitor see it/i)).toBeTruthy()
+    expect(await screen.findByText(/featuring it lets every visitor see it/i)).toBeTruthy()
   })
 
   it('shows only featured photos under Featured, and an upload from there is not given a category', async () => {
