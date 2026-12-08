@@ -6,6 +6,8 @@ import {
   type CollectionConfig,
 } from 'payload'
 import { isAdmin } from '@/app/lib/access'
+import { CANONICAL_URL } from '@/app/lib/constants'
+import { passwordResetEmailHtml } from '@/app/lib/emails'
 import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 import { SESSION_SECONDS } from '@/app/lib/session'
 import { limitSignInTries } from '@/app/lib/signInLimit'
@@ -72,9 +74,14 @@ export const Users: CollectionConfig = {
     tokenExpiration: SESSION_SECONDS,
     // Payload's default sends the sign-in cookie over plain http too.
     cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
-    // Anyone can ask for a reset email to any address, so one address gets one every five
-    // minutes at most (the default is every 15 seconds).
-    forgotPassword: { minRequestInterval: 5 * 60 * 1000 },
+    forgotPassword: {
+      // Anyone can ask for a reset email to any address, so one address gets one every five
+      // minutes at most (the default is every 15 seconds).
+      minRequestInterval: 5 * 60 * 1000,
+      generateEmailSubject: () => 'Choose a new password for your studio account',
+      // The link always goes to the studio's own address, whatever the request claimed.
+      generateEmailHTML: (args) => passwordResetEmailHtml(`${CANONICAL_URL}/admin/reset/${args?.token}`),
+    },
   },
   access: {
     read: isAdminOrSelf,

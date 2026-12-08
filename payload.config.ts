@@ -55,6 +55,11 @@ export default buildConfig({
     },
     theme: 'dark',
     suppressHydrationWarning: true,
+    // The browser tab on the sign-in and account screens: her name and icon, not Payload's.
+    meta: {
+      titleSuffix: ' - Tynnell Hollins Photography',
+      icons: [{ rel: 'icon', url: '/favicon.ico' }],
+    },
     // Default is 'gravatar', which would require allowing a third-party image
     // host in the CSP just for an optional avatar (TYN-301). Not worth it.
     avatar: 'default',
