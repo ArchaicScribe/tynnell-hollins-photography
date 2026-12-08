@@ -1,5 +1,4 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
-import { APIError } from 'payload'
 import { revalidatePath } from 'next/cache'
 import { validateSlug } from '@/app/lib/slug'
 
@@ -35,26 +34,26 @@ import { validateSlug } from '@/app/lib/slug'
 // server-only dependency, so no markup extraction was needed).
 const PROMOTABLE_ROUTES = ['about', 'portfolio', 'services', 'testimonials', 'contact', 'blog'] as const
 
-// Only one page may claim a given real route at a time - unlike isHomepage
-// (which has no such guard and silently first-match-wins if ever duplicated),
-// this makes a collision a clear save-time validation error instead of an
-// undefined "whichever Payload returns first" race.
-const preventDuplicatePromotion: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+// Only one page may hold a given real route. Giving it to another page moves it: the
+// page that had it goes back to the builder's page list, offline, so it is not left
+// public at its own address. `req` keeps both changes in one transaction.
+const moveReplacedRoute: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
   const route = data.promotedRoute as string | undefined
   if (!route) return data
   if (originalDoc?.promotedRoute === route) return data
   const { docs } = await req.payload.find({
     collection: 'pages',
     where: { promotedRoute: { equals: route } },
-    limit: 1,
     depth: 0,
+    req,
   })
-  const conflict = docs.find((d) => d.id !== originalDoc?.id)
-  if (conflict) {
-    throw new APIError(
-      `"${conflict.title}" is already promoted to /${route}. Un-promote it first before promoting another page to the same route.`,
-      400,
-    )
+  for (const holder of docs.filter((d) => d.id !== originalDoc?.id)) {
+    await req.payload.update({
+      collection: 'pages',
+      id: holder.id,
+      data: { promotedRoute: null, published: false },
+      req,
+    })
   }
   return data
 }
@@ -67,7 +66,7 @@ export const Pages: CollectionConfig = {
     hidden: true,
   },
   hooks: {
-    beforeChange: [preventDuplicatePromotion],
+    beforeChange: [moveReplacedRoute],
     afterChange: [
       ({ doc }) => {
         revalidatePath('/', 'layout')
@@ -99,7 +98,7 @@ export const Pages: CollectionConfig = {
       type: 'select',
       label: 'Replace a real page',
       admin: {
-        description: 'Make this page render at one of your real site routes instead of its own URL. Only one page can be promoted to a given route at a time.',
+        description: 'Make this page render at one of your real site routes instead of its own URL. A page that already holds the route is taken offline.',
       },
       options: PROMOTABLE_ROUTES.map((r) => ({ label: `/${r}`, value: r })),
     },

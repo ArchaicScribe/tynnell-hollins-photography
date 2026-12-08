@@ -369,12 +369,12 @@ function SubPageRow({ child, isActive, onSelect, editSlug }: {
 // Custom Puck page row (NOT IN MENU section)
 // ---------------------------------------------------------------------------
 
-function PuckPageRow({ page, onDelete, onTakeOffline, onToggleNav, onTogglePromote }: {
+function PuckPageRow({ page, onDelete, onTakeOffline, onToggleNav, onReplace }: {
   page: SitePage
   onDelete: (id: string | number) => void
   onTakeOffline: (id: string | number, title: string) => void
   onToggleNav: (id: string | number, current: boolean) => void
-  onTogglePromote: (id: string | number, route: string | null) => void
+  onReplace: (id: string | number, title: string, route: string) => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -415,14 +415,6 @@ function PuckPageRow({ page, onDelete, onTakeOffline, onToggleNav, onTogglePromo
           In menu
         </span>
       )}
-      {page.promotedRoute && (
-        <span
-          title={`Live at /${page.promotedRoute} instead of its own URL`}
-          style={{ flexShrink: 0, fontSize: '0.62rem', fontFamily: mono, color: teal, background: 'rgba(29,180,142,0.12)', border: '1px solid rgba(29,180,142,0.3)', borderRadius: 4, padding: '0.1rem 0.35rem' }}
-        >
-          /{page.promotedRoute}
-        </span>
-      )}
       {/* Always there for the keyboard; shown on hover or focus. */}
       <button
         type="button"
@@ -447,13 +439,13 @@ function PuckPageRow({ page, onDelete, onTakeOffline, onToggleNav, onTogglePromo
           {[
             { label: 'Edit in builder', action: () => { window.location.href = `/builder/${page.slug ?? ''}` } },
             { label: page.showInNav ? 'Remove from menu' : 'Add to menu', action: () => { onToggleNav(page.id, Boolean(page.showInNav)); setMenuOpen(false); setHovered(false) } },
-            ...PROMOTABLE_ROUTES.map(({ route }) => {
-              const isThisRoute = page.promotedRoute === route
-              return {
-                label: isThisRoute ? `Un-promote (currently /${route})` : `Replace /${route} with this page`,
-                action: () => { onTogglePromote(page.id, isThisRoute ? null : route); setMenuOpen(false); setHovered(false) },
-              }
-            }),
+            // Only a live page can stand in for a real one: visitors get nothing else there.
+            ...(page.published
+              ? PROMOTABLE_ROUTES.map(({ route }) => ({
+                  label: `Replace /${route} with this page`,
+                  action: () => { onReplace(page.id, page.title ?? 'Untitled', route); setMenuOpen(false); setHovered(false) },
+                }))
+              : []),
             ...(page.published
               ? [{ label: 'Take offline', action: () => { onTakeOffline(page.id, page.title ?? 'Untitled'); setMenuOpen(false); setHovered(false) } }]
               : []),
@@ -735,22 +727,16 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
     reload()
   }
 
-  // Promote this page to replace a real route (e.g. /about), or un-promote it
-  // (route: null). Payload's preventDuplicatePromotion hook (collections/Pages.ts)
-  // rejects the request if another page already claims that route - surfaced
-  // here as a plain alert since this is the only place a non-technical user can
-  // trigger that collision.
-  const togglePromote = async (id: string | number, route: string | null) => {
-    const res = await fetch(`/api/pages/${id}`, {
-      method: 'PATCH', credentials: 'include',
+  // Show this page at a real address (e.g. /about). The collection takes the page that
+  // was there offline and hands the address over (collections/Pages.ts).
+  const replaceRoute = async (id: string | number, title: string, route: string) => {
+    if (!confirm(`Show "${title}" at /${route}?\n\nThe page shown there now moves to your page list and is taken offline.`)) return
+    const problem = await saveRequest(`/api/pages/${id}`, {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ promotedRoute: route }),
     })
-    if (!res.ok) {
-      const body = await res.json().catch(() => null) as { errors?: { message?: string }[] } | null
-      alert(body?.errors?.[0]?.message ?? 'Could not update this page. Please try again.')
-      return
-    }
+    if (problem) alert(problem)
     reload()
   }
 
@@ -927,7 +913,7 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
                 {customPages.length > 0 && (
                   <>
                     {customPages.map(p => (
-                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onTakeOffline={takeOffline} onToggleNav={toggleNav} onTogglePromote={togglePromote} />
+                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onTakeOffline={takeOffline} onToggleNav={toggleNav} onReplace={replaceRoute} />
                     ))}
                   </>
                 )}
