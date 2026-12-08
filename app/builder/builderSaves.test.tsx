@@ -85,10 +85,16 @@ describe('publishAllPages, asking first', () => {
 
   // One click used to put every unfinished page live.
   it('names what would go live and publishes nothing when the answer is no', async () => {
-    const approve = vi.fn(() => false)
+    const approve = vi.fn<(titles: string[], kind: 'changes' | 'offline') => boolean>(() => false)
 
     expect(await publishAllPages(approve)).toBeNull()
-    expect(approve).toHaveBeenCalledWith(['Home (saved changes)', 'Half written (not live yet)'])
+    expect(approve.mock.calls).toEqual([[['Home'], 'changes'], [['Half written'], 'offline']])
     expect(patched()).toEqual([])
+  })
+
+  // A page she took offline must not come back just because she published her changes.
+  it('publishes saved changes and leaves offline pages offline when she says so', async () => {
+    expect(await publishAllPages((_pages, kind) => kind === 'changes')).toBeNull()
+    expect(patched().map(([url]) => url)).toEqual(['/api/pages/1'])
   })
 })

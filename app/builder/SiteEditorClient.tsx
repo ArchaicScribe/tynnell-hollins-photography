@@ -369,9 +369,10 @@ function SubPageRow({ child, isActive, onSelect, editSlug }: {
 // Custom Puck page row (NOT IN MENU section)
 // ---------------------------------------------------------------------------
 
-function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote }: {
+function PuckPageRow({ page, onDelete, onTakeOffline, onToggleNav, onTogglePromote }: {
   page: SitePage
   onDelete: (id: string | number) => void
+  onTakeOffline: (id: string | number, title: string) => void
   onToggleNav: (id: string | number, current: boolean) => void
   onTogglePromote: (id: string | number, route: string | null) => void
 }) {
@@ -404,6 +405,11 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote }: {
       <span style={{ flex: 1, fontSize: '0.875rem', fontFamily: ui, color: '#c0bcb8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
         {page.title ?? 'Untitled'}
       </span>
+      {!page.published && (
+        <span style={{ flexShrink: 0, fontSize: '0.62rem', fontFamily: mono, color: '#9b9a9a', border: '1px dashed rgba(255,255,255,0.14)', borderRadius: 4, padding: '0.1rem 0.35rem' }}>
+          Not live
+        </span>
+      )}
       {page.showInNav && (
         <span style={{ flexShrink: 0, fontSize: '0.62rem', fontFamily: mono, color: '#9b9a9a', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 4, padding: '0.1rem 0.35rem' }}>
           In menu
@@ -448,6 +454,9 @@ function PuckPageRow({ page, onDelete, onToggleNav, onTogglePromote }: {
                 action: () => { onTogglePromote(page.id, isThisRoute ? null : route); setMenuOpen(false); setHovered(false) },
               }
             }),
+            ...(page.published
+              ? [{ label: 'Take offline', action: () => { onTakeOffline(page.id, page.title ?? 'Untitled'); setMenuOpen(false); setHovered(false) } }]
+              : []),
             { label: 'Delete', danger: true, action: () => { onDelete(page.id); setMenuOpen(false); setHovered(false) } },
           ].map(item => (
             <button
@@ -705,6 +714,17 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
     reload()
   }
 
+  const takeOffline = async (id: string | number, title: string) => {
+    if (!confirm(`Take "${title}" offline?\n\nVisitors will not be able to open it, and links to it will stop working. The page is kept: open it and press Publish to put it back.`)) return
+    const problem = await saveRequest(`/api/pages/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ published: false }),
+    })
+    if (problem) alert(problem)
+    reload()
+  }
+
   const toggleNav = async (id: string | number, current: boolean) => {
     const problem = await saveRequest(`/api/pages/${id}`, {
       method: 'PATCH',
@@ -734,15 +754,18 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
     reload()
   }
 
-  // Publish puts every page's latest saved version live: unpublished pages
-  // get published, and any saved draft (`draftContent`, see
-  // collections/Pages.ts) is copied into the live `content`.
+  // Publish copies each saved draft (`draftContent`, see collections/Pages.ts) into the live
+  // `content`, and offers to put the pages that are not live online.
   const publishAll = async () => {
     setPublishing(true)
     try {
-      // Unfinished pages are in this too, so they are named before anything goes live.
-      const problem = await publishAllPages((lines) =>
-        confirm(`These pages will go live:\n\n${lines.join('\n')}\n\nPublish them?`),
+      // Pages are named before anything goes live.
+      const problem = await publishAllPages((titles, kind) =>
+        confirm(
+          kind === 'changes'
+            ? `These pages have saved changes:\n\n${titles.join('\n')}\n\nPublish the changes?`
+            : `These pages are not live:\n\n${titles.join('\n')}\n\nPut them online too? Choose Cancel to keep them offline.`,
+        ),
       )
       if (problem) alert(problem)
     } finally {
@@ -904,7 +927,7 @@ export function SiteEditorClient({ initialPages, initialProduct = 'website', ini
                 {customPages.length > 0 && (
                   <>
                     {customPages.map(p => (
-                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onToggleNav={toggleNav} onTogglePromote={togglePromote} />
+                      <PuckPageRow key={String(p.id)} page={p} onDelete={deletePage} onTakeOffline={takeOffline} onToggleNav={toggleNav} onTogglePromote={togglePromote} />
                     ))}
                   </>
                 )}
