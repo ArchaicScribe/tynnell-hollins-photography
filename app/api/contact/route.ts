@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, oneLine, anyFieldTooLong, CONTACT_MAX_LENGTHS, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
@@ -24,12 +25,8 @@ export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { name, email, phone, contactPreference, date, location, message, howHeard, website, turnstileToken } = body
   let { sessionType } = body
 

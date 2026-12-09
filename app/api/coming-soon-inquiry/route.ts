@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { createHash } from 'crypto'
 import { getPayload } from 'payload'
 import config from '@payload-config'
@@ -53,12 +54,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { name, email, phone, eventDate, message, website, turnstileToken } = body
 
   // Honeypot, same as /api/contact: a real visitor never sees `website`. A bot that fills every

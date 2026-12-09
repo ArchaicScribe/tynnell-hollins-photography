@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { getPayload, ValidationError } from 'payload'
 import { headers } from 'next/headers'
 import { randomBytes } from 'crypto'
@@ -32,12 +33,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Only an admin can invite new users.' }, { status: 403 })
   }
 
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const name = typeof body.name === 'string' ? body.name.trim() : ''
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   // Default to the least-privileged role so a plain invite never silently

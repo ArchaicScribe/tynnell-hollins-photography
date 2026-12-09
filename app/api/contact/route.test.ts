@@ -374,3 +374,21 @@ describe("the studio's copy of an inquiry", () => {
     expect(updateMock.mock.calls[0][0]).toMatchObject({ collection: 'inquiries', id: 7, data: { emailed: true } })
   })
 })
+
+describe('a request that is not a real form post', () => {
+  // A hand-made request can send valid JSON that is not an object. It must be turned away
+  // with a plain refusal, not crash the server and show up as an error in the logs.
+  it('turns away a body of just null without saving or sending anything', async () => {
+    const res = await POST(
+      new Request('https://tynnellhollinsphotography.com/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', origin: ALLOWED_ORIGIN },
+        body: 'null',
+      }),
+    )
+
+    expect(res.status).toBe(400)
+    expect(createMock).not.toHaveBeenCalled()
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+})
