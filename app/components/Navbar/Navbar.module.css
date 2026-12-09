@@ -310,3 +310,12 @@
   .brandMark { font-size: 1rem; letter-spacing: 0.12em; }
   .brandSub { font-size: 0.46rem; letter-spacing: 0.3em; text-indent: 0.3em; }
 }
+
+/* Touch targets: the brand link is about 29px tall. On a touch screen it gets padding for a
+   44px target and an equal negative margin, so the header does not move. */
+@media (any-pointer: coarse) {
+  .brand {
+    padding-block: 0.5rem;
+    margin-block: -0.5rem;
+  }
+}
