@@ -112,11 +112,15 @@ function dateInWords(value: string): string {
   return date.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' })
 }
 
+// Text a visitor typed (a message, a link pasted into "how did you hear") can hold one very long
+// unbroken string. Without this it pushes the email wider than a phone screen.
+const WRAP_LONG = 'word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;'
+
 function tableRow(label: string, value: string): string {
   return `
     <tr>
       <td style="padding:10px 0;font-family:${SANS};font-size:11px;letter-spacing:1px;text-transform:uppercase;color:${OLIVE_DEEP};width:140px;vertical-align:top;">${label}</td>
-      <td style="padding:10px 0 10px 16px;font-family:${SERIF};font-size:14px;color:${INK};vertical-align:top;">${value}</td>
+      <td style="padding:10px 0 10px 16px;font-family:${SERIF};font-size:14px;color:${INK};vertical-align:top;${WRAP_LONG}">${value}</td>
     </tr>`
 }
 
@@ -196,7 +200,7 @@ export function inquiryEmailHtml(f: InquiryEmailFields): string {
       optionalRows,
     ].join(''))}
     <h3 style="margin:20px 0 8px;font-size:15px;">Message</h3>
-    <p style="margin:0;white-space:pre-wrap;background:#f9f9f9;padding:16px;border-left:3px solid #ddd;font-size:14px;line-height:1.7;color:#444;">${f.message}</p>
+    <p style="margin:0;white-space:pre-wrap;${WRAP_LONG}background:#f9f9f9;padding:16px;border-left:3px solid #ddd;font-size:14px;line-height:1.7;color:#444;">${f.message}</p>
     <p style="margin:20px 0 0;font-size:13px;color:#888;">Reply directly to this email to respond to ${f.name}.</p>
   `)
 }
@@ -300,7 +304,7 @@ export function comingSoonInquiryEmailHtml(f: ComingSoonInquiryFields): string {
       optionalRows,
     ].join(''))}
     <h3 style="margin:20px 0 8px;font-size:15px;">Message</h3>
-    <p style="margin:0;white-space:pre-wrap;background:#f9f9f9;padding:16px;border-left:3px solid #ddd;font-size:14px;line-height:1.7;color:#444;">${f.message}</p>
+    <p style="margin:0;white-space:pre-wrap;${WRAP_LONG}background:#f9f9f9;padding:16px;border-left:3px solid #ddd;font-size:14px;line-height:1.7;color:#444;">${f.message}</p>
     <p style="margin:20px 0 0;font-size:13px;color:#888;">Reply directly to this email to respond to ${f.name}.</p>
   `)
 }
