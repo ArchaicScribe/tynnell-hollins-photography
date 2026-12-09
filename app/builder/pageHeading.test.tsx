@@ -40,3 +40,14 @@ describe('page main heading', () => {
     expect(mainHeadings(markup)).toEqual([])
   })
 })
+
+// A screen reader jumps straight to the main landmark to skip the menu. Pages built in the
+// website editor had none, while the hand-built pages (Book, Privacy, Terms) did.
+describe('page main landmark', () => {
+  it('gives every editor page exactly one, holding the page content', async () => {
+    const markup = await draw([{ type: 'Spacer', props: { id: 's', height: '2rem' } }])
+
+    expect(markup.match(/<main[\s>]/g)).toHaveLength(1)
+    expect(markup).toMatch(/<main[^>]*>[\s\S]*<\/main>/)
+  })
+})
