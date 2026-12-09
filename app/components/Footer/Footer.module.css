@@ -224,7 +224,8 @@
 
 .copy {
   margin: 0;
-  opacity: 0.8;
+  /* Full strength: faded to 80% this 12px line measured 3.5:1 against the olive footer,
+     under the 4.5:1 that small text needs. */
 }
 
 .legal {
