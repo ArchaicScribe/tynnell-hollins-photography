@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import type { FavoriteList } from '@/payload-types'
 import { normalizeEmail } from '@/app/lib/favorites'
 import { favoritesBody, openFavoritesGallery, rememberList, type FavoritesContext } from '@/app/lib/favoritesRequest'
@@ -26,12 +27,8 @@ export async function POST(req: NextRequest) {
   const { success } = await safeLimit(favoritesStartRatelimit, getClientIp(req))
   if (!success) return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
 
-  let body: { gallery?: unknown; name?: unknown; email?: unknown }
-  try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<{ gallery?: unknown; name?: unknown; email?: unknown }>(req)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   // Control characters are dropped because the name goes into an email subject.
   const name = typeof body.name === 'string' ? body.name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : ''

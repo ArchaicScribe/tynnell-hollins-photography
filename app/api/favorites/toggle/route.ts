@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { setFavorite } from '@/app/lib/favorites'
 import { currentList, favoritesBody, noList, openFavoritesGallery, withListLock } from '@/app/lib/favoritesRequest'
 
@@ -6,12 +7,8 @@ import { currentList, favoritesBody, noList, openFavoritesGallery, withListLock 
 // un-heart one photo (TYN-13). `favorited` is the wanted end state, so a
 // retried request is harmless.
 export async function POST(req: NextRequest) {
-  let body: { gallery?: unknown; photoId?: unknown; favorited?: unknown }
-  try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<{ gallery?: unknown; photoId?: unknown; favorited?: unknown }>(req)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { photoId, favorited } = body
   if (typeof photoId !== 'number' || !Number.isInteger(photoId) || typeof favorited !== 'boolean') {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })

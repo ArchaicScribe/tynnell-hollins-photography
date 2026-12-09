@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { Resend } from 'resend'
 import { requireBuilderUser } from '@/app/lib/builderAuth'
 import { isValidEmail, anyFieldTooLong, SHARE_MAX_LENGTHS } from '@/app/lib/validation'
@@ -25,12 +26,8 @@ export async function POST(request: Request, { params }: Props) {
     return NextResponse.json({ error: 'Invalid gallery id' }, { status: 400 })
   }
 
-  let body: { clientName?: string; clientEmail?: string; expiresAt?: string | null }
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<{ clientName?: string; clientEmail?: string; expiresAt?: string | null }>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   const clientName = (body.clientName ?? '').trim()
   const clientEmail = (body.clientEmail ?? '').trim()

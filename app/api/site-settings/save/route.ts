@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { revalidatePath } from 'next/cache'
 import { requireAdminUser } from '@/app/lib/builderAuth'
 import { cleanMenuCards } from '@/app/lib/menuCards'
@@ -62,12 +63,8 @@ export async function POST(request: Request) {
   if (auth instanceof NextResponse) return auth
   const { payload } = auth
 
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   const data: Record<string, unknown> = {}
   for (const key of FIELDS) {

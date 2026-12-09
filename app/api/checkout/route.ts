@@ -1,5 +1,6 @@
 import Stripe from 'stripe'
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isValidEmail, anyFieldTooLong, CHECKOUT_MAX_LENGTHS, isValidSessionDate, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
@@ -25,12 +26,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
   }
 
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { packageName, depositAmount, clientName, clientEmail, sessionDate } = body
 
   if (!packageName || !depositAmount || !clientName || !clientEmail || !sessionDate) {
