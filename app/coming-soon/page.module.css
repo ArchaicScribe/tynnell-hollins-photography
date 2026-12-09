@@ -8,10 +8,18 @@
   align-items: center;
   justify-content: center;
   background-color: var(--color-bg);
-  background-image: linear-gradient(rgba(12, 12, 12, 0.6), rgba(12, 12, 12, 0.72)), url('/hero-background.jpg');
+  /* A 1280 px copy (81 KB) for phones and small tablets; the full 2560 px photo (347 KB) only
+     loads from 900px up, where it is needed. Same picture under the same dark shading. */
+  background-image: linear-gradient(rgba(12, 12, 12, 0.6), rgba(12, 12, 12, 0.72)), url('/hero-background-1280.jpg');
   background-size: cover;
   background-position: center;
   padding: max(2rem, 4vw) var(--padding-x);
+}
+
+@media (min-width: 900px) {
+  .main {
+    background-image: linear-gradient(rgba(12, 12, 12, 0.6), rgba(12, 12, 12, 0.72)), url('/hero-background.jpg');
+  }
 }
 
 .content {
