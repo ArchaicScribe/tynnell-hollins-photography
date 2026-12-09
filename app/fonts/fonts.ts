@@ -25,6 +25,12 @@ import localFont from 'next/font/local'
 // menu and footer labels) and Tangerine. The other faces are alternates in the Design editor
 // and carry `preload: false`: they still work when picked, loading the first time text uses
 // them. If the live theme in /design moves to one of them, turn its preload back on.
+//
+// Preload is per declaration, not per weight, so a family that uses only some of its weights is
+// declared twice: the full family with `preload: false`, and a `...Preload` copy holding just the
+// weights the live pages use (same files, so the browser fetches each once). A weight that is
+// not in the copy still works, and loads when text first uses it. After changing the theme or
+// adding styles, re-measure which faces load (document.fonts) and update the copy.
 
 export const tangerine = localFont({
   src: [
@@ -32,6 +38,14 @@ export const tangerine = localFont({
     { path: './google/tangerine-700-normal.woff2', weight: '700', style: 'normal' },
   ],
   variable: '--font-display',
+  display: 'swap',
+  preload: false,
+})
+
+// Only the regular weight is preloaded: the landing page sets its tagline in it, and nothing
+// public uses the bold. (See PRELOAD above.)
+export const tangerinePreload = localFont({
+  src: [{ path: './google/tangerine-400-normal.woff2', weight: '400', style: 'normal' }],
   display: 'swap',
 })
 
@@ -90,6 +104,19 @@ export const cormorant = localFont({
   ],
   variable: '--font-serif',
   display: 'swap',
+  preload: false,
+})
+
+// The weights the public pages really use (measured 2026-12-09): the rest of the family stays
+// available for /design but loads on first use instead of with every page.
+export const cormorantPreload = localFont({
+  src: [
+    { path: './google/cormorant-garamond-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: './google/cormorant-garamond-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './google/cormorant-garamond-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: './google/cormorant-garamond-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
+  display: 'swap',
 })
 
 export const barlow = localFont({
@@ -101,6 +128,15 @@ export const barlow = localFont({
   ],
   variable: '--font-sans',
   display: 'swap',
+  preload: false,
+})
+
+export const barlowPreload = localFont({
+  src: [
+    { path: './google/barlow-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: './google/barlow-400-normal.woff2', weight: '400', style: 'normal' },
+  ],
+  display: 'swap',
 })
 
 export const jost = localFont({
@@ -110,6 +146,12 @@ export const jost = localFont({
     { path: './google/jost-500-normal.woff2', weight: '500', style: 'normal' },
   ],
   variable: '--font-label',
+  display: 'swap',
+  preload: false,
+})
+
+export const jostPreload = localFont({
+  src: [{ path: './google/jost-400-normal.woff2', weight: '400', style: 'normal' }],
   display: 'swap',
 })
 
