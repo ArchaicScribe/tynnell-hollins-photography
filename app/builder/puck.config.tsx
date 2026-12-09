@@ -901,10 +901,10 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
 export const config: Config = {
   root: {
     render: ({ children }: { children?: ReactNode }) => (
-      <div style={{ background: C.bg, color: C.body, minHeight: '100%', fontFamily: BODY_FONT }}>
+      <main style={{ background: C.bg, color: C.body, minHeight: '100%', fontFamily: BODY_FONT }}>
         <style dangerouslySetInnerHTML={{ __html: RESPONSIVE_CSS + PANE_CSS + BUTTON_CSS +HERO_CSS + STAGGER_CSS + EDITORIAL_CSS + TAPE_CSS + POLAROID_CSS + FREEFORM_CSS }} />
         {children}
-      </div>
+      </main>
     ),
   },
 
