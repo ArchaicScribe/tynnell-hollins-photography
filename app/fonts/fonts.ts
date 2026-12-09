@@ -18,6 +18,13 @@ import localFont from 'next/font/local'
 // `const POPPINS_ALL = [...]` array both fail the build with "Font loader
 // values must be explicitly written literals." Do not refactor these into
 // helpers.
+//
+// PRELOAD: Next lists every face declared here on EVERY page (the coming-soon landing page
+// downloaded all 34 files, about 880 KB, to show one), so a face is preloaded only when the
+// live theme or the landing page uses it: Cormorant Garamond, Barlow, Birthstone, Jost (the
+// menu and footer labels) and Tangerine. The other faces are alternates in the Design editor
+// and carry `preload: false`: they still work when picked, loading the first time text uses
+// them. If the live theme in /design moves to one of them, turn its preload back on.
 
 export const tangerine = localFont({
   src: [
@@ -32,6 +39,7 @@ export const abrilFatface = localFont({
   src: [{ path: './google/abril-fatface-400-normal.woff2', weight: '400', style: 'normal' }],
   variable: '--font-display-bold',
   display: 'swap',
+  preload: false,
 })
 
 // Two Poppins instances so heading and body each get their own CSS variable,
@@ -47,6 +55,7 @@ export const poppinsHeading = localFont({
   ],
   variable: '--font-heading',
   display: 'swap',
+  preload: false,
 })
 
 export const poppinsBody = localFont({
@@ -60,6 +69,7 @@ export const poppinsBody = localFont({
   ],
   variable: '--font-body',
   display: 'swap',
+  preload: false,
 })
 
 // Rising Roots faces. NyghtSerif and Nostalgia (what the reference template
@@ -107,6 +117,7 @@ export const parisienne = localFont({
   src: [{ path: './google/parisienne-400-normal.woff2', weight: '400', style: 'normal' }],
   variable: '--font-script',
   display: 'swap',
+  preload: false,
 })
 
 // The closest free match found (2026-11-24) to Nostalgia, the paid script the reference
@@ -134,6 +145,7 @@ export const archivo = localFont({
   ],
   variable: '--font-heading',
   display: 'swap',
+  preload: false,
 })
 
 export const robotoMono = localFont({
@@ -145,4 +157,5 @@ export const robotoMono = localFont({
   ],
   variable: '--font-body',
   display: 'swap',
+  preload: false,
 })
