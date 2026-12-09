@@ -1195,7 +1195,7 @@ export const config: Config = {
           <div className="pk-signup" style={{ display: 'grid', gridTemplateColumns: imageUrl ? 'minmax(0, 1fr) minmax(0, 1.2fr)' : '1fr', gap: 'clamp(2rem, 5vw, 5rem)', alignItems: 'center', maxWidth: imageUrl ? undefined : '40rem', margin: imageUrl ? undefined : '0 auto' }}>
             {imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={imageUrl} alt="" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover' }} />
+              <img loading="lazy" decoding="async" src={imageUrl} alt="" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover' }} />
             )}
             <div>
               {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
@@ -1937,7 +1937,7 @@ export const config: Config = {
                       <div style={{ aspectRatio: '4 / 5', overflow: 'hidden', background: C.accent }}>
                         {c.imageUrl && (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          <img loading="lazy" decoding="async" src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                         )}
                       </div>
                     )}
@@ -2295,11 +2295,11 @@ export const config: Config = {
                 framed ? (
                   <div key={i} className={frameClass} style={{ transform: `rotate(${(i % 2 === 0 ? -1 : 1) * (1.2 + (i % 3) * 0.6)}deg)` }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
+                    <img loading="lazy" decoding="async" src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
                   </div>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover', borderRadius: '2px' }} />
+                  <img loading="lazy" decoding="async" key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover', borderRadius: '2px' }} />
                 )
               )}
             </div>
@@ -2558,7 +2558,7 @@ export const config: Config = {
               <div className="pk-cols-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap }}>
                 {valid.map((img: any, i: number) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
+                  <img loading="lazy" decoding="async" key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
                 ))}
               </div>
             )}
@@ -3290,7 +3290,7 @@ export const config: Config = {
           <div style={{ position: 'relative', width: '100%', height, background: C.accent }}>
             {imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={imageUrl} alt={caption || ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img loading={navHero ? undefined : 'lazy'} decoding="async" src={imageUrl} alt={caption || ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             )}
           </div>
           {caption && <p style={{ textAlign: 'center', color: C.detail, fontSize: '0.78rem', padding: '0.75rem 1rem 0', margin: 0 }}>{caption}</p>}

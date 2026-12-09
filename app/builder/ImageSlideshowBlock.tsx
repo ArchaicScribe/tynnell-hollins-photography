@@ -63,6 +63,10 @@ export function ImageSlideshowBlock({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={i}
+            // All slides sit stacked in one sized box, so a slideshow below the first screen
+            // loads its photos when it nears the screen instead of with the page.
+            loading="lazy"
+            decoding="async"
             src={img.url}
             // The first photo carries the description and stays readable to
             // screen readers; the rest are interchangeable backdrop.
