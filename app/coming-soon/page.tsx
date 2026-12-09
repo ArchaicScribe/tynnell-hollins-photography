@@ -2,17 +2,23 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import styles from './page.module.css'
-import { CONTACT_EMAIL } from '@/app/lib/constants'
+import { CANONICAL_URL, CONTACT_EMAIL } from '@/app/lib/constants'
 import { getLandingTimeOff, type LandingTimeOff } from '@/app/lib/availability'
 import ComingSoonForm from './ComingSoonForm'
 
 // The out of office notice starts and ends by date, so the page is rebuilt as the days pass.
 export const revalidate = 60
 
+const DESCRIPTION = 'Tynnell Hollins Photography, Albuquerque wedding and portrait photographer. Launching soon.'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(CANONICAL_URL),
   title: 'Coming Soon | Tynnell Hollins Photography',
-  description: 'Tynnell Hollins Photography, Albuquerque wedding and portrait photographer. Launching soon.',
+  description: DESCRIPTION,
   robots: { index: false, follow: false },
+  // What a message or social post shows when someone shares the address.
+  openGraph: { type: 'website', url: '/', siteName: 'Tynnell Hollins Photography', title: 'Tynnell Hollins Photography', description: DESCRIPTION, locale: 'en_US' },
+  twitter: { card: 'summary_large_image' },
 }
 
 // This is the only page visitors can see before launch, so it comes up without the notice rather
