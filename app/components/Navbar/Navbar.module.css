@@ -68,9 +68,9 @@
   --nav-pad: 0.85rem;
   --nav-bg: var(--color-nav-bg, var(--color-btn-bg));
   --nav-mark: var(--color-nav-text, var(--color-btn-text));
-  --nav-sub: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 70%, transparent);
+  --nav-sub: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 92%, transparent);
   --nav-cta: var(--color-nav-text, var(--color-btn-text));
-  --nav-link: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 82%, transparent);
+  --nav-link: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 92%, transparent);
   --nav-link-hover: var(--color-nav-text, var(--color-btn-text));
   --nav-bar: var(--color-nav-text, var(--color-btn-text));
   --nav-hairline: 0;
