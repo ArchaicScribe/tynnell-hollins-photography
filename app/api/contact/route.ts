@@ -10,6 +10,7 @@ import { ackName, ackSessionType } from '@/app/lib/ackWords'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
 import { getEmailBrand } from '@/app/lib/emailBrand'
+import { getEmptyPages } from '@/app/lib/emptyPages'
 import { CONTACT_EMAIL, EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
 import { getActiveOoo, getBlockedDateResult } from '@/app/lib/availability'
 import { verifyTurnstile } from '@/app/lib/turnstile'
@@ -181,6 +182,7 @@ export async function POST(request: Request) {
     }
 
     const brand = await getEmailBrand()
+    const noServices = (await getEmptyPages()).includes('/services')
     const confirmName = ackName(String(name))
     const addressKey = createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex')
     const mayConfirm = (await safeLimit(contactAckRatelimit, addressKey)).success
@@ -215,6 +217,7 @@ export async function POST(request: Request) {
             sessionType: escapeHtml(ackSessionType(String(sessionType))),
             date: safeDate,
             oooMessage: activeOoo?.message ? escapeHtml(activeOoo.message) : undefined,
+            noServices,
           }, brand),
         })
         : Promise.resolve({ error: null }),

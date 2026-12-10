@@ -3,7 +3,7 @@
 
 export type InquiryKind = 'wedding' | 'portrait'
 
-export const PORTRAIT_SESSIONS = ['Couple', 'Maternity', 'Newborn', 'Family'] as const
+export const PORTRAIT_SESSIONS = ['Couple', 'Maternity', 'Newborn', 'Family', 'Individual', 'Other'] as const
 
 // The choices on the long contact form.
 export const SESSION_TYPES = ['Wedding', 'Engagement', 'Portrait', 'Family', 'Maternity', 'Event', 'Other'] as const

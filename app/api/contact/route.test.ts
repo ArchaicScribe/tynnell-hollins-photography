@@ -6,6 +6,7 @@ const findGlobalMock = vi.fn()
 const safeLimitMock = vi.fn()
 const createMock = vi.fn()
 const updateMock = vi.fn()
+const findMock = vi.fn()
 
 vi.mock('resend', () => ({
   Resend: class {
@@ -14,7 +15,7 @@ vi.mock('resend', () => ({
 }))
 
 vi.mock('payload', () => ({
-  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock, create: createMock, update: updateMock }),
+  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock, create: createMock, update: updateMock, find: findMock }),
 }))
 
 vi.mock('@payload-config', () => ({ default: {} }))
@@ -201,6 +202,18 @@ describe('the confirmation, which goes to whatever address was typed', () => {
     expect(JSON.stringify(confirmation())).not.toMatch(/evil.example|555 123/)
   })
 
+  it('does not send the visitor to a services page with nothing on it', async () => {
+    findMock.mockResolvedValue({ docs: [] })
+    await POST(makeRequest(validBody()))
+    expect(confirmation().html).toContain('/portfolio')
+    expect(confirmation().html).not.toContain('/services')
+
+    sendMock.mockClear()
+    findMock.mockResolvedValue({ docs: [{ id: 1 }] })
+    await POST(makeRequest(validBody()))
+    expect(confirmation().html).toContain('/services')
+  })
+
   it('leaves out a session type the form does not offer', async () => {
     await POST(makeRequest(validBody({ sessionType: 'FREE MONEY at evil.example' })))
 
@@ -355,7 +368,7 @@ describe('the shorter wedding and portrait forms', () => {
     for (const body of [
       weddingBody({ name: '   ' }),
       weddingBody({ partnerName: '' }),
-      portraitBody({ sessionType: 'Other' }),
+      portraitBody({ sessionType: 'Skydiving' }),
       weddingBody({ kind: 'admin' }),
     ]) {
       expect.soft((await POST(makeRequest(body))).status, JSON.stringify(body)).toBe(400)
