@@ -11,6 +11,7 @@ import JsonLd from '@/app/components/JsonLd/JsonLd'
 import { blogBlocksConfig } from '@/app/blog-editor/blog-blocks.config'
 import styles from './page.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { getEmptyPages } from '@/app/lib/emptyPages'
 import { publicPostsWhere } from '@/app/lib/publicPosts'
 import { studioLongDate } from '@/app/lib/studioTime'
 
@@ -88,6 +89,9 @@ export default async function BlogPostPage({ params }: Props) {
 
   const post = docs[0]
   if (!post) notFound()
+
+  // Booking is only offered when there is something to book.
+  const bookable = !(await getEmptyPages()).includes('/book')
 
   const cover = typeof post.coverImage === 'object' && post.coverImage !== null
     ? post.coverImage as Photo
@@ -180,7 +184,11 @@ export default async function BlogPostPage({ params }: Props) {
         <p className={styles.ctaEyebrow}>Inspired to book?</p>
         <h2 className={styles.ctaHeading}>{"Let's create"}<br />{"something together."}</h2>
         <div className={styles.ctaActions}>
-          <Link href="/book" className={styles.ctaBtn}>Book a Session</Link>
+          {bookable ? (
+            <Link href="/book" className={styles.ctaBtn}>Book a Session</Link>
+          ) : (
+            <Link href="/contact" className={styles.ctaBtn}>Get in touch</Link>
+          )}
           <Link href="/portfolio" className={styles.ctaBtnSecondary}>View Portfolio</Link>
         </div>
       </section>
