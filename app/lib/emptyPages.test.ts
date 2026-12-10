@@ -27,16 +27,24 @@ beforeEach(() => {
 })
 
 describe('pages with nothing on them', () => {
-  it('are Services, Testimonials and Blog before she has added anything', async () => {
+  it('are Services, Testimonials, Blog and Booking before she has added anything', async () => {
     given()
 
-    expect(await getEmptyPages()).toEqual(['/services', '/testimonials', '/blog'])
+    expect(await getEmptyPages()).toEqual(['/services', '/testimonials', '/blog', '/book'])
+  })
+
+  it('include Booking until a package has a deposit to pay', async () => {
+    given({ rows: { services: [{ id: 1, depositAmount: 0 }] } })
+    expect(await getEmptyPages()).toContain('/book')
+
+    given({ rows: { services: [{ id: 1, depositAmount: 0 }, { id: 2, depositAmount: 200 }] } })
+    expect(await getEmptyPages()).not.toContain('/book')
   })
 
   it('stop counting once there is something to list', async () => {
     given({ rows: { testimonials: [{ id: 1 }], posts: [{ id: 2 }] } })
 
-    expect(await getEmptyPages()).toEqual(['/services'])
+    expect(await getEmptyPages()).toEqual(['/services', '/book'])
   })
 
   it('do not include a page she has written on in the website editor', async () => {
@@ -44,7 +52,7 @@ describe('pages with nothing on them', () => {
       pages: { ...asBuilt, services: [{ content: { content: [{ type: 'FreeformSection' }, { type: 'LiveServices' }, { type: 'Packages' }] } }] },
     })
 
-    expect(await getEmptyPages()).toEqual(['/testimonials', '/blog'])
+    expect(await getEmptyPages()).toEqual(['/testimonials', '/blog', '/book'])
   })
 
   // Better a link to a quiet page than a menu that loses pages whenever the database stumbles.

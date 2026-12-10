@@ -15,6 +15,7 @@ import { checkGalleryToken, galleryCookieName } from '@/app/lib/galleryAccess'
 import { DownloadAllButtonLoader as DownloadAllButton } from './DownloadButtonLoader'
 import styles from './page.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
+import { getEmptyPages } from '@/app/lib/emptyPages'
 
 export const isGallerySlug = (slug: string) => /^[a-z0-9-]{1,100}$/.test(slug)
 
@@ -78,6 +79,8 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
   }))
 
   const taped = gallery.tapedStyle === true
+  // Booking is only offered when there is something to book (not on the pre-launch screen).
+  const bookable = !studio && !(await getEmptyPages()).includes('/book')
   const allowDownload = gallery.allowDownload === true
 
   // Shape needed by the download component - only id, filename, url.
@@ -172,8 +175,8 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
           <p className={styles.ctaEyebrow}>Ready to create yours?</p>
           <h2 className={styles.ctaHeading}>{"Let's capture"}<br />{"your story."}</h2>
           <div className={styles.ctaActions}>
-            <Link href="/book" className={styles.ctaBtn}>Book a Session</Link>
-            <Link href="/contact" className={styles.ctaBtnSecondary}>Get in touch</Link>
+            {bookable && <Link href="/book" className={styles.ctaBtn}>Book a Session</Link>}
+            <Link href="/contact" className={bookable ? styles.ctaBtnSecondary : styles.ctaBtn}>Get in touch</Link>
           </div>
         </section>
       )}
