@@ -73,6 +73,9 @@ const PAD_X = 'clamp(1.25rem, 5vw, 5rem)'
 const BAND_OLIVE = 'var(--color-btn-bg, #6F6950)'
 const BAND_DEEP = 'var(--color-btn-hover, #2E2A19)'
 const CREAM = 'var(--color-btn-text, #ECE9E0)'
+// The menu bar lies over the top of a title box, so its words never start higher than this. On a
+// short screen the box grows instead. A centred box keeps the same room below, to stay centred.
+const HERO_NAV_ROOM = '7rem'
 // Detected by the theme colour's name, not the whole stored string, so a page
 // saved before the fallback hex changed still counts as a band.
 const isBand = (background?: string) => typeof background === 'string' && /^var\(--color-btn-(bg|hover)\b/.test(background)
@@ -99,7 +102,7 @@ function bandText(background?: string): React.CSSProperties {
     '--color-body': 'var(--band-cream)',
     // The page's error red is mixed from its dark text colour, unreadable on a band.
     '--color-error': 'var(--band-cream)',
-    '--color-detail': 'color-mix(in srgb, var(--band-cream) 78%, transparent)',
+    '--color-detail': 'color-mix(in srgb, var(--band-cream) 92%, transparent)',
     '--color-btn-bg': 'var(--band-cream)',
     '--color-btn-text': 'var(--color-bg)',
     '--color-btn-hover': 'color-mix(in srgb, var(--band-cream) 85%, white)',
@@ -1074,7 +1077,7 @@ export const config: Config = {
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }} />
             )}
             <div style={{ position: 'absolute', inset: 0, ...(centered ? scrimStyle(0.7) : scrimGradient(0.7, 0.1)) }} />
-            <div style={{ position: 'relative', padding: 'clamp(2rem,5vw,4rem) clamp(1.25rem,5vw,5rem)', maxWidth: brand ? '100%' : centered ? '70ch' : '60ch', textAlign: centered ? 'center' : align }}>
+            <div style={{ position: 'relative', padding: centered ? `${HERO_NAV_ROOM} clamp(1.25rem,5vw,5rem)` : `${HERO_NAV_ROOM} clamp(1.25rem,5vw,5rem) clamp(2rem,5vw,4rem)`, maxWidth: brand ? '100%' : centered ? '70ch' : '60ch', textAlign: centered ? 'center' : align }}>
               {eyebrow && <p style={{ ...eyebrowStyle, color: HERO_TEXT_SOFT }}>{eyebrow}</p>}
               {brand ? (
                 <div className="pk-hero-brand" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(1.25rem,3vw,2.75rem)' }}>
