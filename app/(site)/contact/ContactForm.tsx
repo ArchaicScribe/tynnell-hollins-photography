@@ -2,7 +2,6 @@
 import { useState, useEffect, useRef, FormEvent, ReactNode } from 'react'
 import styles from './ContactForm.module.css'
 import { CONTACT_EMAIL } from '@/app/lib/constants'
-import dynamic from 'next/dynamic'
 import Turnstile from '@/app/components/Turnstile/Turnstile'
 import { SESSION_TYPES } from '@/app/lib/inquiry'
 import { CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
@@ -14,13 +13,6 @@ import { CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
 // Set via Vercel env vars / .env.local once a Turnstile widget exists for
 // this domain in the Cloudflare dashboard.
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
-
-// ssr: false prevents @googlemaps/js-api-loader from being evaluated on the
-// server - it references `window` at module load time and throws during SSR.
-const LocationInput = dynamic(
-  () => import('@/app/components/LocationInput/LocationInput'),
-  { ssr: false },
-)
 
 function isValidPhoneClient(phone: string): boolean {
   if (phone.trim().length === 0) return false
@@ -319,13 +311,15 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
       {/* Location */}
       <div className={styles.field}>
         <label htmlFor="location" className={styles.label}>Location / Venue</label>
-        <LocationInput
+        <input
           id="location"
-          value={fields.location}
-          onChange={(val) => setFields((prev) => ({ ...prev, location: val }))}
+          type="text"
           className={styles.input}
+          value={fields.location}
+          onChange={update('location')}
           placeholder="City, venue, or address (optional)"
           maxLength={CONTACT_MAX_LENGTHS.location}
+          autoComplete="off"
         />
       </div>
 

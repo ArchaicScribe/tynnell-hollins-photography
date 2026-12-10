@@ -61,6 +61,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
 
+  // The length limits only measure text, and anything else would reach her as a blank.
+  const typed = { name, phone, contactPreference, sessionType, partnerName, date, location, message, howHeard }
+  if (Object.values(typed).some((value) => value != null && typeof value !== 'string')) {
+    return NextResponse.json({ error: 'Invalid field types' }, { status: 400 })
+  }
+
   if (anyFieldTooLong({ name, phone, contactPreference, sessionType, partnerName, date, location, message, howHeard }, CONTACT_MAX_LENGTHS)) {
     return NextResponse.json({ error: 'One or more fields exceeds the maximum allowed length' }, { status: 400 })
   }

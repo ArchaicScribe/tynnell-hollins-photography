@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { slug, password } = body
 
-  if (!slug || !password) {
+  if (typeof slug !== 'string' || typeof password !== 'string' || !slug || !password) {
     return NextResponse.json({ error: 'Missing slug or password' }, { status: 400 })
   }
 
