@@ -216,6 +216,8 @@ export interface ClientAcknowledgmentEmailFields {
   oooMessage?: string
   /** Before launch the portfolio and services pages are closed to visitors, so no links to them. */
   beforeLaunch?: boolean
+  /** There is nothing on the services page yet. */
+  noServices?: boolean
 }
 
 export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields, brand: EmailBrand = DEFAULT_EMAIL_BRAND): string {
@@ -233,7 +235,7 @@ export function clientAcknowledgmentEmailHtml(f: ClientAcknowledgmentEmailFields
     ${heading('Thank you for reaching out.')}
     ${body(`Hi ${f.name}, I&rsquo;m so glad you connected with me about ${session}${when}.`)}
     ${responseNote}
-    ${f.beforeLaunch ? '' : body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${INK};'>browse my portfolio</a> or <a href='${SITE_URL}/services' style='color:${INK};'>review my services</a>.`)}
+    ${f.beforeLaunch ? '' : body(`In the meantime, feel free to <a href='${SITE_URL}/portfolio' style='color:${INK};'>browse my portfolio</a>${f.noServices ? '' : ` or <a href='${SITE_URL}/services' style='color:${INK};'>review my services</a>`}.`)}
     ${divider()}
     ${signature(brand)}
   `, brand)
