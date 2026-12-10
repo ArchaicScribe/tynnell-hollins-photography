@@ -84,7 +84,7 @@ export default function NotFound() {
             letterSpacing: '0.12em',
             textTransform: 'uppercase',
             textDecoration: 'none',
-            border: '1px solid rgba(155, 154, 154, 0.3)',
+            border: '1px solid color-mix(in srgb, var(--color-detail) 75%, transparent)',
             borderRadius: '2px',
           }}
         >

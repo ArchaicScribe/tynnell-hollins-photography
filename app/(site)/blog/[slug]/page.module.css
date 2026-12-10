@@ -318,13 +318,13 @@
   color: var(--color-detail);
   text-decoration: none;
   padding: 0.875rem 2rem;
-  border: 1px solid rgba(155,154,154,0.3);
+  border: 1px solid color-mix(in srgb, var(--color-detail) 75%, transparent);
   transition: color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
 }
 
 .ctaBtnSecondary:hover {
   color: var(--color-heading);
-  border-color: rgba(155,154,154,0.6);
+  border-color: var(--color-heading);
 }
 
 /* ── Related posts ────────────────────────────────────────── */
