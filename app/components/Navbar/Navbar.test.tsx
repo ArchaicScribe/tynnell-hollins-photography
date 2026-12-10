@@ -31,6 +31,13 @@ describe('the navigation bar', () => {
     expect(menuHrefs()).toEqual(['/', '/about', '/wedding-photography', '/portraits', '/portfolio', '/blog', '/contact'])
   })
 
+  it('leaves a page with nothing on it out of the menu', () => {
+    render(<Navbar emptyPages={['/blog']} />)
+
+    expect(menuHrefs()).not.toContain('/blog')
+    expect(menuHrefs()).toContain('/contact')
+  })
+
   it('lists a builder page in the menu only, and only once if it replaced a fixed page', () => {
     render(<Navbar builderLinks={[{ label: 'About the artist', href: '/about' }, { label: 'Pricing', href: '/pricing' }]} />)
 

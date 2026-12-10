@@ -440,6 +440,16 @@ const headingStyle = (size = SECTION_HEADING_SIZE): React.CSSProperties => ({
   color: C.heading,
   margin: 0,
 })
+// Her away message above a form, on public pages only (resolveBlockData.ts supplies it).
+function AwayNotice({ text }: { text?: string | null }) {
+  if (!text) return null
+  return (
+    <p role="note" aria-label="Availability notice" style={{ margin: '0 0 2rem', padding: '1rem 1.25rem', border: `1px solid ${C.border}`, color: C.heading, textAlign: 'center', lineHeight: 1.6 }}>
+      {text}
+    </p>
+  )
+}
+
 function btnStyle(): React.CSSProperties {
   return {
     display: 'inline-block',
@@ -1841,12 +1851,13 @@ export const config: Config = {
         ...responsiveDefaults,
       },
       resolveData: resolveBookingDates,
-      render: ({ eyebrow, heading, subtext, resolvedMinDate, resolvedMaxDate, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ eyebrow, heading, subtext, resolvedMinDate, resolvedMaxDate, resolvedAwayNotice, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div style={{ maxWidth: '640px', margin: '0 auto' }}>
             {eyebrow && <p style={{ ...eyebrowStyle, textAlign: 'center' }}>{eyebrow}</p>}
             {heading && <h2 style={{ ...headingStyle(), textAlign: 'center' }}>{heading}</h2>}
             {subtext && <p style={{ marginTop: '0.85rem', marginBottom: '2rem', color: C.detail, textAlign: 'center' }}>{subtext}</p>}
+            <AwayNotice text={resolvedAwayNotice} />
             <ContactForm minDate={resolvedMinDate} maxDate={resolvedMaxDate} />
           </div>
         </Section>
@@ -2170,12 +2181,13 @@ export const config: Config = {
         ...responsiveDefaults,
       },
       resolveData: resolveBookingDates,
-      render: ({ kind, eyebrow, heading, subtext, resolvedMinDate, resolvedMaxDate, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ kind, eyebrow, heading, subtext, resolvedMinDate, resolvedMaxDate, resolvedAwayNotice, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div id="inquire" style={{ maxWidth: '640px', margin: '0 auto' }}>
             {eyebrow && <p style={{ ...eyebrowStyle, textAlign: 'center' }}>{eyebrow}</p>}
             {heading && <h2 style={{ ...headingStyle(), textAlign: 'center' }}>{heading}</h2>}
             {subtext && <p style={{ marginTop: '0.85rem', marginBottom: '2rem', color: C.detail, textAlign: 'center' }}>{subtext}</p>}
+            <AwayNotice text={resolvedAwayNotice} />
             <InquiryFormComponent kind={kind ?? 'wedding'} minDate={resolvedMinDate} maxDate={resolvedMaxDate} />
           </div>
         </Section>

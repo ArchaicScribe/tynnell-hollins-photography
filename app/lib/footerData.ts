@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { navLinks, navRow, type NavLink } from '@/app/constants/nav'
 import { getBuilderNavLinks } from '@/app/lib/nav'
+import { getEmptyPages } from '@/app/lib/emptyPages'
 
 // Everything the footer reads from the database, in one guarded call. The footer
 // is on every page, so a database error here must cost the page only the strip
@@ -16,9 +17,10 @@ export interface FooterData {
   builderLinks: NavLink[]
   hasTerms: boolean
   hasPrivacy: boolean
+  emptyPages: string[]
 }
 
-const empty = (): FooterData => ({ stripPhotos: [], builderLinks: [], hasTerms: false, hasPrivacy: false })
+const empty = (): FooterData => ({ stripPhotos: [], builderLinks: [], hasTerms: false, hasPrivacy: false, emptyPages: [] })
 
 // Every page the footer already lists (the nav constants, children included) or
 // links to in the bottom row. A builder page flagged show-in-menu at one of these
@@ -48,7 +50,7 @@ export async function getFooterData(): Promise<FooterData> {
       return docs.length > 0
     }
 
-    const [photos, hasTerms, hasPrivacy, builderLinks] = await Promise.all([
+    const [photos, hasTerms, hasPrivacy, builderLinks, emptyPages] = await Promise.all([
       payload.find({
         collection: 'photos',
         where: { featured: { equals: true } },
@@ -59,6 +61,7 @@ export async function getFooterData(): Promise<FooterData> {
       hasPublishedPage(TERMS_SLUG),
       hasPublishedPage(PRIVACY_SLUG),
       getBuilderNavLinks(),
+      getEmptyPages(),
     ])
 
     const listed = alreadyLinked()
@@ -74,6 +77,7 @@ export async function getFooterData(): Promise<FooterData> {
       builderLinks: builderLinks.filter((link) => !listed.has(link.href)),
       hasTerms,
       hasPrivacy,
+      emptyPages,
     }
   } catch (err) {
     console.error('[footer] could not read footer data, rendering without it:', err)
