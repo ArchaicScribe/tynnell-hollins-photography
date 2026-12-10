@@ -310,3 +310,10 @@
     text-align: center;
   }
 }
+
+/* The narrowest phones: closer letters keep the email address on one line. */
+@media (max-width: 359px) {
+  .link[href^='mailto:'] {
+    letter-spacing: 0.4px;
+  }
+}
