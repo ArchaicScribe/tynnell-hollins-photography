@@ -42,7 +42,7 @@ export default async function Footer({ logoUrl }: { logoUrl?: string }) {
   // Shown as she typed it; a phone dials only the digits and a leading plus.
   const phone = site.phone.trim()
   const dial = phone.replace(/[^\d+]/g, '')
-  const links = [...FOOTER_LINKS, ...footer.builderLinks]
+  const links = [...FOOTER_LINKS, ...footer.builderLinks].filter((link) => !footer.emptyPages.includes(link.href))
   const hasSocials = Boolean(site.instagramUrl || site.facebookUrl || site.tiktokUrl || site.pinterestUrl)
 
   return (

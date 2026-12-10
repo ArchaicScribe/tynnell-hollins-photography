@@ -16,6 +16,12 @@ const bookingDates: Loader = async () => {
   return { props: { resolvedMinDate: minDate, resolvedMaxDate: maxDate } }
 }
 
+// A form shown to visitors also carries her away message, when there is one.
+const publicForm: Loader = async (data) => {
+  const [dates, resolvedAwayNotice] = await Promise.all([bookingDates(data), read.getAwayNotice()])
+  return { props: { ...dates.props, resolvedAwayNotice } }
+}
+
 const LOADERS: Record<string, Loader> = {
   EmailSignup: async ({ props }) => ({
     props: { resolvedFreebieReady: props.kind !== 'freebie' || (await read.isFreebieReady()) },
@@ -32,8 +38,8 @@ const LOADERS: Record<string, Loader> = {
     const { posts, categories } = await read.getPublicPosts()
     return { props: { resolvedPosts: posts, resolvedCategories: categories } }
   },
-  ContactFormBlock: bookingDates,
-  InquiryForm: bookingDates,
+  ContactFormBlock: publicForm,
+  InquiryForm: publicForm,
   ContactFormElement: bookingDates,
 }
 
@@ -49,4 +55,9 @@ export const serverConfig = {
 
 export function resolveBlockData(data: Data): Promise<Data> {
   return resolveAllData(data, serverConfig) as Promise<Data>
+}
+
+// For a page that already says she is away at the top, so its form does not say it again.
+export function withoutAwayNotice(data: Data): Data {
+  return { ...data, content: data.content.map((block) => ({ ...block, props: { ...block.props, resolvedAwayNotice: null } })) }
 }

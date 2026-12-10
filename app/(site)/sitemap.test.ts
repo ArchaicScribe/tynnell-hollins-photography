@@ -56,6 +56,25 @@ describe('sitemap', () => {
   })
 })
 
+describe('sitemap pages with nothing on them', () => {
+  it('are not offered to search engines', async () => {
+    findMock.mockImplementation(async ({ collection }: { collection: string }) => ({
+      docs:
+        collection === 'testimonials'
+          ? [{ id: 1 }]
+          : collection === 'pages'
+            ? ['services', 'testimonials', 'blog'].map((route) => ({ slug: route, promotedRoute: route, updatedAt: UPDATED }))
+            : [],
+    }))
+
+    const paths = (await sitemap()).map(entry => entry.url.replace('https://www.tynnellhollinsphotography.com', ''))
+
+    expect(paths).toContain('/testimonials')
+    expect(paths).not.toContain('/services')
+    expect(paths).not.toContain('/blog')
+  })
+})
+
 // The home page and "My work" are builder pages that render at "/" and "/portfolio". Listing
 // them under their own page addresses as well put duplicates in search results.
 describe('sitemap builder pages', () => {

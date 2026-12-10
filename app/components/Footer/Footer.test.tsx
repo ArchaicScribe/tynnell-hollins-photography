@@ -31,7 +31,7 @@ const baseSite: SiteConfigData = {
   menuCards: [],
 }
 
-const baseFooter: FooterData = { stripPhotos: [], builderLinks: [], hasTerms: false, hasPrivacy: false }
+const baseFooter: FooterData = { stripPhotos: [], builderLinks: [], hasTerms: false, hasPrivacy: false, emptyPages: [] }
 
 async function renderFooter({ site = {}, footer = {} }: { site?: Partial<SiteConfigData>; footer?: Partial<FooterData> } = {}) {
   siteMock.mockResolvedValue({ ...baseSite, ...site })
@@ -102,6 +102,14 @@ describe('the footer', () => {
       '/', '/about', '/wedding-photography', '/portraits', '/portfolio',
       '/services', '/testimonials', '/blog', '/contact', '/pricing',
     ])
+  })
+
+  it('does not send visitors to a page with nothing on it', async () => {
+    await renderFooter({ footer: { emptyPages: ['/testimonials', '/blog'] } })
+
+    expect(link('Testimonials')).toBeNull()
+    expect(link('Blog')).toBeNull()
+    expect(link('Services')).toBeInTheDocument()
   })
 
   it('links Terms and Privacy only when those pages are published', async () => {

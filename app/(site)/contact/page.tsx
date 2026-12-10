@@ -4,7 +4,7 @@ import { getPayload } from 'payload'
 import { Render } from '@measured/puck/rsc'
 import config from '@payload-config'
 import { config as puckConfig } from '@/app/builder/puck.config'
-import { resolveBlockData } from '@/app/builder/resolveBlockData'
+import { resolveBlockData, withoutAwayNotice } from '@/app/builder/resolveBlockData'
 import ContactForm from './ContactForm'
 import JsonLd from '@/app/components/JsonLd/JsonLd'
 import styles from './page.module.css'
@@ -100,7 +100,7 @@ export default async function ContactPage() {
             <p className={styles.oooMessage}>{oooMessage}</p>
           </div>
         )}
-        <Render config={puckConfig} data={await resolveBlockData(data)} />
+        <Render config={puckConfig} data={withoutAwayNotice(await resolveBlockData(data))} />
       </>
     )
   }
