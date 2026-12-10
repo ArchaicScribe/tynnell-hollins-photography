@@ -39,6 +39,7 @@ import { TypewriterText } from './TypewriterText'
 import ContactForm from '@/app/(site)/contact/ContactForm'
 import InquiryFormComponent from '@/app/(site)/contact/InquiryForm'
 import PageImage from './PageImage'
+import { PhotoDescriptions } from './PhotoDescriptions'
 import { LayoutVariantField, type LayoutOption } from './LayoutVariantField'
 import { GateEmpty, hideUntilFilledField } from './hideUntilFilled'
 import { BUSINESS_NAME } from '@/app/lib/constants'
@@ -390,7 +391,7 @@ function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, sc
             {scrollFadeIn ? (
               <ScrollFadeImage src={backgroundImage} style={bgImageStyle} />
             ) : (
-              <PageImage src={backgroundImage} alt="" style={bgImageStyle} />
+              <PageImage decorative src={backgroundImage} alt="" style={bgImageStyle} />
             )}
           </ParallaxLayer>
           <div style={{ position: 'absolute', inset: 0, ...scrimStyle(fade) }} />
@@ -831,7 +832,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
         <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ position: 'relative', ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'center', gap: 'clamp(2rem,6vw,5rem)', padding: `5.5rem ${PAD_X} 2.5rem`, overflow: 'hidden', background: bg, ...bandGround(background) }}>
           {pinOffset}
           {backgroundImage && (
-            <PageImage src={backgroundImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.15 }} />
+            <PageImage decorative src={backgroundImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.15 }} />
           )}
           {imagePosition === 'right' ? <>{words}{frame}</> : <>{frame}{words}</>}
         </section>
@@ -916,10 +917,10 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
 
 export const config: Config = {
   root: {
-    render: ({ children }: { children?: ReactNode }) => (
+    render: ({ children, photoDescriptions }: { children?: ReactNode; photoDescriptions?: Record<string, string> }) => (
       <main style={{ background: C.bg, color: C.body, minHeight: '100%', fontFamily: BODY_FONT }}>
         <style dangerouslySetInnerHTML={{ __html: RESPONSIVE_CSS + PANE_CSS + BUTTON_CSS +HERO_CSS + STAGGER_CSS + EDITORIAL_CSS + TAPE_CSS + POLAROID_CSS + FREEFORM_CSS }} />
-        {children}
+        <PhotoDescriptions byAddress={photoDescriptions}>{children}</PhotoDescriptions>
       </main>
     ),
   },

@@ -35,7 +35,10 @@ export const getEmptyPages = cache(async (): Promise<string[]> => {
         return blocks.filter((block) => block.type !== listBlock).length > 1 ? null : href
       }),
     )
-    return empty.filter((href) => href !== null)
+    // The same rule as the booking page: a package with nothing to pay is not offered there.
+    const { docs: services } = await payload.find({ collection: 'services', limit: 50, depth: 0 })
+    const bookable = services.some((service) => (service.depositAmount ?? 0) > 0)
+    return [...empty.filter((href) => href !== null), ...(bookable ? [] : ['/book'])]
   } catch {
     return []
   }
