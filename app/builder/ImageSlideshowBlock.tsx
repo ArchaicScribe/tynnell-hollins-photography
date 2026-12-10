@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { motionAllowed } from '@/app/hooks/parallax'
+import { useDescribe } from './PhotoDescriptions'
 
 // TYN-355: auto-advancing crossfade slideshow - the freeform builder's
 // ImageSlideshowElement, distinct from ImageCarouselElement (PhotoCarouselBlock
@@ -32,6 +33,7 @@ export function ImageSlideshowBlock({
   // while the new one fades in on top, so the page behind never shows
   // through mid-fade, then clears once the fade is over.
   const [slide, setSlide] = useState<{ index: number; prev: number | null }>({ index: 0, prev: null })
+  const describe = useDescribe()
 
   useEffect(() => {
     if (images.length < 2) return
@@ -48,6 +50,8 @@ export function ImageSlideshowBlock({
     const id = setTimeout(() => setSlide((s) => ({ ...s, prev: null })), FADE_MS)
     return () => clearTimeout(id)
   }, [slide])
+
+  const description = describe(images[0]?.url, alt)
 
   // Modulo keeps a valid photo on screen if photos are removed mid-rotation.
   const shown = slide.index % images.length
@@ -70,7 +74,7 @@ export function ImageSlideshowBlock({
             src={img.url}
             // The first photo carries the description and stays readable to
             // screen readers; the rest are interchangeable backdrop.
-            alt={i === 0 ? alt : ''}
+            alt={i === 0 ? description : ''}
             aria-hidden={i === 0 ? undefined : true}
             fetchPriority={i === 0 ? undefined : 'low'}
             style={{

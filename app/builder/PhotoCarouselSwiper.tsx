@@ -2,6 +2,7 @@
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Autoplay } from 'swiper/modules'
 import 'swiper/css'
+import { useDescribe } from './PhotoDescriptions'
 
 export interface PhotoCarouselImage {
   url: string
@@ -12,6 +13,7 @@ export interface PhotoCarouselImage {
 // spaceBetween pulls adjacent slides into an overlap; breakpoints scale the
 // effect back on narrow screens since the overlap was requested for desktop.
 export default function PhotoCarouselSwiper({ images }: { images: PhotoCarouselImage[] }) {
+  const describe = useDescribe()
   const reduceMotion =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -35,7 +37,7 @@ export default function PhotoCarouselSwiper({ images }: { images: PhotoCarouselI
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={img.url}
-            alt=""
+            alt={describe(img.url)}
             style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', boxShadow: '0 14px 32px rgba(0,0,0,0.45)' }}
           />
         </SwiperSlide>
