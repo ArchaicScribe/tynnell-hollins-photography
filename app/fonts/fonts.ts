@@ -19,18 +19,12 @@ import localFont from 'next/font/local'
 // values must be explicitly written literals." Do not refactor these into
 // helpers.
 //
-// PRELOAD: Next lists every face declared here on EVERY page (the coming-soon landing page
-// downloaded all 34 files, about 880 KB, to show one), so a face is preloaded only when the
-// live theme or the landing page uses it: Cormorant Garamond, Barlow, Birthstone, Jost (the
-// menu and footer labels) and Tangerine. The other faces are alternates in the Design editor
-// and carry `preload: false`: they still work when picked, loading the first time text uses
-// them. If the live theme in /design moves to one of them, turn its preload back on.
-//
-// Preload is per declaration, not per weight, so a family that uses only some of its weights is
-// declared twice: the full family with `preload: false`, and a `...Preload` copy holding just the
-// weights the live pages use (same files, so the browser fetches each once). A weight that is
-// not in the copy still works, and loads when text first uses it. After changing the theme or
-// adding styles, re-measure which faces load (document.fonts) and update the copy.
+// PRELOAD: no face is preloaded, and none should be. Turbopack puts every font rule in this
+// file into one style sheet shared by all layouts, so a preloaded face is fetched on every
+// page, the coming soon page included, whether the page uses it or not. And never declare a
+// file a second time to preload a copy: a preloaded file is served from a different address
+// than the same file without preload, so the browser downloads both and never uses the early
+// one (about 240 KB a page until 2026-12-10). A face loads when text first uses it.
 
 export const tangerine = localFont({
   src: [
@@ -40,13 +34,6 @@ export const tangerine = localFont({
   variable: '--font-display',
   display: 'swap',
   preload: false,
-})
-
-// Only the regular weight is preloaded: the landing page sets its tagline in it, and nothing
-// public uses the bold. (See PRELOAD above.)
-export const tangerinePreload = localFont({
-  src: [{ path: './google/tangerine-400-normal.woff2', weight: '400', style: 'normal' }],
-  display: 'swap',
 })
 
 export const abrilFatface = localFont({
@@ -107,18 +94,6 @@ export const cormorant = localFont({
   preload: false,
 })
 
-// The weights the public pages really use (measured 2026-12-09): the rest of the family stays
-// available for /design but loads on first use instead of with every page.
-export const cormorantPreload = localFont({
-  src: [
-    { path: './google/cormorant-garamond-300-normal.woff2', weight: '300', style: 'normal' },
-    { path: './google/cormorant-garamond-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './google/cormorant-garamond-400-italic.woff2', weight: '400', style: 'italic' },
-    { path: './google/cormorant-garamond-600-normal.woff2', weight: '600', style: 'normal' },
-  ],
-  display: 'swap',
-})
-
 export const barlow = localFont({
   src: [
     { path: './google/barlow-300-normal.woff2', weight: '300', style: 'normal' },
@@ -131,14 +106,6 @@ export const barlow = localFont({
   preload: false,
 })
 
-export const barlowPreload = localFont({
-  src: [
-    { path: './google/barlow-300-normal.woff2', weight: '300', style: 'normal' },
-    { path: './google/barlow-400-normal.woff2', weight: '400', style: 'normal' },
-  ],
-  display: 'swap',
-})
-
 export const jost = localFont({
   src: [
     { path: './google/jost-300-normal.woff2', weight: '300', style: 'normal' },
@@ -148,11 +115,6 @@ export const jost = localFont({
   variable: '--font-label',
   display: 'swap',
   preload: false,
-})
-
-export const jostPreload = localFont({
-  src: [{ path: './google/jost-400-normal.woff2', weight: '400', style: 'normal' }],
-  display: 'swap',
 })
 
 export const parisienne = localFont({
@@ -169,6 +131,7 @@ export const birthstone = localFont({
   src: [{ path: './google/birthstone-400-normal.woff2', weight: '400', style: 'normal' }],
   variable: '--font-script-birthstone',
   display: 'swap',
+  preload: false,
 })
 
 // Studio / admin surfaces (studio, studio-manager, gallery-editor,
