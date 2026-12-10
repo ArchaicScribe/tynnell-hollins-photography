@@ -481,6 +481,17 @@ const alignField = {
   ],
 }
 
+// For headings and text: long passages read best left-aligned, even in the middle of the page.
+const textAlignField = {
+  ...alignField,
+  options: [...alignField.options, { label: 'Centered column, left text', value: 'column' }],
+}
+
+function textColumnStyle(align?: 'left' | 'center' | 'column'): React.CSSProperties {
+  if (align !== 'center' && align !== 'column') return { textAlign: align }
+  return { margin: '0 auto', maxWidth: '70ch', textAlign: align === 'center' ? 'center' : 'left' }
+}
+
 // Custom field: pick an image from the photo library (TYN-220).
 const imageField = (label: string) => ({
   type: 'custom' as const,
@@ -1121,14 +1132,14 @@ export const config: Config = {
         eyebrow: { type: 'text', label: 'Eyebrow (small label)' },
         heading: { type: 'text', label: 'Heading' },
         subtext: { type: 'textarea', label: 'Subtext (optional)' },
-        align: alignField,
+        align: textAlignField,
         ...styleFields,
         ...responsiveFields,
       },
       defaultProps: { eyebrow: 'My Work', heading: 'A Section Heading', subtext: '', align: 'center', ...styleDefaults, ...responsiveDefaults },
       render: ({ eyebrow, heading, subtext, align, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div style={{ textAlign: align, maxWidth: align === 'center' ? '70ch' : undefined, margin: align === 'center' ? '0 auto' : undefined }}>
+          <div style={textColumnStyle(align)}>
             {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
             {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
             {subtext && <p style={{ marginTop: '1rem', color: C.detail, lineHeight: 1.7 }}>{subtext}</p>}
@@ -1344,14 +1355,14 @@ export const config: Config = {
       label: 'Text',
       fields: {
         text: { type: 'textarea', label: 'Text' },
-        align: alignField,
+        align: textAlignField,
         ...styleFields,
         ...responsiveFields,
       },
       defaultProps: { text: 'Tell your story here.', align: 'left', ...styleDefaults, ...responsiveDefaults },
       render: ({ text, align, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div style={{ maxWidth: '70ch', margin: align === 'center' ? '0 auto' : undefined, textAlign: align }}>
+          <div style={{ maxWidth: '70ch', ...textColumnStyle(align) }}>
             <p style={{ color: C.body, fontSize: '1.05rem', lineHeight: 1.8, whiteSpace: 'pre-wrap', margin: 0 }}>{text}</p>
           </div>
         </Section>
