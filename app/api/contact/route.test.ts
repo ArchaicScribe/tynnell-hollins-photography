@@ -227,6 +227,22 @@ describe('the confirmation, which goes to whatever address was typed', () => {
   })
 })
 
+// The forms only ever send text. Anything else would slip past the length limits and reach her
+// as an empty name or message.
+describe('an inquiry with something other than text in a field', () => {
+  it.each([
+    ['the name', validBody({ name: ['A'.repeat(5000)] })],
+    ['the message', validBody({ message: { text: 'hello' } })],
+    ['the place, on the wedding form', weddingBody({ location: ['somewhere'] })],
+  ])('is refused, not sent half empty: %s', async (_field, body) => {
+    const res = await POST(makeRequest(body))
+
+    expect(res.status).toBe(400)
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(createMock).not.toHaveBeenCalled()
+  })
+})
+
 // A subject line is plain text: web escaping would show up in it as written.
 describe('subject lines', () => {
   it('write names plainly', async () => {
