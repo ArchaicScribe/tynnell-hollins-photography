@@ -12,7 +12,7 @@ import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/email
 import { getEmailBrand } from '@/app/lib/emailBrand'
 import { getEmptyPages } from '@/app/lib/emptyPages'
 import { CONTACT_EMAIL, EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
-import { getActiveOoo, getBlockedDateResult } from '@/app/lib/availability'
+import { getReplyNotice, getBlockedDateResult } from '@/app/lib/availability'
 import { verifyTurnstile } from '@/app/lib/turnstile'
 import { parseInquiryKind, validateKindFields } from '@/app/lib/inquiry'
 import { saveInquiry, markInquiryEmailed } from '@/app/lib/inquiryRecord'
@@ -141,8 +141,8 @@ export async function POST(request: Request) {
     }
   }
 
-  // Check if today is within an OOO period - used to set acknowledgment expectations
-  const activeOoo = blockedRanges.length > 0 ? getActiveOoo(blockedRanges) : null
+  // Replaces the 48 hour promise while she is away or about to be.
+  const replyNotice = getReplyNotice(blockedRanges)
 
   // Saved before the email, so it is kept even if the email fails.
   const copy = await saveInquiry({
@@ -216,7 +216,7 @@ export async function POST(request: Request) {
             name: escapeHtml(confirmName || 'there'),
             sessionType: escapeHtml(ackSessionType(String(sessionType))),
             date: safeDate,
-            oooMessage: activeOoo?.message ? escapeHtml(activeOoo.message) : undefined,
+            oooMessage: replyNotice ? escapeHtml(replyNotice) : undefined,
             noServices,
           }, brand),
         })
@@ -237,7 +237,7 @@ export async function POST(request: Request) {
 
     console.log('[contact] inquiry sent. ID:', inquiryResult.data?.id, '| ack sent:', !ackResult.error)
     // While she is away the thank-you screen shows her words, not a 48 hour promise.
-    return NextResponse.json({ success: true, ...(activeOoo ? { awayMessage: activeOoo.message } : {}) })
+    return NextResponse.json({ success: true, ...(replyNotice ? { awayMessage: replyNotice } : {}) })
   } catch (e) {
     console.error('[contact] unexpected error:', e)
     return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })

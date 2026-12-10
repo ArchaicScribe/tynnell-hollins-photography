@@ -116,6 +116,19 @@ describe("the visitor's confirmation", () => {
     expect(confirmation().html).not.toContain('48 hours')
   })
 
+  it('does not promise 48 hours when her time off starts before they are up', async () => {
+    // December 13 in New Mexico.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-13T18:00:00Z') })
+    blockedRanges = [{ startDate: '2026-12-15', endDate: '2027-01-05', applyReturnBuffer: false, customerMessage: 'Away until January 5.' }]
+
+    await post()
+
+    expect(confirmation().html).not.toContain('48 hours')
+    expect(confirmation().html).toContain('I will be away from December 15, 2026 to January 5, 2027')
+    // Her own message is written for while she is gone, so it is not used early.
+    expect(confirmation().html).not.toContain('Away until January 5.')
+  })
+
   it('failing never tells the visitor their message was lost', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     send.mockResolvedValueOnce({ data: { id: 'x' }, error: null }).mockRejectedValueOnce(new Error('network failure'))

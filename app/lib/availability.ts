@@ -219,3 +219,29 @@ export function getLandingTimeOff(ranges: BlockedRange[]): LandingTimeOff | null
     startsOn: next.start > today ? monthAndDay(next.start) : undefined,
   }
 }
+
+// An inquiry is answered within 48 hours, a promise that cannot be made this close to time off.
+const REPLY_DAYS = 2
+
+/**
+ * What the thank-you and the confirmation email say instead of the 48 hour promise: her away
+ * message while she is gone, and the dates when she leaves within two days. Null when the
+ * promise holds.
+ */
+export function getReplyNotice(ranges: BlockedRange[]): string | null {
+  const active = getActiveOoo(ranges)
+  if (active) return active.message
+
+  const today = studioToday()
+  const soon = new Date(today)
+  soon.setDate(soon.getDate() + REPLY_DAYS)
+  const leavesSoon = ranges.some((range) => {
+    if (!range.startDate || !range.endDate) return false
+    const start = parseLocalDate(range.startDate)
+    return start > today && start <= soon
+  })
+  const timeOff = leavesSoon ? getLandingTimeOff(ranges) : null
+  if (!timeOff) return null
+  const when = timeOff.dates.includes(' to ') ? `from ${timeOff.dates}` : `on ${timeOff.dates}`
+  return `I will be away ${when}. If you do not hear from me before then, I will reply personally once I return.`
+}
