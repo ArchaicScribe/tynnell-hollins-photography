@@ -170,6 +170,15 @@ describe("a visitor's inquiry", () => {
     expect((await res.json()).awayMessage).toBe('Back soon <3 <a href="https://x.example">here</a>')
   })
 
+  it('tells a visitor who writes the day before her time off, on screen and by email', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(1), endDate: payloadDate(20), applyReturnBuffer: false }] })
+
+    const res = await POST(makeRequest(validBody({ date: futureDate(40) })))
+
+    expect((await res.json()).awayMessage).toContain('I will be away from')
+    expect(confirmation().html).not.toContain('48 hours')
+  })
+
   it('is confirmed with the business name and contact email saved in Site Settings', async () => {
     herSettings({ site: { title: 'Rowan Lee Photography', email: 'hi@rowanlee.test' } })
 

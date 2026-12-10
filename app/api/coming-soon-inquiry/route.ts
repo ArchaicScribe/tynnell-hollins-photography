@@ -7,7 +7,7 @@ import config from '@payload-config'
 import { isValidEmail, isValidPhone, escapeHtml, oneLine, CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
 import { comingSoonRatelimit, contactAckRatelimit, getClientIp, safeLimit } from '@/app/lib/ratelimit'
 import { ackName } from '@/app/lib/ackWords'
-import { getActiveOoo } from '@/app/lib/availability'
+import { getReplyNotice } from '@/app/lib/availability'
 import { getEmailBrand } from '@/app/lib/emailBrand'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { verifyTurnstile } from '@/app/lib/turnstile'
@@ -29,7 +29,7 @@ async function confirmToVisitor(name: string, email: string, studio: string) {
 
     const payload = await getPayload({ config })
     const availability = await payload.findGlobal({ slug: 'availability' })
-    const away = getActiveOoo(availability?.blockedRanges ?? [])
+    const replyNotice = getReplyNotice(availability?.blockedRanges ?? [])
     const confirmName = ackName(name)
     const { error } = await resend.emails.send({
       from: EMAIL_FROM,
@@ -39,7 +39,7 @@ async function confirmToVisitor(name: string, email: string, studio: string) {
       html: clientAcknowledgmentEmailHtml({
         name: escapeHtml(confirmName || 'there'),
         sessionType: '',
-        oooMessage: away ? escapeHtml(away.message) : undefined,
+        oooMessage: replyNotice ? escapeHtml(replyNotice) : undefined,
         beforeLaunch: true,
       }, await getEmailBrand()),
     })
