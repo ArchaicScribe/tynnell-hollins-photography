@@ -282,7 +282,7 @@ isolated tooling). Do not "fix" the site by editing them; change it in `/design`
 ```
 
 **What is actually live** (Rising Roots shell, 2026-08-10): a warm bone ground
-`#E4E2D8` with olive `#6F6950` headings and buttons, body text `#242424`,
+`#E4E2D8` with olive `#686249` headings and buttons (darkened from `#6F6950` on 2026-12-09 so olive text passes 4.5:1 on the beige; do not lighten it back), body text `#242424`,
 Cormorant Garamond headings and Barlow body, paper grain at 0.06 and photos at
 0.65 saturation. All of it is data in `site_design`, none of it is in the repo.
 
