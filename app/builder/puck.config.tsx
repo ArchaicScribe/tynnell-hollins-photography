@@ -2,7 +2,7 @@
 // On-brand section-block library for the visual builder (TYN-217 + TYN-220 image
 // picker + TYN-221 style controls).
 //
-// Plain <img> is used (not next/image) so the same config renders identically
+// Pictures use PageImage (a plain img, not next/image) so the same config renders identically
 // in the client editor and on the server (/[slug]). Layout is responsive via
 // flexbox wrap + grid auto-fit (no media queries needed in inline styles).
 //
@@ -38,6 +38,7 @@ import { canvasIsEdgeToEdge } from '@/app/lib/navHero'
 import { TypewriterText } from './TypewriterText'
 import ContactForm from '@/app/(site)/contact/ContactForm'
 import InquiryFormComponent from '@/app/(site)/contact/InquiryForm'
+import PageImage from './PageImage'
 import { LayoutVariantField, type LayoutOption } from './LayoutVariantField'
 import { GateEmpty, hideUntilFilledField } from './hideUntilFilled'
 import { BUSINESS_NAME } from '@/app/lib/constants'
@@ -389,8 +390,7 @@ function Section({ background, backgroundImage, backgroundFade, scrollFadeIn, sc
             {scrollFadeIn ? (
               <ScrollFadeImage src={backgroundImage} style={bgImageStyle} />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={backgroundImage} alt="" style={bgImageStyle} />
+              <PageImage src={backgroundImage} alt="" style={bgImageStyle} />
             )}
           </ParallaxLayer>
           <div style={{ position: 'absolute', inset: 0, ...scrimStyle(fade) }} />
@@ -780,8 +780,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
               ) : scrollFadeIn ? (
                 <ScrollFadeImage src={imageUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                <PageImage src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
               )}
             </ParallaxLayer>
           ) : (
@@ -805,8 +804,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
         <div data-photo-frame style={{ position: 'relative', flex: '0 1 min(33%, 26rem)', minWidth: 'min(100%, 17rem)', aspectRatio: '2 / 3', maxHeight: '75vh', overflow: 'hidden', background: C.accent }}>
           {imageUrl &&
             (slideshow ?? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <PageImage src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             ))}
         </div>
       )
@@ -822,8 +820,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
         <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ position: 'relative', ...overlapStyle, display: 'flex', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'center', gap: 'clamp(2rem,6vw,5rem)', padding: `5.5rem ${PAD_X} 2.5rem`, overflow: 'hidden', background: bg, ...bandGround(background) }}>
           {pinOffset}
           {backgroundImage && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={backgroundImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.15 }} />
+            <PageImage src={backgroundImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.15 }} />
           )}
           {imagePosition === 'right' ? <>{words}{frame}</> : <>{frame}{words}</>}
         </section>
@@ -839,8 +836,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
               scrollFadeIn ? (
                 <ScrollFadeImage src={imageUrl} style={{ width: '100%', height: '100%', maxHeight: '55vh', objectFit: 'cover', display: 'block' }} />
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageUrl} alt="" style={{ width: '100%', height: '100%', maxHeight: '55vh', objectFit: 'cover', display: 'block' }} />
+                <PageImage src={imageUrl} alt="" style={{ width: '100%', height: '100%', maxHeight: '55vh', objectFit: 'cover', display: 'block' }} />
               )
             )}
           </div>
@@ -873,8 +869,7 @@ function renderSplitImageText({ layout, imageUrl, extraPhotos, photoSeconds, ima
             ) : scrollFadeIn ? (
               <ScrollFadeImage src={imageUrl} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <PageImage src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             )}
           </ParallaxLayer>
         )}
@@ -1025,8 +1020,7 @@ export const config: Config = {
             <div className={fullScreen} style={{ flex: '1 1 340px', minHeight: height, position: 'relative', overflow: 'hidden', background: C.accent }}>
               {imageUrl && (
                 <ParallaxLayer level={photoMovement}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <PageImage src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                 </ParallaxLayer>
               )}
             </div>
@@ -1061,8 +1055,7 @@ export const config: Config = {
                 <div style={{ position: 'absolute', inset: 0, backgroundImage: cssUrl(imageUrl), backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }} />
               ) : (
                 <ParallaxLayer level={photoMovement}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <PageImage src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                 </ParallaxLayer>
               )
             ) : (
@@ -1075,8 +1068,7 @@ export const config: Config = {
                 <div className="pk-hero-brand" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(1.25rem,3vw,2.75rem)' }}>
                   <h1 style={{ margin: 0, fontFamily: HEADING_FONT, fontWeight: 300, textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 'clamp(2rem,5vw,4rem)', lineHeight: 1.05, color: HERO_TEXT }}>
                     {wordmarkImageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={wordmarkImageUrl} alt={wordmarkText || BUSINESS_NAME} className="no-photo-treatment" style={{ display: 'block', maxWidth: 'min(100%, 26rem)', height: 'auto' }} />
+                      <PageImage src={wordmarkImageUrl} alt={wordmarkText || BUSINESS_NAME} className="no-photo-treatment" style={{ display: 'block', maxWidth: 'min(100%, 26rem)', height: 'auto' }} />
                     ) : (
                       wordmarkText
                     )}
@@ -1204,8 +1196,7 @@ export const config: Config = {
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
           <div className="pk-signup" style={{ display: 'grid', gridTemplateColumns: imageUrl ? 'minmax(0, 1fr) minmax(0, 1.2fr)' : '1fr', gap: 'clamp(2rem, 5vw, 5rem)', alignItems: 'center', maxWidth: imageUrl ? undefined : '40rem', margin: imageUrl ? undefined : '0 auto' }}>
             {imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img loading="lazy" decoding="async" src={imageUrl} alt="" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover' }} />
+              <PageImage loading="lazy" decoding="async" src={imageUrl} alt="" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover' }} />
             )}
             <div>
               {eyebrow && <p style={eyebrowStyle}>{eyebrow}</p>}
@@ -1947,8 +1938,7 @@ export const config: Config = {
                     {framed && (
                       <div style={{ aspectRatio: '4 / 5', overflow: 'hidden', background: C.accent }}>
                         {c.imageUrl && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img loading="lazy" decoding="async" src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          <PageImage loading="lazy" decoding="async" src={c.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                         )}
                       </div>
                     )}
@@ -2262,8 +2252,7 @@ export const config: Config = {
               <div className="pk-cols-flow" style={{ columnCount: cols, columnGap: gap }}>
                 {valid.map((img: any, i: number) => (
                   <div key={i} className={frameClass} style={{ breakInside: 'avoid', marginBottom: gap, transform: framed ? `rotate(${(i % 2 === 0 ? -1 : 1) * (1.2 + (i % 3) * 0.6)}deg)` : undefined }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img.url} alt="" style={{ width: '100%', height: 'auto', display: 'block', borderRadius: framed ? undefined : '2px' }} />
+                    <PageImage src={img.url} alt="" style={{ width: '100%', height: 'auto', display: 'block', borderRadius: framed ? undefined : '2px' }} />
                   </div>
                 ))}
               </div>
@@ -2278,8 +2267,7 @@ export const config: Config = {
                 {valid.map((img: any, i: number) => {
                   const isFeatured = i === 0 && valid.length > 1
                   const tile = (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={img.url} alt="" style={{ width: '100%', height: '100%', aspectRatio: isFeatured ? undefined : aspect, objectFit: 'cover', borderRadius: framed ? undefined : '2px' }} />
+                    <PageImage src={img.url} alt="" style={{ width: '100%', height: '100%', aspectRatio: isFeatured ? undefined : aspect, objectFit: 'cover', borderRadius: framed ? undefined : '2px' }} />
                   )
                   return (
                     <div
@@ -2306,12 +2294,10 @@ export const config: Config = {
               {valid.map((img: any, i: number) =>
                 framed ? (
                   <div key={i} className={frameClass} style={{ transform: `rotate(${(i % 2 === 0 ? -1 : 1) * (1.2 + (i % 3) * 0.6)}deg)` }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
+                    <PageImage loading="lazy" decoding="async" src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
                   </div>
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img loading="lazy" decoding="async" key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover', borderRadius: '2px' }} />
+                  <PageImage loading="lazy" decoding="async" key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover', borderRadius: '2px' }} />
                 )
               )}
             </div>
@@ -2569,8 +2555,7 @@ export const config: Config = {
             ) : (
               <div className="pk-cols-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap }}>
                 {valid.map((img: any, i: number) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img loading="lazy" decoding="async" key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
+                  <PageImage loading="lazy" decoding="async" key={i} src={img.url} alt="" style={{ width: '100%', aspectRatio: aspect, objectFit: 'cover' }} />
                 ))}
               </div>
             )}
@@ -2635,8 +2620,7 @@ export const config: Config = {
                         display: 'block',
                       }}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <PageImage
                         src={p.url}
                         alt={p.alt ?? ''}
                         style={{
@@ -2836,8 +2820,7 @@ export const config: Config = {
                 {photos.length > 1 ? (
                   <ImageSlideshowBlock images={photos} intervalMs={(rotateSeconds ?? 6) * 1000} alt={alt ?? ''} imgStyle={imgStyle} pauseForReducedMotion />
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <PageImage
                     src={url}
                     alt={alt ?? ''}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', ...imgStyle }}
@@ -3046,8 +3029,7 @@ export const config: Config = {
             ) : (
               <div className="pk-cols-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap, height: '100%' }}>
                 {valid.map((img: any, i: number) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={img.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <PageImage key={i} src={img.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ))}
               </div>
             )}
@@ -3301,8 +3283,7 @@ export const config: Config = {
         <section className={visClass(hideOnMobile, hideOnDesktop)} data-nav-hero={navHero && imageUrl ? '' : undefined}>
           <div style={{ position: 'relative', width: '100%', height, background: C.accent }}>
             {imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img loading={navHero ? undefined : 'lazy'} decoding="async" src={imageUrl} alt={caption || ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <PageImage loading={navHero ? undefined : 'lazy'} decoding="async" src={imageUrl} alt={caption || ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             )}
           </div>
           {caption && <p style={{ textAlign: 'center', color: C.detail, fontSize: '0.78rem', padding: '0.75rem 1rem 0', margin: 0 }}>{caption}</p>}
