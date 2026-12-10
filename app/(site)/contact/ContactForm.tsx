@@ -4,7 +4,7 @@ import styles from './ContactForm.module.css'
 import { CONTACT_EMAIL } from '@/app/lib/constants'
 import Turnstile from '@/app/components/Turnstile/Turnstile'
 import { SESSION_TYPES } from '@/app/lib/inquiry'
-import { CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
+import { CONTACT_MAX_LENGTHS, isValidEmail } from '@/app/lib/validation'
 
 // TYN-357: public site key is safe to expose client-side (that's how Turnstile
 // works - verification happens server-side against the secret key in
@@ -96,8 +96,19 @@ export default function ContactForm({ minDate, maxDate }: { minDate?: string; ma
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
 
+    // Checked here as well as on the server: every send counts toward the hourly
+    // limit, so a mistake must not use one up.
+    const { name, email, phone, contactPreference, sessionType, date, message } = fields
+    const missing = [name, email, phone, contactPreference, sessionType, date, message].some((value) => !value.trim())
+    if (missing || !isValidEmail(email)) {
+      setStatus('error')
+      setErrorMessage(missing ? 'Please fill in the fields marked with an asterisk.' : 'Please check your email address.')
+      return
+    }
+
     // Client-side phone check before hitting the API
     if (!isValidPhoneClient(fields.phone)) {
+      setStatus('idle')
       setPhoneError('Please enter a valid phone number.')
       return
     }
