@@ -2,6 +2,27 @@ export type DownloadPhoto = {
   id: number
   filename: string | null
   url: string | null
+  filesize?: number | null
+}
+
+// A zip is built in the browser's memory, and a phone gives up well short of a gigabyte.
+const PART_BYTES = 250 * 1024 * 1024
+const UNKNOWN_BYTES = 10 * 1024 * 1024
+
+/** The photos in album order, cut into groups small enough to zip one at a time. */
+export function splitIntoParts(photos: DownloadPhoto[]): DownloadPhoto[][] {
+  const parts: DownloadPhoto[][] = [[]]
+  let size = 0
+  for (const photo of photos) {
+    const bytes = photo.filesize ?? UNKNOWN_BYTES
+    if (size + bytes > PART_BYTES && parts[parts.length - 1].length > 0) {
+      parts.push([])
+      size = 0
+    }
+    parts[parts.length - 1].push(photo)
+    size += bytes
+  }
+  return parts
 }
 
 export type CollectedDownloads = {
