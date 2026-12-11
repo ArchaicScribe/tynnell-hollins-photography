@@ -11,8 +11,8 @@ export default function GlobalError({
       <body
         style={{
           margin: 0,
-          background: '#0C0C0C',
-          color: '#D6D1CE',
+          background: '#E4E2D8',
+          color: '#6F6950',
           fontFamily: 'system-ui, sans-serif',
         }}
       >
@@ -32,7 +32,7 @@ export default function GlobalError({
               fontSize: '0.65rem',
               letterSpacing: '0.25em',
               textTransform: 'uppercase',
-              color: '#9B9A9A',
+              color: '#5F5A44',
               marginBottom: '1.5rem',
             }}
           >
@@ -51,7 +51,7 @@ export default function GlobalError({
           <p
             style={{
               fontSize: '0.85rem',
-              color: '#9B9A9A',
+              color: '#242424',
               marginBottom: '3rem',
               maxWidth: '380px',
             }}
@@ -63,8 +63,8 @@ export default function GlobalError({
               onClick={reset}
               style={{
                 padding: '0.65rem 1.75rem',
-                background: '#9B9A9A',
-                color: '#0C0C0C',
+                background: '#6F6950',
+                color: '#E4E2D8',
                 fontSize: '0.68rem',
                 letterSpacing: '0.12em',
                 textTransform: 'uppercase',
@@ -81,12 +81,12 @@ export default function GlobalError({
               style={{
                 padding: '0.65rem 1.75rem',
                 background: 'transparent',
-                color: '#9B9A9A',
+                color: '#5F5A44',
                 fontSize: '0.68rem',
                 letterSpacing: '0.12em',
                 textTransform: 'uppercase',
                 textDecoration: 'none',
-                border: '1px solid rgba(155, 154, 154, 0.3)',
+                border: '1px solid rgba(95, 90, 68, 0.4)',
                 borderRadius: '2px',
               }}
             >
