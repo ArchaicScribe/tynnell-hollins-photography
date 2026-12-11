@@ -55,7 +55,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.3",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^8",
+    "eslint": "^10",
     "eslint-config-next": "15.4.11",
     "jsdom": "^29.1.1",
     "patch-package": "^8.0.1",
