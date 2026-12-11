@@ -33,6 +33,7 @@ export default async function SiteSettingsPage() {
         facebookUrl: siteConfig.facebookUrl ?? DEFAULT_SITE_CONFIG.facebookUrl,
         tiktokUrl: siteConfig.tiktokUrl ?? DEFAULT_SITE_CONFIG.tiktokUrl,
         pinterestUrl: siteConfig.pinterestUrl ?? DEFAULT_SITE_CONFIG.pinterestUrl,
+        shareImageUrl: siteConfig.shareImageUrl ?? '',
         footerBio: siteConfig.footerBio ?? DEFAULT_SITE_CONFIG.footerBio,
         footerLocation: siteConfig.footerLocation ?? DEFAULT_SITE_CONFIG.footerLocation,
         freebieTitle: siteConfig.freebieTitle ?? '',

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { requireAdminUser } from '@/app/lib/builderAuth'
 import { cleanMenuCards } from '@/app/lib/menuCards'
 import { isSafeLink } from '@/app/lib/safeLink'
-import { deleteR2Object, uploadedFreebieKey } from '@/app/lib/r2'
+import { deleteR2Object, isStoredFileUrl, uploadedFreebieKey } from '@/app/lib/r2'
 
 // Persist Site Settings (TYN-313). Admin-only. Business name/contact
 // info/social links surface across the whole (site) layout (nav, footer,
@@ -77,6 +77,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `The ${label} link must start with https://` }, { status: 400 })
     }
     data[field] = link
+  }
+  // The link preview picture is drawn by the server from this address, and it only
+  // fetches from our own storage. Say so now rather than ignore the choice later.
+  if ('shareImageUrl' in body) {
+    const photo = typeof body.shareImageUrl === 'string' ? body.shareImageUrl.trim() : ''
+    if (photo && !isStoredFileUrl(photo)) {
+      return NextResponse.json({ error: 'The link preview photo must be one from your photo library.' }, { status: 400 })
+    }
+    data.shareImageUrl = photo
   }
   // The menu cards' links appear on every public page, so they are cleaned
   // (unsafe links dropped, at most two cards) before they reach the database.

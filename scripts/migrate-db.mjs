@@ -1314,6 +1314,15 @@ async function run() {
       ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "temp_password_expires_at" timestamp(3) with time zone
     `)
     console.log('✓ users.temp_password_expires_at ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261211_100000: the photo chosen for the link preview
+    // picture. Empty keeps the photo that ships with the site.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "site_config" ADD COLUMN IF NOT EXISTS "share_image_url" varchar
+    `)
+    console.log('✓ site_config.share_image_url ready')
   } finally {
     client.release()
     await pool.end()

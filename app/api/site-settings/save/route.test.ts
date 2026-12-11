@@ -257,3 +257,20 @@ describe('POST /api/site-settings/save, social links', () => {
     expect(updateGlobalMock).not.toHaveBeenCalled()
   })
 })
+
+describe('POST /api/site-settings/save, link preview photo', () => {
+  it('saves the photo she chose from her library', async () => {
+    const photo = 'https://media.tynnellhollinsphotography.com/bride-1200x900.jpg'
+    await POST(makeRequest({ shareImageUrl: photo }))
+
+    expect(updateGlobalMock.mock.calls[0][0].data).toEqual({ shareImageUrl: photo })
+  })
+
+  it('says so instead of saving a picture from somewhere else, which links could never show', async () => {
+    const res = await POST(makeRequest({ shareImageUrl: 'https://example.com/someone-elses.jpg' }))
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/photo library/)
+    expect(updateGlobalMock).not.toHaveBeenCalled()
+  })
+})

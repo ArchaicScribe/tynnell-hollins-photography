@@ -37,10 +37,10 @@ export async function generateMetadata(): Promise<Metadata> {
     // opengraph-image file convention, which is what actually generates the
     // share card. That override is why every share preview kept showing the
     // static public/og-image.jpg, a charcoal card from before the Rising Roots
-    // palette landed, while app/(site)/opengraph-image.tsx sat unused.
+    // palette landed, while app/(site)/opengraph-image sat unused.
     //
-    // With these removed, the generated route wins and the card tracks
-    // SiteDesign and SiteConfig automatically. Twitter falls back to og:image
+    // With these removed, the generated route wins and the picture follows
+    // Site Settings automatically. Twitter falls back to og:image
     // when twitter:image is absent, so the card still resolves.
     openGraph: {
       type: 'website',

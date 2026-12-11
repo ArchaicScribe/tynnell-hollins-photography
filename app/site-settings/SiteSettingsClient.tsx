@@ -14,6 +14,7 @@ type SiteSettingsData = {
   facebookUrl: string
   tiktokUrl: string
   pinterestUrl: string
+  shareImageUrl: string
   footerBio: string
   footerLocation: string
   freebieTitle: string
@@ -602,6 +603,17 @@ export function SiteSettingsClient({
             value={data.title}
             onChange={(v) => set('title', v)}
           />
+        </Section>
+
+        <Section title="Link preview">
+          <p style={{ margin: '0 0 1rem', color: '#9B9A9A', fontSize: '0.82rem', lineHeight: 1.5 }}>
+            The photo shown when someone shares your website in a text message or on social media, with your name over
+            the lower left. A wide photo works best. Leave it empty to keep the current one. Apps that have already
+            shown your link can take a few days to show a new photo.
+          </p>
+          {/* The full photo, not the web copy: that one is already trimmed from the middle,
+              and trimming it again to the preview's wide shape cuts off heads. */}
+          <ImagePickerField value={data.shareImageUrl} onChange={(v) => set('shareImageUrl', v)} keepOriginal />
         </Section>
 
         <Section title="Contact Info">

@@ -26,6 +26,7 @@ export interface SiteConfigData {
   facebookUrl: string
   tiktokUrl: string
   pinterestUrl: string
+  shareImageUrl: string
   footerBio: string
   footerLocation: string
   menuCards: MenuCard[]
@@ -39,6 +40,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   facebookUrl: '',
   tiktokUrl: 'https://tiktok.com/@tynnellhollinsphotography',
   pinterestUrl: '',
+  shareImageUrl: '',
   footerBio: '',
   footerLocation: 'Based in New Mexico | Travel Worldwide',
   menuCards: [],
@@ -74,6 +76,7 @@ export const getSiteConfig = cache(async (): Promise<SiteConfigData> => {
       facebookUrl: doc.facebookUrl ?? DEFAULT_SITE_CONFIG.facebookUrl,
       tiktokUrl: doc.tiktokUrl ?? DEFAULT_SITE_CONFIG.tiktokUrl,
       pinterestUrl: doc.pinterestUrl ?? DEFAULT_SITE_CONFIG.pinterestUrl,
+      shareImageUrl: doc.shareImageUrl ?? DEFAULT_SITE_CONFIG.shareImageUrl,
       footerBio: doc.footerBio ?? DEFAULT_SITE_CONFIG.footerBio,
       footerLocation: doc.footerLocation ?? DEFAULT_SITE_CONFIG.footerLocation,
       menuCards: cleanMenuCards(doc.menuCards),

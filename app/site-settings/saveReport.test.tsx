@@ -8,7 +8,7 @@ import { SiteSettingsClient } from './SiteSettingsClient'
 
 const site = {
   title: 'Tynnell Hollins Photography', email: '', phone: '', instagramUrl: '', facebookUrl: '',
-  tiktokUrl: '', pinterestUrl: '', footerBio: '', footerLocation: '', freebieTitle: '', freebieUrl: '', menuCards: [],
+  tiktokUrl: '', pinterestUrl: '', shareImageUrl: '', footerBio: '', footerLocation: '', freebieTitle: '', freebieUrl: '', menuCards: [],
 }
 const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultAllowDownload: false }
 const templates = {

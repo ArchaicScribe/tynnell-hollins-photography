@@ -243,6 +243,7 @@ to do the loading.
 | `app/blog-editor/` | Standalone Puck WYSIWYG for blog posts. Replaced the Posts admin entirely, so `collections/Posts.ts` has no custom views |
 | `app/fonts/fonts.ts` | All self-hosted font faces (`next/font/local`). Do not reintroduce `next/font/google` |
 | `app/lib/siteConfig.ts` | Business name, email, phone, socials from the SiteConfig global (TYN-326). Server-only, mirrors `siteDesign.ts` |
+| `app/lib/shareCard.ts` | The picture a shared link shows once the site is open (drawn by `app/(site)/opengraph-image.ts`): the Site Settings "Link preview photo" (a full original from our own storage, nothing else is fetched) or `public/hero-background.jpg`, with `assets/share-card/lettering.png` over it. Redraw the lettering with `node scripts/render-share-lettering.mjs`; it is skipped if the Business Name changes. The landing page keeps its own `app/coming-soon/opengraph-image.jpg` |
 | `app/(site)/[...slug]/page.tsx` | Public render of published builder pages (Puck RSC) |
 | `app/lib/nav.ts` | Builder pages flagged show-in-menu, merged into the site nav |
 | `app/lib/emailBrand.ts` | Business name, location line, contact email and Instagram link for the branded client emails, read from Site Settings (HTML-escaped). Pass `await getEmailBrand()` as the last argument to `clientAcknowledgmentEmailHtml`, `clientReceiptEmailHtml`, `templatedCtaEmailHtml` and `freebieEmailHtml`. `DEFAULT_EMAIL_BRAND` in `emails.ts` must match `DEFAULT_SITE_CONFIG` (a test checks) |

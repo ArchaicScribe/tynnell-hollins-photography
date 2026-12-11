@@ -11,6 +11,7 @@ const base = {
   facebookUrl: '',
   tiktokUrl: '',
   pinterestUrl: '',
+  shareImageUrl: '',
   footerBio: '',
   footerLocation: '',
 }
