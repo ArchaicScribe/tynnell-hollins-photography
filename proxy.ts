@@ -53,7 +53,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (process.env.COMING_SOON !== 'true') return NextResponse.next()
+  if (process.env.COMING_SOON !== 'true') {
+    // The site is open: an old link to the landing page must not say it is still on its way.
+    if (pathname === '/coming-soon') return NextResponse.redirect(new URL('/', request.url), 307)
+    return NextResponse.next()
+  }
   // Signed-in people bypass Coming Soon, so they can check the real site and the
   // admin Live Preview pane (TYN-200) shows the actual public page instead of the
   // coming-soon screen. The front address is the exception: typed, bookmarked or

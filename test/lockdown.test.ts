@@ -161,4 +161,14 @@ describe('Coming Soon', () => {
     expect((await checkout(await token('the-real-secret'))).status).toBe(200)
     expect(await visit('/book', await token('the-real-secret'))).toBe('site')
   })
+
+  // Links to the landing page get shared before launch and outlive it.
+  it('sends an old link to the landing page to the home page once the site is open', async () => {
+    vi.stubEnv('COMING_SOON', 'false')
+    const res = await proxy(new NextRequest(`${LIVE}/coming-soon`))
+
+    expect(res.headers.get('location')).toBe(`${LIVE}/`)
+    // Temporary, so browsers ask again if the landing page ever comes back.
+    expect(res.status).toBe(307)
+  })
 })
