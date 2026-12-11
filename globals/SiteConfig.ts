@@ -82,6 +82,17 @@ export const SiteConfig: GlobalConfig = {
         description: 'Your full Pinterest profile URL.',
       },
     },
+    // The photo in the picture a shared link shows (app/lib/shareCard.ts).
+    // Edited on /site-settings. Empty means the photo that ships with the site.
+    {
+      name: 'shareImageUrl',
+      type: 'text',
+      label: 'Link preview photo',
+      admin: {
+        description:
+          'The photo shown when someone shares your website in a text message or on social media. Leave empty to keep the current one.',
+      },
+    },
     // Rising Roots footer: the bio in the centre column and the location line
     // under "Let's connect". Edited on /site-settings. The bio has no default
     // and is left out of the footer when empty, so nothing is invented.

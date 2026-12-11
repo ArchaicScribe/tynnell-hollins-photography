@@ -1175,6 +1175,10 @@ export interface SiteConfig {
    */
   pinterestUrl?: string | null;
   /**
+   * The photo shown when someone shares your website in a text message or on social media. Leave empty to keep the current one.
+   */
+  shareImageUrl?: string | null;
+  /**
    * A sentence or two about you, shown in the middle of the footer. Leave empty to show nothing.
    */
   footerBio?: string | null;
@@ -1433,6 +1437,7 @@ export interface SiteConfigSelect<T extends boolean = true> {
   facebookUrl?: T;
   tiktokUrl?: T;
   pinterestUrl?: T;
+  shareImageUrl?: T;
   footerBio?: T;
   footerLocation?: T;
   freebieTitle?: T;

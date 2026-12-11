@@ -26,6 +26,7 @@ const baseSite: SiteConfigData = {
   facebookUrl: 'https://facebook.com/tynnell',
   tiktokUrl: 'https://tiktok.com/@tynnellhollinsphotography',
   pinterestUrl: 'https://pinterest.com/tynnell',
+  shareImageUrl: '',
   footerBio: 'Photographing real moments.',
   footerLocation: 'Albuquerque, New Mexico',
   menuCards: [],

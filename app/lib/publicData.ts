@@ -152,7 +152,9 @@ export async function getPortfolioPhotos(category: unknown) {
 // /api/subscribe's own rule and answers only yes or no: the link never leaves the server.
 export async function isFreebieReady(): Promise<boolean> {
   const payload = await db()
-  const site = await payload.findGlobal({ slug: 'site-config' })
+  // Only the one column: the home page is built with this, and a preview build shares
+  // the live database, which does not have a newly added setting until main is built.
+  const site = await payload.findGlobal({ slug: 'site-config', select: { freebieUrl: true } })
   const link = (site.freebieUrl ?? '').trim()
   return Boolean(link) && isSafeLink(link)
 }
