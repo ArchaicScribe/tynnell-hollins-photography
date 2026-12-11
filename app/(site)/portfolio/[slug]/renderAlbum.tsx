@@ -83,9 +83,9 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
   const bookable = !studio && !(await getEmptyPages()).includes('/book')
   const allowDownload = gallery.allowDownload === true
 
-  // Shape needed by the download component - only id, filename, url.
+  // Shape needed by the download component. The size decides how many files a large gallery takes.
   const downloadPhotos = allowDownload
-    ? rawPhotos.map(p => ({ id: p.id, filename: p.filename ?? null, url: p.url ?? null }))
+    ? rawPhotos.map(p => ({ id: p.id, filename: p.filename ?? null, url: p.url ?? null, filesize: p.filesize ?? null }))
     : []
 
   const pageUrl = `https://www.tynnellhollinsphotography.com/portfolio/${gallery.slug}`
