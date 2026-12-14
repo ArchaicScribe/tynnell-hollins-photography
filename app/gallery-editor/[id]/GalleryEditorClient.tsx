@@ -21,6 +21,7 @@ type Props = {
   initialIsPasswordProtected: boolean
   initialPasswordSet: boolean
   initialAllowDownload: boolean
+  initialDownloadLimit: number | null
   // Client favorites (TYN-13): the per-gallery switch, the optional cap, and
   // the list to open first when arriving from the link in a favorites email.
   initialFavoritesEnabled: boolean
@@ -48,6 +49,7 @@ export function GalleryEditorClient({
   initialIsPasswordProtected,
   initialPasswordSet,
   initialAllowDownload,
+  initialDownloadLimit,
   initialFavoritesEnabled,
   initialFavoritesLimit,
   initialFavoritesListId,
@@ -70,6 +72,7 @@ export function GalleryEditorClient({
   const [tapedStyle, setTapedStyle] = useState(initialTapedStyle)
   const [isPasswordProtected, setIsPasswordProtected] = useState(initialIsPasswordProtected)
   const [allowDownload, setAllowDownload] = useState(initialAllowDownload)
+  const [downloadLimit, setDownloadLimit] = useState(initialDownloadLimit ? String(initialDownloadLimit) : '')
   const [favoritesEnabled, setFavoritesEnabled] = useState(initialFavoritesEnabled)
   // Kept as typed text; empty means no limit.
   const [favoritesLimit, setFavoritesLimit] = useState(initialFavoritesLimit ? String(initialFavoritesLimit) : '')
@@ -363,6 +366,7 @@ export function GalleryEditorClient({
           tapedStyle,
           isPasswordProtected,
           allowDownload,
+          downloadLimit: Number(downloadLimit) > 0 ? Math.floor(Number(downloadLimit)) : null,
           favoritesEnabled,
           favoritesLimit: Number(favoritesLimit) > 0 ? Math.floor(Number(favoritesLimit)) : null,
           seoIndexable,
@@ -442,7 +446,7 @@ export function GalleryEditorClient({
     autoSaveTimer.current = setTimeout(() => { void save() }, 2500)
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasChanges, saving, uploading, title, slug, category, status, tapedStyle, isPasswordProtected, allowDownload, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, passwordReady, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
+  }, [hasChanges, saving, uploading, title, slug, category, status, tapedStyle, isPasswordProtected, allowDownload, downloadLimit, favoritesEnabled, favoritesLimit, seoIndexable, galleryPassword, passwordReady, coverId, photos, clientName, clientEmail, eventDate, expiresAt])
 
   // Warn before closing/navigating away with unsaved changes
   useEffect(() => {
@@ -1035,6 +1039,23 @@ export function GalleryEditorClient({
                       <div style={{ fontSize: '0.7rem', color: '#4b4b4b', fontFamily: ui, marginTop: '0.1rem' }}>Clients can download photos</div>
                     </div>
                   </label>
+
+                  {allowDownload && (
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 500, color: '#6b6a6a', fontFamily: ui }}>Download limit</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={1}
+                        inputMode="numeric"
+                        value={downloadLimit}
+                        onChange={e => setField(setDownloadLimit)(e.target.value)}
+                        placeholder="No limit"
+                        style={{ background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '0.5rem 0.65rem', color: '#e6e1de', fontSize: '0.875rem', outline: 'none', fontFamily: ui }}
+                      />
+                      <span style={{ fontSize: '0.67rem', color: '#3a3a3a', fontFamily: ui }}>The most different photos that can be downloaded. Everyone who can open the gallery shares this number, so set a password too. Leave blank for no limit.</span>
+                    </label>
+                  )}
 
                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
                     <input

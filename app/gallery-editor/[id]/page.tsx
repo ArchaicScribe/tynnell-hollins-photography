@@ -98,6 +98,7 @@ export default async function GalleryEditorPage({ params, searchParams }: Props)
       initialIsPasswordProtected={gallery.isPasswordProtected ?? false}
       initialPasswordSet={typeof gallery.password === 'string' && gallery.password.length > 0}
       initialAllowDownload={gallery.allowDownload ?? false}
+      initialDownloadLimit={gallery.downloadLimit ?? null}
       initialFavoritesEnabled={gallery.favoritesEnabled ?? false}
       initialFavoritesLimit={gallery.favoritesLimit ?? null}
       initialFavoritesListId={Number.isInteger(favoritesListId) && favoritesListId > 0 ? favoritesListId : null}

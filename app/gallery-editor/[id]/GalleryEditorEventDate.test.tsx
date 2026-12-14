@@ -27,6 +27,7 @@ function renderEditor(overrides: Partial<Props> = {}) {
     initialIsPasswordProtected: false,
     initialPasswordSet: false,
     initialAllowDownload: false,
+    initialDownloadLimit: null,
     initialFavoritesEnabled: false,
     initialFavoritesLimit: null,
     initialFavoritesListId: null,

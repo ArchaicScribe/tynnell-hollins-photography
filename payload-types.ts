@@ -312,6 +312,7 @@ export interface Gallery {
   isPasswordProtected?: boolean | null;
   password?: string | null;
   allowDownload?: boolean | null;
+  downloadLimit?: number | null;
   favoritesEnabled?: boolean | null;
   favoritesLimit?: number | null;
   seoIndexable?: boolean | null;
@@ -844,6 +845,7 @@ export interface GalleriesSelect<T extends boolean = true> {
   isPasswordProtected?: T;
   password?: T;
   allowDownload?: T;
+  downloadLimit?: T;
   favoritesEnabled?: T;
   favoritesLimit?: T;
   seoIndexable?: T;

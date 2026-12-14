@@ -318,6 +318,15 @@ export const Galleries: CollectionConfig = {
       admin: { hidden: true },
     },
     {
+      // How many different photos the client can download (TYN-11). Empty or 0 means no limit.
+      // The count is kept in gallery_downloads (app/lib/galleryDownloads.ts).
+      name: 'downloadLimit',
+      type: 'number',
+      label: 'Download Limit',
+      min: 0,
+      admin: { hidden: true },
+    },
+    {
       // Client favorites (TYN-13). Off by default so portfolio albums never
       // show hearts; turned on per client gallery in the gallery editor.
       name: 'favoritesEnabled',

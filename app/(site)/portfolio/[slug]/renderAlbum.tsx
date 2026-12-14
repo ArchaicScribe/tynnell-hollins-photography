@@ -16,6 +16,8 @@ import { DownloadAllButtonLoader as DownloadAllButton } from './DownloadButtonLo
 import styles from './page.module.css'
 import { usableAlt } from '@/app/lib/photoAlt'
 import { getEmptyPages } from '@/app/lib/emptyPages'
+import { getSiteConfig } from '@/app/lib/siteConfig'
+import { downloadedPhotoIds, downloadLimitOf } from '@/app/lib/galleryDownloads'
 
 export const isGallerySlug = (slug: string) => /^[a-z0-9-]{1,100}$/.test(slug)
 
@@ -84,9 +86,22 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
   const allowDownload = gallery.allowDownload === true
 
   // Shape needed by the download component. The size decides how many files a large gallery takes.
+  // The originals' own addresses are left out: downloads go through the checked route.
   const downloadPhotos = allowDownload
-    ? rawPhotos.map(p => ({ id: p.id, filename: p.filename ?? null, url: p.url ?? null, filesize: p.filesize ?? null }))
+    ? rawPhotos.map(p => ({ id: p.id, filename: p.filename ?? null, filesize: p.filesize ?? null }))
     : []
+
+  const limit = allowDownload ? downloadLimitOf(gallery) : null
+  const used = limit === null ? [] : await downloadedPhotoIds(await getPayload({ config }), gallery.id)
+  // Download All is offered only when everything not yet downloaded fits in what is left.
+  const offerAll = allowDownload && (limit === null || downloadPhotos.filter(p => !used.includes(p.id)).length <= limit - used.length)
+  const downloads = limit === null ? undefined : {
+    slug: String(gallery.slug),
+    limit,
+    used,
+    studioEmail: studio?.email ?? (await getSiteConfig()).email,
+    filenames: Object.fromEntries(downloadPhotos.map(p => [p.id, p.filename ?? `photo-${p.id}.jpg`])),
+  }
 
   const pageUrl = `https://www.tynnellhollinsphotography.com/portfolio/${gallery.slug}`
   const breadcrumbSchema = {
@@ -146,7 +161,7 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
                 <span aria-hidden="true">&#8592;</span> {back.text}
               </Link>
             )}
-            {allowDownload && (
+            {offerAll && (
               <DownloadAllButton
                 gallerySlug={typeof gallery.slug === 'string' ? gallery.slug : ''}
                 galleryTitle={gallery.title}
@@ -158,6 +173,7 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
         <GalleryViewer
           photos={photos}
           taped={taped}
+          downloads={downloads}
           favorites={gallery.favoritesEnabled === true && typeof gallery.slug === 'string' ? { slug: gallery.slug } : undefined}
         />
       </div>
