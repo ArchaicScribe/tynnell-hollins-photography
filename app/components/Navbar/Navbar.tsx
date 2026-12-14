@@ -52,7 +52,9 @@ export default function Navbar({
       // A pinned photo never scrolls away; the section sliding over it is what reaches the bar.
       const next = hero.hasAttribute('data-pin') ? hero.nextElementSibling : null
       if (next) return next.getBoundingClientRect().top <= SOLID_AT_PX
-      return hero.getBoundingClientRect().bottom <= SOLID_AT_PX
+      // A section can hold more than its photo, and names the photo area with [data-nav-edge].
+      const photo = hero.querySelector('[data-nav-edge]') ?? hero
+      return photo.getBoundingClientRect().bottom <= SOLID_AT_PX
     }
     const update = () => {
       cancelAnimationFrame(rafId)
