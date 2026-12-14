@@ -1348,6 +1348,26 @@ async function run() {
       ALTER TABLE "site_config" ADD COLUMN IF NOT EXISTS "share_image_url" varchar
     `)
     console.log('✓ site_config.share_image_url ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261214_180000: the "full" photo size (TYN-361), a copy in
+    // the photo's own shape for the full-screen view. The other sizes are
+    // cut to a fixed shape. Empty until a photo's sizes are next rebuilt.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "photos"
+        ADD COLUMN IF NOT EXISTS "sizes_full_url" varchar,
+        ADD COLUMN IF NOT EXISTS "sizes_full_width" numeric,
+        ADD COLUMN IF NOT EXISTS "sizes_full_height" numeric,
+        ADD COLUMN IF NOT EXISTS "sizes_full_mime_type" varchar,
+        ADD COLUMN IF NOT EXISTS "sizes_full_filesize" numeric,
+        ADD COLUMN IF NOT EXISTS "sizes_full_filename" varchar
+    `)
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "photos_sizes_full_sizes_full_filename_idx"
+        ON "photos" USING btree ("sizes_full_filename")
+    `)
+    console.log('✓ photos full size columns ready')
   } finally {
     client.release()
     await pool.end()
