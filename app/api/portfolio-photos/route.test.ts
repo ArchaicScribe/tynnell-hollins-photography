@@ -17,7 +17,9 @@ const collections: Record<string, Record<string, unknown>[]> = {
     gallery(4),
   ],
   // Photo 6 has no category: a client upload, or something still being sorted.
-  photos: [1, 2, 3, 4, 5].map((id) => photo(id, 'weddings')).concat(photo(6, null)),
+  photos: [1, 2, 3, 4, 5]
+    .map((id) => ({ ...photo(id, 'weddings'), ...(id === 5 ? { sizes: { hero: { url: 'https://media.example/5-wide.jpg' }, full: { url: 'https://media.example/5-full.jpg' } } } : {}) }))
+    .concat(photo(6, null)),
 }
 
 vi.mock('payload', () => ({
@@ -39,5 +41,12 @@ describe('GET /api/portfolio-photos', () => {
     const body = await res.json()
 
     expect(body.photos.map((p: { id: string }) => p.id)).toEqual(['4', '5'])
+  })
+
+  it('opens a photo full screen with its uncropped copy', async () => {
+    const res = await GET(new NextRequest('https://tynnellhollinsphotography.com/api/portfolio-photos?category=all'))
+    const body = await res.json()
+
+    expect(body.photos[1].fullUrl).toBe('https://media.example/5-full.jpg')
   })
 })

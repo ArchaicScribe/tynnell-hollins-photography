@@ -81,7 +81,7 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
   const photos: LightboxPhoto[] = rawPhotos.map(p => ({
     id: p.id,
     thumbUrl: p.sizes?.card?.url ?? p.sizes?.thumbnail?.url ?? p.url ?? null,
-    fullUrl: largestCopy(p),
+    fullUrl: p.sizes?.full?.url ?? largestCopy(p),
     alt: usableAlt(p.alt),
     caption: p.caption || null,
   }))

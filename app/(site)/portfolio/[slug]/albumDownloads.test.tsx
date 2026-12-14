@@ -52,6 +52,15 @@ describe('an album with downloads on', () => {
     expect(JSON.stringify(page, (key, value) => (key === 'default' ? undefined : value))).not.toContain('original-')
   })
 
+  // The other copies are cut to a fixed shape, which loses the top and bottom of an upright photo.
+  it('opens a photo full screen with its uncropped copy', async () => {
+    const upright = { ...photo(1), sizes: { ...photo(1).sizes, full: { url: 'https://media.example/full-1.jpg' } } }
+    find.mockResolvedValue({ docs: [{ id: 5, slug: 'smith', title: 'Smith', category: 'family', status: 'published', photos: [{ photo: upright }] }] })
+    const page: ReactNode = await GalleryPage({ params: Promise.resolve({ slug: 'smith' }), searchParams: Promise.resolve({}) })
+
+    expect(JSON.stringify(page, (key, value) => (key === 'default' ? undefined : value))).toContain('"fullUrl":"https://media.example/full-1.jpg"')
+  })
+
   it('gives every photo its own download, with or without a limit', async () => {
     expect(await open(null)).toContain('"downloads":{')
     expect(await open(5)).toContain('"downloads":{')
