@@ -32,6 +32,7 @@ function renderEditor(overrides: Partial<Props> = {}) {
     initialIsPasswordProtected: false,
     initialPasswordSet: false,
     initialAllowDownload: false,
+    initialDownloadLimit: null,
     initialFavoritesEnabled: false,
     initialFavoritesLimit: null,
     initialFavoritesListId: null,
@@ -91,5 +92,24 @@ describe('gallery editor: client favorites', () => {
   it("opens straight to a client's list from the link in the favorites email", async () => {
     renderEditor({ initialFavoritesEnabled: true, initialFavoritesListId: 9 })
     expect(await screen.findByRole('region', { name: /jane smith/i })).toBeInTheDocument()
+  })
+})
+
+describe('gallery editor: download limit', () => {
+  it('saves the limit as a number, and a blank one as no limit', async () => {
+    const user = userEvent.setup()
+    renderEditor({ initialAllowDownload: true, initialDownloadLimit: 25 })
+    await openSettings(user)
+    const limit = screen.getByLabelText(/download limit/i)
+    expect(limit).toHaveValue(25)
+
+    await user.clear(limit)
+    await user.type(limit, '10')
+    await user.keyboard('{Control>}s{/Control}')
+    await waitFor(() => expect(lastSave()).toMatchObject({ downloadLimit: 10 }))
+
+    await user.clear(limit)
+    await user.keyboard('{Control>}s{/Control}')
+    await waitFor(() => expect(lastSave()).toMatchObject({ downloadLimit: null }))
   })
 })

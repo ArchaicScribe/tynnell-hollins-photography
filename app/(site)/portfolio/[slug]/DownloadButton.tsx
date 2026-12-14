@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { zipSync } from 'fflate'
 import { collectDownloads, splitIntoParts, type DownloadPhoto } from './collectDownloads'
+import { DOWNLOADED_EVENT } from './useDownloadLimit'
 
 type Props = {
   gallerySlug: string
@@ -32,7 +33,7 @@ export function DownloadAllButton({ gallerySlug, galleryTitle, photos }: Props) 
     lastZip.current = null
 
     try {
-      const { files, failed, unauthorized } = await collectDownloads(parts[part], gallerySlug, setProgress)
+      const { files, counted, failed, unauthorized } = await collectDownloads(parts[part], gallerySlug, setProgress)
 
       // Never hand the visitor an empty zip: say what went wrong instead.
       if (unauthorized) {
@@ -57,6 +58,7 @@ export function DownloadAllButton({ gallerySlug, galleryTitle, photos }: Props) 
       const name = galleryTitle.replace(/[^a-z0-9]+/gi, '-')
       link.download = fileCount > 1 ? `${name}-${part + 1}-of-${fileCount}.zip` : `${name}.zip`
       link.click()
+      window.dispatchEvent(new CustomEvent(DOWNLOADED_EVENT, { detail: counted }))
       if (failed > 0) {
         setError(`${failed} of ${parts[part].length} photos could not be downloaded and are missing from the zip.`)
       }

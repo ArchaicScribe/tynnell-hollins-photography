@@ -1,7 +1,6 @@
 export type DownloadPhoto = {
   id: number
   filename: string | null
-  url: string | null
   filesize?: number | null
 }
 
@@ -27,6 +26,8 @@ export function splitIntoParts(photos: DownloadPhoto[]): DownloadPhoto[][] {
 
 export type CollectedDownloads = {
   files: Record<string, Uint8Array>
+  // The photos in the files that count against a download limit.
+  counted: number[]
   failed: number
   // A 401 means the gallery password cookie is missing or stale. Every later
   // request would fail the same way, so collection stops at the first one.
@@ -46,6 +47,7 @@ export async function collectDownloads(
 ): Promise<CollectedDownloads> {
   const files: Record<string, Uint8Array> = {}
   const usedFilenames = new Set<string>()
+  const counted: number[] = []
   let failed = 0
 
   for (let i = 0; i < photos.length; i++) {
@@ -60,7 +62,7 @@ export async function collectDownloads(
       continue
     }
     if (res.status === 401) {
-      return { files, failed: photos.length - Object.keys(files).length, unauthorized: true }
+      return { files, counted, failed: photos.length - Object.keys(files).length, unauthorized: true }
     }
     if (!res.ok) {
       failed++
@@ -88,8 +90,9 @@ export async function collectDownloads(
     }
     usedFilenames.add(base)
     files[base] = new Uint8Array(buf)
+    if (res.headers?.get('x-download-counted') !== 'no') counted.push(photo.id)
     onProgress(i + 1)
   }
 
-  return { files, failed, unauthorized: false }
+  return { files, counted, failed, unauthorized: false }
 }
