@@ -1056,7 +1056,7 @@ export const config: Config = {
             <div className={fullScreen} style={{ flex: '1 1 340px', minHeight: height, position: 'relative', overflow: 'hidden', background: C.accent }}>
               {imageUrl && (
                 <ParallaxLayer level={photoMovement}>
-                  <PageImage src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <PageImage opening={navHero} src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                 </ParallaxLayer>
               )}
             </div>
@@ -1093,14 +1093,14 @@ export const config: Config = {
                 <div data-nav-edge="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 'var(--pk-overhang)', overflow: 'hidden', background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }}>
                   {band && (
                     <ParallaxLayer level={photoMovement}>
-                      <PageImage decorative src={band} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <PageImage opening={navHero} decorative src={band} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                     </ParallaxLayer>
                   )}
                   <div style={{ position: 'absolute', inset: 0, ...scrimStyle(0.7) }} />
                 </div>
                 {heading?.trim() && <h1 style={{ ...headingStyle('clamp(2.75rem,6.25vw,5rem)'), position: 'relative', zIndex: 1, color: HERO_TEXT, textShadow: '0 1px 18px rgba(12,12,12,0.55)', lineHeight: 1, maxWidth: '12ch', margin: '0 auto -0.4em', padding: '0 1rem' }}>{heading}</h1>}
                 <div style={{ position: 'relative', minHeight: imageUrl ? undefined : '6rem' }}>
-                  {imageUrl && <PageImage className="pk-hero-portrait-photo" src={imageUrl} alt="" />}
+                  {imageUrl && <PageImage opening={navHero} className="pk-hero-portrait-photo" src={imageUrl} alt="" />}
                 </div>
                 {(cornerLeft || cornerRight) && (
                   <div className="pk-hero-portrait-labels">
@@ -1130,7 +1130,7 @@ export const config: Config = {
                 <div style={{ position: 'absolute', inset: 0, backgroundImage: cssUrl(imageUrl), backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }} />
               ) : (
                 <ParallaxLayer level={photoMovement}>
-                  <PageImage src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <PageImage opening={navHero} src={imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                 </ParallaxLayer>
               )
             ) : (
@@ -1143,7 +1143,7 @@ export const config: Config = {
                 <div className="pk-hero-brand" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(1.25rem,3vw,2.75rem)' }}>
                   <h1 style={{ margin: 0, fontFamily: HEADING_FONT, fontWeight: 300, textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 'clamp(2rem,5vw,4rem)', lineHeight: 1.05, color: HERO_TEXT }}>
                     {wordmarkImageUrl ? (
-                      <PageImage src={wordmarkImageUrl} alt={wordmarkText || BUSINESS_NAME} className="no-photo-treatment" style={{ display: 'block', maxWidth: 'min(100%, 26rem)', height: 'auto' }} />
+                      <PageImage opening={navHero} src={wordmarkImageUrl} alt={wordmarkText || BUSINESS_NAME} className="no-photo-treatment" style={{ display: 'block', maxWidth: 'min(100%, 26rem)', height: 'auto' }} />
                     ) : (
                       wordmarkText
                     )}
@@ -3377,7 +3377,7 @@ export const config: Config = {
         <section className={visClass(hideOnMobile, hideOnDesktop)} data-nav-hero={navHero && imageUrl ? '' : undefined}>
           <div style={{ position: 'relative', width: '100%', height, background: C.accent }}>
             {imageUrl && (
-              <PageImage loading={navHero ? undefined : 'lazy'} decoding="async" src={imageUrl} alt={caption || ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <PageImage opening={navHero} src={imageUrl} alt={caption || ''} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             )}
           </div>
           {caption && <p style={{ textAlign: 'center', color: C.detail, fontSize: '0.78rem', padding: '0.75rem 1rem 0', margin: 0 }}>{caption}</p>}
