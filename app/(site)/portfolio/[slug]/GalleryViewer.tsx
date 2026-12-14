@@ -7,7 +7,7 @@ import { useFavorites } from './useFavorites'
 import { useSwipe, wrapTab } from '@/app/lib/lightbox'
 import { FavoriteHeart, FavoritesBar, FavoritesSignIn } from './FavoritesUI'
 import { useDownloadLimit, type DownloadsProp } from './useDownloadLimit'
-import { DownloadsBar, LightboxDownloadNote, PhotoDownloadButton } from './DownloadUI'
+import { DownloadNotice, DownloadsBar, LightboxDownloadNote, PhotoDownloadButton } from './DownloadUI'
 
 export type LightboxPhoto = {
   id: string | number
@@ -331,6 +331,8 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites, downloads }
           </div>
         </div>
       )}
+
+      {limit.enabled && current === null && <DownloadNotice downloads={limit} />}
 
       {askingForName && <FavoritesSignIn favorites={fav} />}
     </>

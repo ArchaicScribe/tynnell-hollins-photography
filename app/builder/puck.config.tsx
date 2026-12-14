@@ -983,7 +983,7 @@ export const config: Config = {
         eyebrow: { type: 'text', label: 'Eyebrow (small label)' },
         heading: { type: 'text', label: 'Heading' },
         subheading: { type: 'textarea', label: 'Subheading' },
-        imageUrl: imageField('Background image'),
+        imageUrl: imageField('Background image (the portrait, in Title over portrait)'),
         // Portrait layout only: imageUrl is the photo in front, this is the darkened one behind it.
         bandImageUrl: imageField('Photo behind the portrait (Title over portrait, optional)'),
         height: {

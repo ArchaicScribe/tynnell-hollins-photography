@@ -82,6 +82,44 @@ describe('a gallery with a download limit', () => {
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled()
   })
 
+  // The server has counted it by then, so the page must too, and trying it again is free.
+  it('lets a download that broke off part way be tried again, even when it was the last one', async () => {
+    const user = userEvent.setup()
+    const broken = new ReadableStream({ start: controller => controller.error(new Error('connection lost')) })
+    fetchMock.mockResolvedValueOnce(new Response(broken))
+    open([1])
+
+    await user.click(button(2))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be downloaded/i)
+    expect(screen.getByText('2 of 2 downloads used')).toBeInTheDocument()
+    await user.click(button(2))
+
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1))
+  })
+
+  // This page cannot know which photos the other device saved, so it asks the server.
+  it('still asks for another photo after hearing that none are left', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockResolvedValueOnce(new Response('Download limit reached', { status: 403 }))
+    open([])
+
+    await user.click(button(1))
+    await screen.findByText('2 of 2 downloads used')
+    await user.click(button(2))
+
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled())
+  })
+
+  // The count above the grid may be far off screen.
+  it('says why when a photo can no longer be downloaded is tapped', async () => {
+    const user = userEvent.setup()
+    open([1, 2])
+
+    await user.click(button(3))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/used your 2 downloads/i)
+  })
+
   it('does not count a download that failed', async () => {
     const user = userEvent.setup()
     fetchMock.mockResolvedValue(new Response('Failed to fetch photo', { status: 502 }))

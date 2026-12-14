@@ -26,13 +26,17 @@ export function useDownloadLimit(downloads: DownloadsProp | undefined) {
   // Set when the server refuses: the rest were used from somewhere this page has not heard about.
   const [full, setFull] = useState(false)
   const [error, setError] = useState('')
+  // Set when a download was turned down for the limit, so the page can say why.
+  const [refused, setRefused] = useState(false)
   const [saving, setSaving] = useState<number | null>(null)
   const lastUrl = useRef<string | null>(null)
 
   const limit = downloads?.limit ?? null
   const count = limit === null ? 0 : full ? limit : Math.min(saved.length, limit)
   const atLimit = limit !== null && count >= limit
-  const canSave = (photoId: number) => !atLimit || saved.includes(photoId)
+  // Buttons are only held back for what this page knows. After a refusal it cannot tell which
+  // photos another device saved, so it lets the server decide.
+  const canSave = (photoId: number) => limit === null || saved.length < limit || saved.includes(photoId)
 
   const remember = useCallback((ids: number[]) => {
     setSaved(now => [...now, ...ids.filter(id => !now.includes(id))])
@@ -45,17 +49,27 @@ export function useDownloadLimit(downloads: DownloadsProp | undefined) {
   }, [remember])
 
   const save = async (photoId: number) => {
-    if (!downloads || saving !== null || !canSave(photoId)) return
+    if (!downloads || saving !== null) return
+    if (!canSave(photoId)) {
+      setRefused(true)
+      return
+    }
     setSaving(photoId)
     setError('')
+    setRefused(false)
     try {
       const res = await fetch(`/api/photos/${photoId}/download?gallery=${encodeURIComponent(downloads.slug)}`)
       if (!res.ok) {
-        if (res.status === 403 && (await res.text()) === 'Download limit reached') setFull(true)
+        if (res.status === 403 && (await res.text()) === 'Download limit reached') {
+          setFull(true)
+          setRefused(true)
+        }
         else if (res.status === 401) setError('Your access to this gallery has expired. Reload the page and enter the password again.')
         else setError('That photo could not be downloaded. Please try again.')
         return
       }
+      // The server has counted it by now, even if the transfer breaks off; asking again is free.
+      if (res.headers.get('x-download-counted') !== 'no') remember([photoId])
       // The last one is let go only now: Safari can lose a download released straight away.
       if (lastUrl.current) URL.revokeObjectURL(lastUrl.current)
       lastUrl.current = URL.createObjectURL(await res.blob())
@@ -63,7 +77,6 @@ export function useDownloadLimit(downloads: DownloadsProp | undefined) {
       link.href = lastUrl.current
       link.download = downloads.filenames[photoId] ?? `photo-${photoId}.jpg`
       link.click()
-      if (res.headers.get('x-download-counted') !== 'no') remember([photoId])
     } catch {
       setError('That photo could not be downloaded. Please try again.')
     } finally {
@@ -71,5 +84,10 @@ export function useDownloadLimit(downloads: DownloadsProp | undefined) {
     }
   }
 
-  return { enabled: downloads !== undefined, limit, count, atLimit, canSave, save, saving, error, studioEmail: downloads?.studioEmail ?? '' }
+  const dismiss = () => {
+    setError('')
+    setRefused(false)
+  }
+
+  return { enabled: downloads !== undefined, limit, count, atLimit, canSave, save, saving, error, refused, dismiss, studioEmail: downloads?.studioEmail ?? '' }
 }

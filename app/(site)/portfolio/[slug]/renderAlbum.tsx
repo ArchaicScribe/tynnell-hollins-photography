@@ -32,6 +32,12 @@ export async function findGallery(slug: string): Promise<Gallery | undefined> {
   return docs[0]
 }
 
+// The largest display copy. A small export has no large size, and the full original must not be
+// sent in its place: it skips the download limit and the watermark. Only a picture too small to
+// have any copy is shown as it is.
+const largestCopy = (photo: Photo | null) =>
+  photo?.sizes?.hero?.url ?? photo?.sizes?.card?.url ?? photo?.sizes?.thumbnail?.url ?? photo?.url ?? null
+
 type Around = {
   // The way back into the website.
   back?: { href: string; text: string }
@@ -63,7 +69,7 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
   // heroPhoto is the full-bleed banner; falls back to coverPhoto when not set.
   const heroRaw = gallery.heroPhoto
   const hero = typeof heroRaw === 'object' && heroRaw !== null ? heroRaw as Photo : cover
-  const coverUrl = hero?.sizes?.hero?.url ?? hero?.url ?? null
+  const coverUrl = largestCopy(hero)
 
   // gallery.photos is an ordered array of { photo: Photo | number } rows
   const rawPhotos: Photo[] = Array.isArray(gallery.photos)
@@ -74,8 +80,8 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
 
   const photos: LightboxPhoto[] = rawPhotos.map(p => ({
     id: p.id,
-    thumbUrl: p.sizes?.card?.url ?? p.url ?? null,
-    fullUrl: p.sizes?.hero?.url ?? p.url ?? null,
+    thumbUrl: p.sizes?.card?.url ?? p.sizes?.thumbnail?.url ?? p.url ?? null,
+    fullUrl: largestCopy(p),
     alt: usableAlt(p.alt),
     caption: p.caption || null,
   }))
