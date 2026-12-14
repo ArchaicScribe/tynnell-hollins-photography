@@ -1261,6 +1261,12 @@ async function run() {
     `)
     console.log('✓ gallery download limit ready')
 
+    // ------------------------------------------------------------------
+    // Migration 20261214_160000: the 'leaf' button shape (TYN-359).
+    // ------------------------------------------------------------------
+    await client.query(`ALTER TYPE "enum_site_design_button_style" ADD VALUE IF NOT EXISTS 'leaf'`)
+    console.log('✓ leaf button shape ready')
+
     // Payload 3.90 added a column to each of two existing tables, and Payload
     // selects every column of a collection, so a database without them fails
     // every users and photos query. Both are nullable and need no backfill.

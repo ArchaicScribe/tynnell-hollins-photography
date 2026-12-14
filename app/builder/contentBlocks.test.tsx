@@ -62,7 +62,7 @@ describe('a section she has not finished', () => {
   })
 
   it('draws no empty heading', () => {
-    for (const layout of ['bottom', 'centered', 'split']) {
+    for (const layout of ['bottom', 'centered', 'split', 'portrait']) {
       const { container, unmount } = draw('Hero', { heading: '   ', layout })
       expect.soft(container.querySelector('h1'), `Hero ${layout}`).toBeNull()
       unmount()
@@ -124,6 +124,26 @@ describe('what she types shows on the page', () => {
     const { container } = draw('Statement', { lead: 'First', text: 'Second', closing: 'Third' })
 
     expect(container.textContent).toMatch(/First.*Second.*Third/)
+  })
+
+  it('a portrait opening: her title and side labels, over the photos she picked', () => {
+    const hero = { layout: 'portrait', heading: 'Weddings', imageUrl: '/portrait.jpg', cornerLeft: 'New Mexico', cornerRight: 'Now booking' }
+    const photos = (container: HTMLElement) => [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
+
+    const own = draw('Hero', { ...hero, bandImageUrl: '/band.jpg' })
+    expect(own.container.querySelector('h1')!.textContent).toBe('Weddings')
+    expect(photos(own.container)).toEqual(['/band.jpg', '/portrait.jpg'])
+    for (const words of ['New Mexico', 'Now booking']) expect(screen.getByText(words)).toBeInTheDocument()
+    own.unmount()
+
+    // With no background photo of its own, the portrait doubles as the background.
+    expect(photos(draw('Hero', hero).container)).toEqual(['/portrait.jpg', '/portrait.jpg'])
+  })
+
+  it('a closing section: the small label she types sits above the heading', () => {
+    const { container } = draw('CTA', { eyebrow: 'Your story', heading: 'Book now' })
+
+    expect(container.textContent).toMatch(/Your story.*Book now/)
   })
 
   it('a brand opening: the business name is the page heading, and a logo is named', () => {

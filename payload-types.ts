@@ -1247,7 +1247,7 @@ export interface SiteDesign {
   paperGrain?: ('none' | 'subtle' | 'medium' | 'strong') | null;
   photoTreatment?: ('color' | 'muted' | 'faded' | 'bw') | null;
   spacingScale?: ('compact' | 'normal' | 'spacious') | null;
-  buttonStyle?: ('sharp' | 'rounded' | 'pill') | null;
+  buttonStyle?: ('sharp' | 'rounded' | 'pill' | 'leaf') | null;
   animationsEnabled?: boolean | null;
   performanceMode?: boolean | null;
   softBandEdges?: boolean | null;
