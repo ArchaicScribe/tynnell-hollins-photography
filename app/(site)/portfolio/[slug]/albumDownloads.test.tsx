@@ -43,6 +43,11 @@ describe('an album with downloads on', () => {
     expect(await open(5)).not.toContain('original-')
   })
 
+  it('gives every photo its own download, with or without a limit', async () => {
+    expect(await open(null)).toContain('"downloads":{')
+    expect(await open(5)).toContain('"downloads":{')
+  })
+
   it('offers Download All only when everything still to download fits', async () => {
     expect(offersAll(await open(null))).toBe(true)
     expect(offersAll(await open(1))).toBe(false)

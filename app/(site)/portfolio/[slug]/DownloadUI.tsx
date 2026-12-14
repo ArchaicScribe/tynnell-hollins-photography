@@ -3,8 +3,8 @@ import type { DownloadLimit } from './useDownloadLimit'
 import favStyles from './favorites.module.css'
 import styles from './downloads.module.css'
 
-// The pieces of the download limit (TYN-11) drawn on the gallery page: the button on each photo
-// and the count above the grid. They share the look of the favorite heart and its bar.
+// The pieces of photo downloads (TYN-11) drawn on the gallery page: the button on each photo and,
+// where there is a limit, the count above the grid. They share the look of the favorite heart and its bar.
 
 type ButtonProps = {
   downloads: DownloadLimit
@@ -63,7 +63,7 @@ export function LightboxDownloadNote({ downloads, photoId }: { downloads: Downlo
 export function DownloadsBar({ downloads }: { downloads: DownloadLimit }) {
   return (
     <div className={favStyles.bar}>
-      <p className={favStyles.count} role="status">{downloads.count} of {downloads.limit} downloads used</p>
+      {downloads.limit !== null && <p className={favStyles.count} role="status">{downloads.count} of {downloads.limit} downloads used</p>}
       <p className={favStyles.hint}>
         {downloads.saving !== null ? (
           'Downloading...'

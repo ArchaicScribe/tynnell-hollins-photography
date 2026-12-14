@@ -22,7 +22,7 @@ type Props = {
   taped: boolean
   // Present only when the gallery has client favorites turned on (TYN-13).
   favorites?: { slug: string }
-  // Present only when the gallery has a download limit (TYN-11).
+  // Present only when the gallery has downloads turned on (TYN-11).
   downloads?: DownloadsProp
 }
 

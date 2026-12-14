@@ -34,6 +34,19 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('a gallery with downloads and no limit', () => {
+  it('lets a client save a single photo, with nothing to count', async () => {
+    const user = userEvent.setup()
+    render(<GalleryViewer photos={photos} taped={false} downloads={{ slug: 'smith', limit: null, used: [], studioEmail: '', filenames: { 2: 'b.jpg' } }} />)
+
+    await user.click(button(2))
+
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled())
+    expect(asked()).toEqual(['/api/photos/2/download?gallery=smith'])
+    expect(screen.queryByText(/downloads used/i)).not.toBeInTheDocument()
+  })
+})
+
 describe('a gallery with a download limit', () => {
   it('counts a download, and after the last one points the client to the studio', async () => {
     const user = userEvent.setup()

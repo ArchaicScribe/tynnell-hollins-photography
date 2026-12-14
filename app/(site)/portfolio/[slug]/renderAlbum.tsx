@@ -95,11 +95,13 @@ export async function renderAlbum(slug: string, gallery: Gallery, { back, studio
   const used = limit === null ? [] : await downloadedPhotoIds(await getPayload({ config }), gallery.id)
   // Download All is offered only when everything not yet downloaded fits in what is left.
   const offerAll = allowDownload && (limit === null || downloadPhotos.filter(p => !used.includes(p.id)).length <= limit - used.length)
-  const downloads = limit === null ? undefined : {
+  // Every photo gets its own download button; the limit, where there is one, is counted as well.
+  const downloads = !allowDownload ? undefined : {
     slug: String(gallery.slug),
     limit,
     used,
-    studioEmail: studio?.email ?? (await getSiteConfig()).email,
+    // Only shown once a limit is used up.
+    studioEmail: limit === null ? '' : studio?.email ?? (await getSiteConfig()).email,
     filenames: Object.fromEntries(downloadPhotos.map(p => [p.id, p.filename ?? `photo-${p.id}.jpg`])),
   }
 
