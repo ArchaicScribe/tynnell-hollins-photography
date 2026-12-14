@@ -72,6 +72,11 @@ export default function PaneWindow({
       </section>
       {shown.map((p, i) => (
         <section key={i} ref={itemRef(i)} className={`${styles.panel}${extra}`}>
+          {/* Shown only with motion off, when the framed photo does not stay with the reader. */}
+          {p.imageUrl?.trim() && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img loading="lazy" decoding="async" src={p.imageUrl} alt={p.heading} className={styles.still} />
+          )}
           <div className={styles.words}>
             <FadeUp enabled={textFadeUp}>
               {quotes ? (

@@ -32,6 +32,21 @@ describe('the Sticky Panels window pane', () => {
     expect(container.querySelector('img[src="/extra.jpg"]')).toBeNull()
   })
 
+  // With motion turned off the framed photo does not stay with the reader, so each
+  // section needs its own or only the first photo is ever seen.
+  it('keeps each panel\'s own photo with its words', () => {
+    const container = draw({
+      panels: [
+        { imageUrl: '/dog.jpg', heading: 'My dog', text: 'Editing buddy.' },
+        { imageUrl: '/sea.jpg', heading: 'Ocean walks', text: 'The tide.' },
+        { imageUrl: '', heading: 'Tea', text: 'Always.' },
+      ],
+    })
+
+    const panels = [...container.querySelectorAll('section')].filter((section) => section.querySelector('h3'))
+    expect(panels.map((panel) => panel.querySelector('img')?.getAttribute('src'))).toEqual(['/dog.jpg', '/sea.jpg', undefined])
+  })
+
   it('shows visitors nothing until a panel has words, and tells her what to add', () => {
     const empty = { panels: [{ imageUrl: '/a.jpg', heading: '', text: '' }] }
     expect(draw(empty).querySelector('section')).toBeNull()
