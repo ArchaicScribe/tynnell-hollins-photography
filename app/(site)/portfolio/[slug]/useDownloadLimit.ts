@@ -1,12 +1,14 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-// Client side of a gallery's download limit (TYN-11). The server does the counting and refuses
-// what is over; this keeps the number on screen and the buttons in step with it.
+// Saving single photos from a gallery with downloads on (TYN-11). Where the gallery has a limit
+// the server does the counting and refuses what is over; this keeps the number on screen and the
+// buttons in step with it.
 
 export type DownloadsProp = {
   slug: string
-  limit: number
+  // null: as many as the client likes.
+  limit: number | null
   // Photos already downloaded from this gallery, by anyone who can open it.
   used: number[]
   studioEmail: string
@@ -18,7 +20,7 @@ export const DOWNLOADED_EVENT = 'gallery-downloaded'
 
 export type DownloadLimit = ReturnType<typeof useDownloadLimit>
 
-// Pass null or undefined for a gallery with no limit: the hook then does nothing.
+// Pass undefined for a gallery with downloads off: the hook then does nothing.
 export function useDownloadLimit(downloads: DownloadsProp | undefined) {
   const [saved, setSaved] = useState<number[]>(downloads?.used ?? [])
   // Set when the server refuses: the rest were used from somewhere this page has not heard about.
@@ -27,9 +29,9 @@ export function useDownloadLimit(downloads: DownloadsProp | undefined) {
   const [saving, setSaving] = useState<number | null>(null)
   const lastUrl = useRef<string | null>(null)
 
-  const limit = downloads?.limit ?? 0
-  const count = full ? limit : Math.min(saved.length, limit)
-  const atLimit = downloads !== undefined && count >= limit
+  const limit = downloads?.limit ?? null
+  const count = limit === null ? 0 : full ? limit : Math.min(saved.length, limit)
+  const atLimit = limit !== null && count >= limit
   const canSave = (photoId: number) => !atLimit || saved.includes(photoId)
 
   const remember = useCallback((ids: number[]) => {
