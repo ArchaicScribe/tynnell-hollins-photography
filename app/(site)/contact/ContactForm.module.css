@@ -140,6 +140,12 @@
   padding: 3rem 0;
 }
 
+/* The box takes focus once sent. Its outline needs room, without moving the words
+   out of line with the form. */
+.success:focus-visible {
+  outline-offset: 0.75rem;
+}
+
 .successEyebrow {
   font-family: var(--font-body);
   font-size: 0.65rem;
