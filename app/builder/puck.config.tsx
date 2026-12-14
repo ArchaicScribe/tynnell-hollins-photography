@@ -1088,7 +1088,9 @@ export const config: Config = {
             <section className={pinClass(scrollOverlap, cls)} data-nav-hero={navHero && band ? '' : undefined} data-pin={pin} style={{ position: 'relative', paddingBottom: 'clamp(2rem,4vw,3.5rem)', textAlign: 'center', '--pk-portrait': 'clamp(220px,29vw,370px)', '--pk-overhang': overhang, ...pinStyle } as React.CSSProperties}>
               {pinOffset}
               <div style={{ position: 'relative', paddingTop: HERO_NAV_ROOM }}>
-                <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 'var(--pk-overhang)', overflow: 'hidden', background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }}>
+                {/* data-nav-edge: the bar turns solid when this passes, not when the whole
+                    section does, which also holds a pale strip under the photo. */}
+                <div data-nav-edge="" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 'var(--pk-overhang)', overflow: 'hidden', background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }}>
                   {band && (
                     <ParallaxLayer level={photoMovement}>
                       <PageImage decorative src={band} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />

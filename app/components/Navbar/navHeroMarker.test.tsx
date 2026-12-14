@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup } from '@testing-library/react'
+import { render, cleanup, fireEvent } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { config } from '@/app/builder/puck.config'
 import Hero from '@/app/components/Hero/Hero'
+import Navbar from '@/app/components/Navbar/Navbar'
 import { markNavHero } from '@/app/lib/navHero'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/about' }))
 
 // The bar is solid unless the page opens on a full-bleed photo, which that photo announces
 // with [data-nav-hero]. Announced with no photo behind it, the bar's words cannot be read.
@@ -57,5 +60,25 @@ describe('an opening photo and the bar', () => {
     expect.soft(opening({ spacing: 'normal' }), 'margins around it').toBe(false)
     expect.soft(opening({ elements: [] }), 'no photo').toBe(false)
     expect.soft(opening({ elements: [{ ...photo, props: { url: '/a.jpg', width: 40, height: 60 } }] }), 'a small photo').toBe(false)
+  })
+
+  // The title-over-portrait opening has a pale strip under its photo, inside the same section.
+  // A see-through bar over that strip has pale words on a pale ground.
+  it('turns solid once the title photo has gone by, while the strip under it is still on screen', () => {
+    // The section still reaches well below the bar; the photo behind the title has passed it.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const isTitlePhoto = this.querySelector('img[src="/band.jpg"]') && !this.querySelector('img[src="/front.jpg"]')
+      return { bottom: isTitlePhoto ? 40 : 260 } as DOMRect
+    })
+    const { container } = render(
+      <>
+        <Navbar />
+        {block('Hero', { layout: 'portrait', bandImageUrl: '/band.jpg', imageUrl: '/front.jpg', heading: 'About', navHero: true })}
+      </>,
+    )
+
+    fireEvent.scroll(window)
+
+    expect(container.querySelector('nav[aria-label="Main navigation"]')?.className).toContain('scrolled')
   })
 })
