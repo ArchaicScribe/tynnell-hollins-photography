@@ -7,7 +7,7 @@ import { DEFAULT_THEME, themeToCssVarMap } from './siteTheme'
 import { sizesOfAnUpload } from '@/test/photoSizesOfAnUpload'
 
 describe('photo filter', () => {
-  // The thumbnail, card and hero renditions have the colour treatment baked in when
+  // The thumbnail, card, hero and full renditions have the colour treatment baked in when
   // a photo is processed (app/lib/photoFinish.ts). Anything else (a full-size
   // original, a legacy file, a static image) is not baked, so it keeps the live
   // filter and still looks muted. Filtering a baked rendition too would mute it twice.
