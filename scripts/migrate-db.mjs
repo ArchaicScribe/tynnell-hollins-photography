@@ -1242,6 +1242,25 @@ async function run() {
     `)
     console.log('✓ client favorites (galleries columns + favorite_lists) ready')
 
+    // ------------------------------------------------------------------
+    // Migration 20261214_100000: download limit per gallery (TYN-11).
+    // The limit on the gallery, and one row per photo downloaded from it.
+    // gallery_downloads is not a Payload collection: it is only read and
+    // written by app/lib/galleryDownloads.ts.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "galleries" ADD COLUMN IF NOT EXISTS "download_limit" numeric
+    `)
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "gallery_downloads" (
+        "gallery_id" integer NOT NULL REFERENCES "galleries"("id") ON DELETE CASCADE,
+        "photo_id"   integer NOT NULL,
+        "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+        PRIMARY KEY ("gallery_id", "photo_id")
+      )
+    `)
+    console.log('✓ gallery download limit ready')
+
     // Payload 3.90 added a column to each of two existing tables, and Payload
     // selects every column of a collection, so a database without them fails
     // every users and photos query. Both are nullable and need no backfill.
