@@ -26,6 +26,13 @@ export const maxDuration = 60
 // is what lets "Apply to all photos" resume an interrupted run and do nothing when
 // nothing has changed. A photo made before the full-screen copy existed is rebuilt all the
 // same. Without the flag it always rebuilds.
+//
+// Every request leaves one "[regenerate-photo-sizes]" line in the server log saying what
+// happened, so a run that changed nothing can be traced (search the logs for that name).
+
+function record(outcome: string, details: { id?: number | string; fullCopy?: boolean } = {}) {
+  console.log(`[regenerate-photo-sizes] ${JSON.stringify({ outcome, ...details })}`)
+}
 
 async function fetchBuffer(url: string): Promise<Buffer> {
   const res = await fetch(url)
@@ -34,34 +41,39 @@ async function fetchBuffer(url: string): Promise<Buffer> {
 }
 
 export async function POST(request: Request) {
+  let id: number | string | undefined
   try {
     const payload = await getPayload({ config })
     const headersList = await headers()
     const { user } = await payload.auth({ headers: headersList })
     if (!user) {
+      record('not-signed-in')
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    let id: number | string
     let onlyIfStale = false
     try {
       const body = await request.json()
       id = body?.id
       onlyIfStale = body?.onlyIfStale === true
     } catch {
+      record('bad-request')
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
     }
     if (!id) {
+      record('bad-request')
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
     }
 
     const photo = (await payload.findByID({ collection: 'photos', id, depth: 0 })) as Photo
     if (!photo?.url) {
+      record('not-found', { id })
       return NextResponse.json({ error: 'Photo not found or has no url' }, { status: 404 })
     }
 
     const current = onlyIfStale && photo.sizes?.full?.filename && photo.finishSignature
     if (current && current === (await currentFinishSignature())) {
+      record('skipped', { id })
       return NextResponse.json({ ok: true, id, skipped: true })
     }
 
@@ -74,7 +86,7 @@ export async function POST(request: Request) {
     const buffer = photo.originalKey
       ? await streamToBuffer((await r2OriginalsStore().get(photo.originalKey)).body as unknown as AsyncIterable<Uint8Array>)
       : await fetchBuffer(photo.url)
-    await payload.update({
+    const saved = (await payload.update({
       collection: 'photos',
       id,
       data: {},
@@ -93,14 +105,15 @@ export async function POST(request: Request) {
       },
       overrideAccess: false,
       user,
-    })
+    })) as Photo
     // Colour treatment, sharpening and the watermark are applied by the Photos
     // collection itself after any rebuild of the sizes (collections/photoSizePipeline.ts).
     // Doing them here too would apply the (non-idempotent) treatment twice.
 
+    record('rebuilt', { id, fullCopy: Boolean(saved?.sizes?.full?.filename) })
     return NextResponse.json({ ok: true, id })
   } catch (err) {
-    console.error('[regenerate-photo-sizes] failed:', err)
+    console.error(`[regenerate-photo-sizes] failed for photo ${id ?? 'unknown'}:`, err)
     const message = err instanceof Error ? err.message : String(err)
     return NextResponse.json({ error: message }, { status: 500 })
   }

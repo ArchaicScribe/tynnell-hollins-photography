@@ -11,10 +11,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const calls: string[] = []
 const updateMock = vi.fn()
 const findByIDMock = vi.fn()
+const authMock = vi.fn()
 
 vi.mock('payload', () => ({
   getPayload: async () => ({
-    auth: async () => ({ user: { id: 1, role: 'admin' } }),
+    auth: authMock,
     findByID: findByIDMock,
     update: updateMock,
   }),
@@ -47,6 +48,9 @@ const request = (body: unknown) =>
 beforeEach(() => {
   calls.length = 0
   privateGet.mockReset()
+  authMock.mockReset().mockResolvedValue({ user: { id: 1, role: 'admin' } })
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  vi.spyOn(console, 'error').mockImplementation(() => {})
   currentSignature.mockReset().mockResolvedValue('sat=0.65;sharp=none;wm=none')
   updateMock.mockReset().mockResolvedValue({ id: 7, sizes: {} })
   findByIDMock.mockReset().mockResolvedValue({
@@ -164,6 +168,53 @@ describe('POST /api/admin/regenerate-photo-sizes', () => {
       expect(res.status).toBe(200)
       expect((await res.json()).skipped).toBeUndefined()
       expect(updateMock).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  // When a run of "Apply to all photos" changes nothing, the server log is the only way to see
+  // why. On 2026-12-14 a run left no copies and there was nothing to trace.
+  describe('what the server log says', () => {
+    const PREFIX = '[regenerate-photo-sizes] '
+    const records = () =>
+      vi
+        .mocked(console.log)
+        .mock.calls.map(([line]) => String(line))
+        .filter((line) => line.startsWith(PREFIX))
+        .map((line) => JSON.parse(line.slice(PREFIX.length)))
+
+    it('that a request was turned down because nobody was signed in', async () => {
+      authMock.mockResolvedValue({ user: null })
+
+      await POST(request({ id: 7 }))
+
+      expect(records()).toEqual([{ outcome: 'not-signed-in' }])
+    })
+
+    it('that a photo was skipped as already finished', async () => {
+      findByIDMock.mockResolvedValue({
+        id: 7,
+        url: 'https://media.example.com/DSC07442-1.JPG',
+        finishSignature: 'sat=0.65;sharp=none;wm=none',
+        sizes: { full: { filename: 'DSC07442-1-1707x2560-uncropped.jpg' } },
+      })
+
+      await POST(request({ id: 7, onlyIfStale: true }))
+
+      expect(records()).toEqual([{ outcome: 'skipped', id: 7 }])
+    })
+
+    it('that a photo was rebuilt but came out with no full-screen copy', async () => {
+      await POST(request({ id: 7 }))
+
+      expect(records()).toEqual([{ outcome: 'rebuilt', id: 7, fullCopy: false }])
+    })
+
+    it('which photo failed', async () => {
+      updateMock.mockRejectedValue(new Error('storage error'))
+
+      await POST(request({ id: 7 }))
+
+      expect(vi.mocked(console.error).mock.calls[0][0]).toContain('photo 7')
     })
   })
 })
