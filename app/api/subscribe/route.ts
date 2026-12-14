@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isValidEmail, escapeHtml } from '@/app/lib/validation'
@@ -88,12 +89,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { email, firstName, kind, website, turnstileToken } = body
 
   // Honeypot, same as the contact form: a fake success teaches a bot nothing.

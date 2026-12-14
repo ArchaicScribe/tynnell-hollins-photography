@@ -58,6 +58,24 @@ function formatDate(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
+// The day she is really back for `range`. Time off can be entered as several blocks (a trip inside
+// a holiday, or a second block starting the day the first ends), and the first block's return day
+// is then still a day she is away. Keep moving to the next return day until it is a free one.
+function firstDayBackFrom(range: BlockedRange, ranges: BlockedRange[]): Date {
+  let back = firstDayBack(range)
+  for (let moved = true; moved; ) {
+    moved = false
+    for (const other of ranges) {
+      if (!other.startDate || !other.endDate) continue
+      if (parseLocalDate(other.startDate) <= back && lastDayAway(other) >= back) {
+        back = firstDayBack(other)
+        moved = true
+      }
+    }
+  }
+  return back
+}
+
 /**
  * Returns the active OOO entry (and resolved message) if today falls within
  * any blocked range, or null if Tynnell is currently available.
@@ -70,7 +88,7 @@ export function getActiveOoo(ranges: BlockedRange[]): ActiveOoo | null {
 
     const start = parseLocalDate(range.startDate)
     if (now >= start && now <= lastDayAway(range)) {
-      const returnDate = firstDayBack(range)
+      const returnDate = firstDayBackFrom(range, ranges)
       const returnDateStr = formatDate(returnDate)
       // `||`: a message that was typed and then cleared is saved as empty text.
       const message = (
@@ -114,7 +132,7 @@ export function getBlockedDateResult(
     if (lastDay < now) continue
 
     if (submitted >= start && submitted <= lastDay) {
-      const returnDateStr = formatDate(firstDayBack(range))
+      const returnDateStr = formatDate(firstDayBackFrom(range, ranges))
       const message = (
         range.customerMessage ||
         'That date is not currently available. Please select a different date or reach out directly.'
@@ -128,7 +146,7 @@ export function getBlockedDateResult(
 }
 
 /**
- * The banner on the contact page: her away message while she is gone, and a plain
+ * The banner on the contact page: her away message while she is gone, and an
  * "I will be away" note during the week before. Her own message is written for
  * while she is away, so it is not shown early.
  */
@@ -144,7 +162,7 @@ export function getContactNotice(ranges: BlockedRange[]): string | null {
     if (!range.startDate || !range.endDate) continue
     const start = parseLocalDate(range.startDate)
     if (start > now && start <= sevenDaysOut) {
-      return `I will be away from ${formatDate(start)} through ${formatDate(parseLocalDate(range.endDate))}.`
+      return `I will be away from ${formatDate(start)} through ${formatDate(parseLocalDate(range.endDate))}. You are still welcome to write, and it would be a pleasure to hear about your plans.`
     }
   }
   return null
@@ -170,12 +188,27 @@ export function getLandingTimeOff(ranges: BlockedRange[]): LandingTimeOff | null
   const horizon = new Date(today)
   horizon.setDate(horizon.getDate() + LANDING_NOTICE_DAYS)
 
-  const [next] = ranges
+  const blocks = ranges
     .filter((range) => range.startDate && range.endDate)
     .map((range) => ({ start: parseLocalDate(range.startDate!), end: parseLocalDate(range.endDate!) }))
+  const [first] = blocks
     .filter(({ start, end }) => end >= today && start <= horizon)
     .sort((a, b) => a.start.getTime() - b.start.getTime())
-  if (!next) return null
+  if (!first) return null
+
+  // A block that overlaps this one, or starts the day after it ends, is the same time off.
+  const next = { ...first }
+  for (let moved = true; moved; ) {
+    moved = false
+    for (const other of blocks) {
+      const dayAfter = new Date(next.end)
+      dayAfter.setDate(dayAfter.getDate() + 1)
+      if (other.start <= dayAfter && other.end > next.end) {
+        next.end = other.end
+        moved = true
+      }
+    }
+  }
 
   const from = formatDate(next.start)
   const to = formatDate(next.end)
@@ -185,4 +218,30 @@ export function getLandingTimeOff(ranges: BlockedRange[]): LandingTimeOff | null
     lastDay: monthAndDay(next.end),
     startsOn: next.start > today ? monthAndDay(next.start) : undefined,
   }
+}
+
+// An inquiry is answered within 48 hours, a promise that cannot be made this close to time off.
+const REPLY_DAYS = 2
+
+/**
+ * What the thank-you and the confirmation email say instead of the 48 hour promise: her away
+ * message while she is gone, and the dates when she leaves within two days. Null when the
+ * promise holds.
+ */
+export function getReplyNotice(ranges: BlockedRange[]): string | null {
+  const active = getActiveOoo(ranges)
+  if (active) return active.message
+
+  const today = studioToday()
+  const soon = new Date(today)
+  soon.setDate(soon.getDate() + REPLY_DAYS)
+  const leavesSoon = ranges.some((range) => {
+    if (!range.startDate || !range.endDate) return false
+    const start = parseLocalDate(range.startDate)
+    return start > today && start <= soon
+  })
+  const timeOff = leavesSoon ? getLandingTimeOff(ranges) : null
+  if (!timeOff) return null
+  const when = timeOff.dates.includes(' to ') ? `from ${timeOff.dates}` : `on ${timeOff.dates}`
+  return `I will be away ${when}. If you do not hear from me before then, I will reply personally once I return.`
 }

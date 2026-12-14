@@ -46,7 +46,12 @@ async function sendTwice(button: string) {
 describe('trying again after a refusal', () => {
   it('sends a new token from the contact form', async () => {
     render(<ContactForm />)
-    fireEvent.change(screen.getByLabelText(/^Phone/), { target: { value: '5551234567' } })
+    // A finished form, or it is not sent at all.
+    const answers: [RegExp, string][] = [
+      [/^Name/, 'Jane Doe'], [/^Email/, 'jane@example.com'], [/^Phone/, '5551234567'], [/^Preferred Contact/, 'Text'],
+      [/^Type of Session/, 'Family'], [/^Desired Date/, '2027-06-14'], [/^Message/, 'Hello'],
+    ]
+    for (const [label, value] of answers) fireEvent.change(screen.getByLabelText(label), { target: { value } })
     await sendTwice('Send Inquiry')
 
     expect(sentToken(1)).toBeTruthy()

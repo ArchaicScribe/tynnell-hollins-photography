@@ -217,7 +217,7 @@
   color: var(--color-body);
   background: none;
   border: none;
-  border-bottom: 1px solid rgba(230, 225, 222, 0.35);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-detail) 75%, transparent);
   padding-bottom: 3px;
   cursor: pointer;
   transition: color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);

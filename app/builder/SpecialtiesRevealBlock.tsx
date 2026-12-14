@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useDescribe } from './PhotoDescriptions'
 
 export type SpecialtyRevealItem = {
   heading?: string
@@ -25,6 +26,7 @@ export function SpecialtiesRevealBlock({
   const valid = (items ?? []).filter((i) => i?.heading)
   const firstWithPhoto = valid.findIndex((i) => i.photo)
   const [activeIndex, setActiveIndex] = useState(firstWithPhoto === -1 ? 0 : firstWithPhoto)
+  const describe = useDescribe()
   const active = valid[activeIndex]
 
   if (valid.length === 0) return null
@@ -37,7 +39,7 @@ export function SpecialtiesRevealBlock({
           <img
             key={active.photo}
             src={active.photo}
-            alt=""
+            alt={describe(active.photo)}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', animation: 'puckSpecialtyFade 0.5s ease' }}
           />
         )}

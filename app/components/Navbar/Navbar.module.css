@@ -68,9 +68,9 @@
   --nav-pad: 0.85rem;
   --nav-bg: var(--color-nav-bg, var(--color-btn-bg));
   --nav-mark: var(--color-nav-text, var(--color-btn-text));
-  --nav-sub: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 70%, transparent);
+  --nav-sub: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 92%, transparent);
   --nav-cta: var(--color-nav-text, var(--color-btn-text));
-  --nav-link: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 82%, transparent);
+  --nav-link: color-mix(in srgb, var(--color-nav-text, var(--color-btn-text)) 92%, transparent);
   --nav-link-hover: var(--color-nav-text, var(--color-btn-text));
   --nav-bar: var(--color-nav-text, var(--color-btn-text));
   --nav-hairline: 0;
@@ -309,4 +309,13 @@
   .menuLabel { display: none; }
   .brandMark { font-size: 1rem; letter-spacing: 0.12em; }
   .brandSub { font-size: 0.46rem; letter-spacing: 0.3em; text-indent: 0.3em; }
+}
+
+/* Touch targets: the brand link is about 29px tall. On a touch screen it gets padding for a
+   44px target and an equal negative margin, so the header does not move. */
+@media (any-pointer: coarse) {
+  .brand {
+    padding-block: 0.5rem;
+    margin-block: -0.5rem;
+  }
 }

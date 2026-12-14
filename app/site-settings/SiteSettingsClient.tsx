@@ -8,13 +8,13 @@ import { isSafeLink } from '@/app/lib/safeLink'
 
 type SiteSettingsData = {
   title: string
-  tagline: string
   email: string
   phone: string
   instagramUrl: string
   facebookUrl: string
   tiktokUrl: string
   pinterestUrl: string
+  shareImageUrl: string
   footerBio: string
   footerLocation: string
   freebieTitle: string
@@ -603,25 +603,30 @@ export function SiteSettingsClient({
             value={data.title}
             onChange={(v) => set('title', v)}
           />
-          <Field
-            label="Brand Tagline"
-            description="Your tagline shown on your homepage. Example: &quot;Capturing life's most meaningful moments&quot;."
-            value={data.tagline}
-            onChange={(v) => set('tagline', v)}
-          />
+        </Section>
+
+        <Section title="Link preview">
+          <p style={{ margin: '0 0 1rem', color: '#9B9A9A', fontSize: '0.82rem', lineHeight: 1.5 }}>
+            The photo shown when someone shares your website in a text message or on social media, with your name over
+            the lower left. A wide photo works best. Leave it empty to keep the current one. Apps that have already
+            shown your link can take a few days to show a new photo.
+          </p>
+          {/* The full photo, not the web copy: that one is already trimmed from the middle,
+              and trimming it again to the preview's wide shape cuts off heads. */}
+          <ImagePickerField value={data.shareImageUrl} onChange={(v) => set('shareImageUrl', v)} keepOriginal />
         </Section>
 
         <Section title="Contact Info">
           <Field
             label="Contact Email"
-            description="Your contact email address, displayed on your contact page."
+            description="Shown at the bottom of your pages and in the emails sent to clients."
             value={data.email}
             onChange={(v) => set('email', v)}
             type="email"
           />
           <Field
             label="Phone Number"
-            description="Your phone number, displayed on your contact page."
+            description="Shown at the bottom of your pages. Leave it empty to show no number."
             value={data.phone}
             onChange={(v) => set('phone', v)}
           />

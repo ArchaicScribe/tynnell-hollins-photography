@@ -168,6 +168,7 @@ export interface User {
    * When checked, the user is prompted to set a new password before using the studio.
    */
   mustChangePassword?: boolean | null;
+  tempPasswordExpiresAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -312,6 +313,7 @@ export interface Gallery {
   isPasswordProtected?: boolean | null;
   password?: string | null;
   allowDownload?: boolean | null;
+  downloadLimit?: number | null;
   favoritesEnabled?: boolean | null;
   favoritesLimit?: number | null;
   seoIndexable?: boolean | null;
@@ -485,7 +487,7 @@ export interface Page {
   showInNav?: boolean | null;
   isHomepage?: boolean | null;
   /**
-   * Make this page render at one of your real site routes instead of its own URL. Only one page can be promoted to a given route at a time.
+   * Make this page render at one of your real site routes instead of its own URL. A page that already holds the route is taken offline.
    */
   promotedRoute?: ('about' | 'portfolio' | 'services' | 'testimonials' | 'contact' | 'blog') | null;
   updatedAt: string;
@@ -742,6 +744,7 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   mustChangePassword?: T;
+  tempPasswordExpiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -844,6 +847,7 @@ export interface GalleriesSelect<T extends boolean = true> {
   isPasswordProtected?: T;
   password?: T;
   allowDownload?: T;
+  downloadLimit?: T;
   favoritesEnabled?: T;
   favoritesLimit?: T;
   seoIndexable?: T;
@@ -1149,16 +1153,13 @@ export interface SiteConfig {
    * Your business name as it appears in browser tabs and search results. Example: "Tynnell Hollins Photography".
    */
   title: string;
-  /**
-   * Your tagline shown on your homepage. Example: "Capturing life's most meaningful moments".
-   */
   tagline?: string | null;
   /**
-   * Your contact email address, displayed on your contact page.
+   * Shown at the bottom of your pages and in the emails sent to clients.
    */
   email?: string | null;
   /**
-   * Your phone number, displayed on your contact page.
+   * Shown at the bottom of your pages. Leave it empty to show no number.
    */
   phone?: string | null;
   /**
@@ -1177,6 +1178,10 @@ export interface SiteConfig {
    * Your full Pinterest profile URL.
    */
   pinterestUrl?: string | null;
+  /**
+   * The photo shown when someone shares your website in a text message or on social media. Leave empty to keep the current one.
+   */
+  shareImageUrl?: string | null;
   /**
    * A sentence or two about you, shown in the middle of the footer. Leave empty to show nothing.
    */
@@ -1436,6 +1441,7 @@ export interface SiteConfigSelect<T extends boolean = true> {
   facebookUrl?: T;
   tiktokUrl?: T;
   pinterestUrl?: T;
+  shareImageUrl?: T;
   footerBio?: T;
   footerLocation?: T;
   freebieTitle?: T;

@@ -20,19 +20,19 @@ const { default: Footer } = await import('./Footer')
 
 const baseSite: SiteConfigData = {
   title: 'Tynnell Hollins Photography',
-  tagline: 'Lost in the Moment, Found in Forever',
   email: 'hello@tynnell.test',
   phone: '',
   instagramUrl: 'https://instagram.com/tynnellhollinsphotography',
   facebookUrl: 'https://facebook.com/tynnell',
   tiktokUrl: 'https://tiktok.com/@tynnellhollinsphotography',
   pinterestUrl: 'https://pinterest.com/tynnell',
+  shareImageUrl: '',
   footerBio: 'Photographing real moments.',
   footerLocation: 'Albuquerque, New Mexico',
   menuCards: [],
 }
 
-const baseFooter: FooterData = { stripPhotos: [], builderLinks: [], hasTerms: false, hasPrivacy: false }
+const baseFooter: FooterData = { stripPhotos: [], builderLinks: [], hasTerms: false, hasPrivacy: false, emptyPages: [] }
 
 async function renderFooter({ site = {}, footer = {} }: { site?: Partial<SiteConfigData>; footer?: Partial<FooterData> } = {}) {
   siteMock.mockResolvedValue({ ...baseSite, ...site })
@@ -57,6 +57,15 @@ describe('the footer', () => {
     expect(screen.getByText('Photographing real moments.')).toBeInTheDocument()
   })
 
+  // The setting was once saved and shown nowhere.
+  it('shows her phone number as one a phone can dial, once she fills it in', async () => {
+    await renderFooter()
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+    cleanup()
+
+    await renderFooter({ site: { phone: ' +1 (575) 555-0123 ' } })
+    expect(link('+1 (575) 555-0123')).toHaveAttribute('href', 'tel:+15755550123')
+  })
   // Facebook was once saved but never shown.
   it('links each social profile that is saved', async () => {
     await renderFooter()
@@ -94,6 +103,14 @@ describe('the footer', () => {
       '/', '/about', '/wedding-photography', '/portraits', '/portfolio',
       '/services', '/testimonials', '/blog', '/contact', '/pricing',
     ])
+  })
+
+  it('does not send visitors to a page with nothing on it', async () => {
+    await renderFooter({ footer: { emptyPages: ['/testimonials', '/blog'] } })
+
+    expect(link('Testimonials')).toBeNull()
+    expect(link('Blog')).toBeNull()
+    expect(link('Services')).toBeInTheDocument()
   })
 
   it('links Terms and Privacy only when those pages are published', async () => {

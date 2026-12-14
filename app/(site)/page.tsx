@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { preload } from 'react-dom'
 import { getPayload } from 'payload'
 import { Render } from '@measured/puck/rsc'
@@ -21,6 +22,13 @@ import type { Photo } from '@/payload-types'
 
 // Revalidate every 2 minutes - hero slides, photos, and testimonials change infrequently
 export const revalidate = 120
+
+// The home page's search title says what the business is and where, not just its name. The
+// inner pages keep the layout's "Page | Business name" form.
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteConfig()
+  return { title: { absolute: `${site.title} | Albuquerque Wedding and Portrait Photographer` } }
+}
 
 // Portfolio categories that represent real client work. An uncategorised photo
 // is library staging (untagged uploads, texture assets) and is not something to

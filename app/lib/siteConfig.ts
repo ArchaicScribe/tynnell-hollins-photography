@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from './constants'
 import { cleanMenuCards, type MenuCard } from './menuCards'
 
 // Server-only: reads the SiteConfig global (TYN-326) for the public site's
-// business name, tagline, contact info, and social links - previously
+// business name, contact info, and social links - previously
 // completely disconnected from the live site (every consuming page hardcoded
 // its own copy of these values). Falls back to those same hardcoded values on
 // any DB hiccup or before the global is ever saved, so a missing/broken
@@ -20,13 +20,13 @@ import { cleanMenuCards, type MenuCard } from './menuCards'
 // here, via the `email` field.
 export interface SiteConfigData {
   title: string
-  tagline: string
   email: string
   phone: string
   instagramUrl: string
   facebookUrl: string
   tiktokUrl: string
   pinterestUrl: string
+  shareImageUrl: string
   footerBio: string
   footerLocation: string
   menuCards: MenuCard[]
@@ -34,13 +34,13 @@ export interface SiteConfigData {
 
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   title: 'Tynnell Hollins Photography',
-  tagline: 'Lost in the Moment, Found in Forever',
   email: CONTACT_EMAIL,
   phone: '',
   instagramUrl: 'https://instagram.com/tynnellhollinsphotography',
   facebookUrl: '',
   tiktokUrl: 'https://tiktok.com/@tynnellhollinsphotography',
   pinterestUrl: '',
+  shareImageUrl: '',
   footerBio: '',
   footerLocation: 'Based in New Mexico | Travel Worldwide',
   menuCards: [],
@@ -67,7 +67,6 @@ export const getSiteConfig = cache(async (): Promise<SiteConfigData> => {
     const doc = await payload.findGlobal({ slug: 'site-config' })
     return {
       title: doc.title || DEFAULT_SITE_CONFIG.title,
-      tagline: doc.tagline || DEFAULT_SITE_CONFIG.tagline,
       email: doc.email || DEFAULT_SITE_CONFIG.email,
       phone: doc.phone || DEFAULT_SITE_CONFIG.phone,
       // ?? not ||: these can be cleared on purpose, and a saved empty string must win
@@ -77,6 +76,7 @@ export const getSiteConfig = cache(async (): Promise<SiteConfigData> => {
       facebookUrl: doc.facebookUrl ?? DEFAULT_SITE_CONFIG.facebookUrl,
       tiktokUrl: doc.tiktokUrl ?? DEFAULT_SITE_CONFIG.tiktokUrl,
       pinterestUrl: doc.pinterestUrl ?? DEFAULT_SITE_CONFIG.pinterestUrl,
+      shareImageUrl: doc.shareImageUrl ?? DEFAULT_SITE_CONFIG.shareImageUrl,
       footerBio: doc.footerBio ?? DEFAULT_SITE_CONFIG.footerBio,
       footerLocation: doc.footerLocation ?? DEFAULT_SITE_CONFIG.footerLocation,
       menuCards: cleanMenuCards(doc.menuCards),

@@ -25,12 +25,12 @@ export const SiteConfig: GlobalConfig = {
       },
     },
     {
+      // Shown nowhere: each page holds its own words. Hidden, and kept so the
+      // stored column is not dropped.
       name: 'tagline',
       type: 'text',
-      label: 'Brand Tagline',
       admin: {
-        description:
-          "Your tagline shown on your homepage. Example: \"Capturing life's most meaningful moments\".",
+        hidden: true,
       },
     },
     {
@@ -38,7 +38,7 @@ export const SiteConfig: GlobalConfig = {
       type: 'email',
       label: 'Contact Email',
       admin: {
-        description: 'Your contact email address, displayed on your contact page.',
+        description: 'Shown at the bottom of your pages and in the emails sent to clients.',
       },
     },
     {
@@ -46,7 +46,7 @@ export const SiteConfig: GlobalConfig = {
       type: 'text',
       label: 'Phone Number',
       admin: {
-        description: 'Your phone number, displayed on your contact page.',
+        description: 'Shown at the bottom of your pages. Leave it empty to show no number.',
       },
     },
     {
@@ -80,6 +80,17 @@ export const SiteConfig: GlobalConfig = {
       label: 'Pinterest Profile URL',
       admin: {
         description: 'Your full Pinterest profile URL.',
+      },
+    },
+    // The photo in the picture a shared link shows (app/lib/shareCard.ts).
+    // Edited on /site-settings. Empty means the photo that ships with the site.
+    {
+      name: 'shareImageUrl',
+      type: 'text',
+      label: 'Link preview photo',
+      admin: {
+        description:
+          'The photo shown when someone shares your website in a text message or on social media. Leave empty to keep the current one.',
       },
     },
     // Rising Roots footer: the bio in the centre column and the location line

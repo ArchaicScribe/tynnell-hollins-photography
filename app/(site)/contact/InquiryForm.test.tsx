@@ -64,6 +64,23 @@ describe('InquiryForm - wedding', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('That date is blocked.')
   })
 
+  it('points out a mistake without sending, so it does not use up one of the hourly tries', async () => {
+    const user = userEvent.setup()
+    render(<InquiryForm kind="wedding" />)
+    const press = () => user.click(screen.getByRole('button', { name: 'Send Inquiry' }))
+
+    await user.type(screen.getByLabelText(/^Name/i), 'Ana')
+    await press()
+    expect(screen.getByRole('alert')).toHaveTextContent('Please fill in your name, email and a message.')
+
+    await user.type(screen.getByLabelText(/^Email/i), 'ana@example')
+    await user.type(screen.getByLabelText(/Partner.s name/i), 'Sam')
+    await user.type(screen.getByLabelText(/Message/i), 'Hi')
+    await press()
+    expect(screen.getByRole('alert')).toHaveTextContent('Please check your email address.')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('keeps the honeypot field hidden from people and screen readers', () => {
     const { container } = render(<InquiryForm kind="wedding" />)
 

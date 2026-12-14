@@ -279,7 +279,7 @@
   text-transform: uppercase;
   color: var(--color-detail);
   text-decoration: none;
-  border-bottom: 1px solid rgba(155, 154, 154, 0.3);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-detail) 75%, transparent);
   padding-bottom: 2px;
   transition: color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
 }

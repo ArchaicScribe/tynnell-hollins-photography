@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useDescribe } from './PhotoDescriptions'
 
 // TYN-353: reusable scroll-into-view effect - a photo starts desaturated and
 // faded, then transitions to full color once it scrolls into the viewport.
@@ -11,6 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 export function ScrollFadeImage({ src, alt, style }: { src: string; alt?: string; style?: React.CSSProperties }) {
   const ref = useRef<HTMLImageElement>(null)
   const [visible, setVisible] = useState(false)
+  const describe = useDescribe()
 
   useEffect(() => {
     const el = ref.current
@@ -37,7 +39,7 @@ export function ScrollFadeImage({ src, alt, style }: { src: string; alt?: string
     <img
       ref={ref}
       src={src}
-      alt={alt ?? ''}
+      alt={describe(src, alt)}
       style={{
         ...style,
         filter: visible ? 'grayscale(0)' : 'grayscale(1)',

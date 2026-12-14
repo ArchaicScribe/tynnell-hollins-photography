@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { revalidatePath } from 'next/cache'
 import { requireAdminUser } from '@/app/lib/builderAuth'
 import { cleanMenuCards } from '@/app/lib/menuCards'
 import { isSafeLink } from '@/app/lib/safeLink'
-import { deleteR2Object, uploadedFreebieKey } from '@/app/lib/r2'
+import { deleteR2Object, isStoredFileUrl, uploadedFreebieKey } from '@/app/lib/r2'
 
-// Persist Site Settings (TYN-313). Admin-only. Business name/tagline/contact
+// Persist Site Settings (TYN-313). Admin-only. Business name/contact
 // info/social links surface across the whole (site) layout (nav, footer,
 // contact page, homepage), so revalidate the entire layout tree rather than
 // guessing at individual routes.
@@ -13,7 +14,6 @@ export const dynamic = 'force-dynamic'
 
 const FIELDS = [
   'title',
-  'tagline',
   'email',
   'phone',
   'instagramUrl',
@@ -63,12 +63,8 @@ export async function POST(request: Request) {
   if (auth instanceof NextResponse) return auth
   const { payload } = auth
 
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   const data: Record<string, unknown> = {}
   for (const key of FIELDS) {
@@ -81,6 +77,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `The ${label} link must start with https://` }, { status: 400 })
     }
     data[field] = link
+  }
+  // The link preview picture is drawn by the server from this address, and it only
+  // fetches from our own storage. Say so now rather than ignore the choice later.
+  if ('shareImageUrl' in body) {
+    const photo = typeof body.shareImageUrl === 'string' ? body.shareImageUrl.trim() : ''
+    if (photo && !isStoredFileUrl(photo)) {
+      return NextResponse.json({ error: 'The link preview photo must be one from your photo library.' }, { status: 400 })
+    }
+    data.shareImageUrl = photo
   }
   // The menu cards' links appear on every public page, so they are cleaned
   // (unsafe links dropped, at most two cards) before they reach the database.

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { Resend } from 'resend'
 import type { Photo } from '@/payload-types'
 import { changesSinceSent, visibleFavorites } from '@/app/lib/favorites'
@@ -25,12 +26,8 @@ export async function POST(req: NextRequest) {
   const { success } = await safeLimit(favoritesSendRatelimit, getClientIp(req))
   if (!success) return NextResponse.json({ error: RATE_LIMIT_ERROR }, { status: 429 })
 
-  let body: { gallery?: unknown }
-  try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<{ gallery?: unknown }>(req)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   // Depth 1: the email needs each photo's file name and thumbnail.
   const ctx = await openFavoritesGallery(body.gallery, 1)

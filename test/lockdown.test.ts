@@ -7,7 +7,10 @@ import { Users } from '@/collections/Users'
 import { trustedOrigins } from '@/app/lib/siteOrigins'
 import { proxy } from '@/proxy'
 
-const auth = Users.auth as { cookies?: { secure?: boolean; sameSite?: string }; forgotPassword?: { minRequestInterval?: number } }
+const auth = Users.auth as {
+  cookies?: { secure?: boolean; sameSite?: string }
+  forgotPassword?: { minRequestInterval?: number; generateEmailHTML?: (args: { token: string }) => string | Promise<string> }
+}
 const LIVE = 'https://www.tynnellhollinsphotography.com'
 
 afterEach(() => vi.unstubAllEnvs())
@@ -28,6 +31,13 @@ describe('the sign-in cookie', () => {
   // Anyone can ask for a reset email to any address.
   it('does not let reset emails be asked for over and over', () => {
     expect(auth.forgotPassword?.minRequestInterval).toBeGreaterThanOrEqual(5 * 60 * 1000)
+  })
+
+  // Someone locked out can only get back in through this link.
+  it('emails a reset link to the reset screen on the live site', async () => {
+    const html = await auth.forgotPassword?.generateEmailHTML?.({ token: 'abc123' })
+
+    expect(html).toContain(`href="${LIVE}/admin/reset/abc123"`)
   })
 })
 
@@ -122,7 +132,7 @@ describe('Coming Soon', () => {
     expect(await visit('/about', await cookie())).toBe('curtain')
   })
 
-  it.each(['/admin/login', '/studio', '/studio-manager', '/builder/home', '/blog-editor', '/api/coming-soon-inquiry', '/api/webhooks/stripe', '/coming-soon'])(
+  it.each(['/admin/login', '/studio', '/studio-manager', '/builder/home', '/blog-editor', '/api/coming-soon-inquiry', '/api/webhooks/stripe', '/coming-soon', '/manifest.webmanifest'])(
     'still lets %s through',
     async (path) => {
       expect(await visit(path)).toBe('site')
@@ -150,5 +160,15 @@ describe('Coming Soon', () => {
     expect((await checkout()).status).toBe(403)
     expect((await checkout(await token('the-real-secret'))).status).toBe(200)
     expect(await visit('/book', await token('the-real-secret'))).toBe('site')
+  })
+
+  // Links to the landing page get shared before launch and outlive it.
+  it('sends an old link to the landing page to the home page once the site is open', async () => {
+    vi.stubEnv('COMING_SOON', 'false')
+    const res = await proxy(new NextRequest(`${LIVE}/coming-soon`))
+
+    expect(res.headers.get('location')).toBe(`${LIVE}/`)
+    // Temporary, so browsers ask again if the landing page ever comes back.
+    expect(res.status).toBe(307)
   })
 })

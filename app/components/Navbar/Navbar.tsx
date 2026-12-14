@@ -20,11 +20,14 @@ const SOLID_AT_PX = 72
 // show-in-menu), so builder pages never crowd the row.
 export default function Navbar({
   builderLinks = [],
+  emptyPages = [],
   logoUrl,
   siteTitle = 'Tynnell Hollins Photography',
   menuCards = [],
 }: {
   builderLinks?: NavLink[]
+  /** Pages with nothing on them yet, left out of the menu. */
+  emptyPages?: string[]
   logoUrl?: string
   siteTitle?: string
   menuCards?: MenuCard[]
@@ -74,7 +77,9 @@ export default function Navbar({
   const brand = splitBrand(siteTitle)
   // A builder page can replace a fixed page at the same address; that address is listed once,
   // under the fixed menu label.
-  const allMenuLinks = [...menuLinks, ...builderLinks.filter((link) => !menuLinks.some((fixed) => fixed.href === link.href))]
+  const allMenuLinks = [...menuLinks, ...builderLinks.filter((link) => !menuLinks.some((fixed) => fixed.href === link.href))].filter(
+    (link) => !emptyPages.includes(link.href),
+  )
 
   const renderLink = (link: NavLink) => (
     <li key={link.href}>

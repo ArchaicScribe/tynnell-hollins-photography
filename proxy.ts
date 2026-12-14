@@ -25,7 +25,7 @@ const inFolder = (pathname: string, folder: string) => pathname === folder || pa
 // What a visitor can still reach under Coming Soon: the landing page, signing in, the studio
 // screens (each checks the sign-in itself) and the API behind them and the inquiry form.
 // Whole folders only, so a page that merely starts with one of these words stays hidden.
-const OPEN_BEFORE_LAUNCH = ['/coming-soon', '/admin', '/studio', '/studio-manager', '/gallery-editor', '/photo-library', '/availability', '/builder', '/blog-editor', '/api', '/_next']
+const OPEN_BEFORE_LAUNCH = ['/coming-soon', '/manifest.webmanifest', '/admin', '/studio', '/studio-manager', '/gallery-editor', '/photo-library', '/availability', '/builder', '/blog-editor', '/api', '/_next']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -53,7 +53,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (process.env.COMING_SOON !== 'true') return NextResponse.next()
+  if (process.env.COMING_SOON !== 'true') {
+    // The site is open: an old link to the landing page must not say it is still on its way.
+    if (pathname === '/coming-soon') return NextResponse.redirect(new URL('/', request.url), 307)
+    return NextResponse.next()
+  }
   // Signed-in people bypass Coming Soon, so they can check the real site and the
   // admin Live Preview pane (TYN-200) shows the actual public page instead of the
   // coming-soon screen. The front address is the exception: typed, bookmarked or

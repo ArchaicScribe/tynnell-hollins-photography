@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { requireAdminUser } from '@/app/lib/builderAuth'
@@ -31,12 +32,8 @@ export async function POST(request: Request) {
   const auth = await requireAdminUser()
   if (auth instanceof NextResponse) return auth
 
-  let body: { filename?: unknown; size?: unknown }
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<{ filename?: unknown; size?: unknown }>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   const { filename, size } = body
   if (typeof filename !== 'string' || !filename.trim()) {

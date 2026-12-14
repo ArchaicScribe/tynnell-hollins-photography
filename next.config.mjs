@@ -115,7 +115,17 @@ const nextConfig = {
     ]
   },
   async headers() {
+    // Files in public/ keep the same address when they change, so they cannot be cached for a
+    // year like the hashed files under /_next/static. Without this they are "re-check on every
+    // visit", an extra round trip per file for every returning visitor. A day is short enough
+    // that a replaced file shows up the next day.
+    const publicFileCache = [
+      { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+    ]
     return [
+      { source: '/hero-background.jpg', headers: publicFileCache },
+      { source: '/hero-background-1280.jpg', headers: publicFileCache },
+      { source: '/fonts/:path*', headers: publicFileCache },
       {
         source: '/:path*',
         headers: [

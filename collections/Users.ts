@@ -1,5 +1,13 @@
-import { APIError, type Access, type CollectionBeforeOperationHook, type CollectionConfig } from 'payload'
+import {
+  APIError,
+  type Access,
+  type CollectionBeforeLoginHook,
+  type CollectionBeforeOperationHook,
+  type CollectionConfig,
+} from 'payload'
 import { isAdmin } from '@/app/lib/access'
+import { CANONICAL_URL } from '@/app/lib/constants'
+import { passwordResetEmailHtml } from '@/app/lib/emails'
 import { MIN_PASSWORD_LENGTH } from '@/app/lib/passwordRules'
 import { SESSION_SECONDS } from '@/app/lib/session'
 import { limitSignInTries } from '@/app/lib/signInLimit'
@@ -34,6 +42,23 @@ const noteResetEndsInvite: CollectionBeforeOperationHook = async ({ args, operat
   }
 }
 
+// A temporary password left in an inbox must not stay good for ever. This runs after the
+// password has been checked, so it tells a stranger guessing nothing.
+const refuseExpiredInvite: CollectionBeforeLoginHook = ({ user }) => {
+  const { mustChangePassword, tempPasswordExpiresAt } = user as {
+    mustChangePassword?: boolean | null
+    tempPasswordExpiresAt?: string | null
+  }
+  if (mustChangePassword && tempPasswordExpiresAt && Date.parse(tempPasswordExpiresAt) < Date.now()) {
+    throw new APIError(
+      'The temporary password from your invite has expired. Choose "Forgot password" to set your own.',
+      401,
+      undefined,
+      true,
+    )
+  }
+}
+
 // Admins manage everyone; editors can only see/update their own account (e.g.
 // changing their own password via the admin's Account page).
 const isAdminOrSelf: Access = ({ req, id }) => {
@@ -49,9 +74,14 @@ export const Users: CollectionConfig = {
     tokenExpiration: SESSION_SECONDS,
     // Payload's default sends the sign-in cookie over plain http too.
     cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
-    // Anyone can ask for a reset email to any address, so one address gets one every five
-    // minutes at most (the default is every 15 seconds).
-    forgotPassword: { minRequestInterval: 5 * 60 * 1000 },
+    forgotPassword: {
+      // Anyone can ask for a reset email to any address, so one address gets one every five
+      // minutes at most (the default is every 15 seconds).
+      minRequestInterval: 5 * 60 * 1000,
+      generateEmailSubject: () => 'Choose a new password for your studio account',
+      // The link always goes to the studio's own address, whatever the request claimed.
+      generateEmailHTML: (args) => passwordResetEmailHtml(`${CANONICAL_URL}/admin/reset/${args?.token}`),
+    },
   },
   access: {
     read: isAdminOrSelf,
@@ -122,6 +152,13 @@ export const Users: CollectionConfig = {
         description: 'When checked, the user is prompted to set a new password before using the studio.',
       },
     },
+    {
+      // Set by the invite route only. Nobody can push it back through the API.
+      name: 'tempPasswordExpiresAt',
+      type: 'date',
+      access: { create: () => false, update: () => false },
+      admin: { hidden: true },
+    },
   ],
   hooks: {
     beforeOperation: [limitSignInTries, requireLongPassword, noteResetEndsInvite],
@@ -129,21 +166,31 @@ export const Users: CollectionConfig = {
       // During a password reset Payload passes the account itself and saves that same object, so
       // it is changed here rather than returned. The new sign-in is made after this.
       ({ data, context }) => {
-        if (context.endsInvite && data) data.mustChangePassword = false
+        if (context.endsInvite && data) {
+          data.mustChangePassword = false
+          data.tempPasswordExpiresAt = null
+        }
         return data
       },
     ],
+    beforeLogin: [refuseExpiredInvite],
     beforeChange: [
       // The flag clears when the owner picks a new password, never because their own request
-      // said so. An admin can still clear it on someone else's account.
+      // said so. An admin can still clear it on someone else's account. The expiry belongs
+      // to the emailed password, so it goes as soon as anyone sets another one.
       async ({ data, originalDoc, operation, req }) => {
-        if (operation !== 'update' || !originalDoc?.mustChangePassword || !req.user) return data
-        if (req.user.id !== originalDoc.id) return data
+        if (operation !== 'update') return data
         const chosePassword = typeof data.password === 'string' && data.password.length > 0
-        if (chosePassword && (await isStoredPassword(data.password, originalDoc))) {
+        const ended = originalDoc?.tempPasswordExpiresAt ? { ...data, tempPasswordExpiresAt: null } : data
+        if (!originalDoc?.mustChangePassword || req.user?.id !== originalDoc.id) {
+          return chosePassword || data.mustChangePassword === false ? ended : data
+        }
+        // Their own request: only a new password ends the invite.
+        if (!chosePassword) return { ...data, mustChangePassword: true }
+        if (await isStoredPassword(data.password, originalDoc)) {
           throw new APIError('Choose a password different from the one in your invite email.', 400, undefined, true)
         }
-        return { ...data, mustChangePassword: !chosePassword }
+        return { ...ended, mustChangePassword: false }
       },
     ],
   },

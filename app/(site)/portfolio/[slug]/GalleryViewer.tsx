@@ -6,6 +6,8 @@ import favStyles from './favorites.module.css'
 import { useFavorites } from './useFavorites'
 import { useSwipe, wrapTab } from '@/app/lib/lightbox'
 import { FavoriteHeart, FavoritesBar, FavoritesSignIn } from './FavoritesUI'
+import { useDownloadLimit, type DownloadsProp } from './useDownloadLimit'
+import { DownloadsBar, LightboxDownloadNote, PhotoDownloadButton } from './DownloadUI'
 
 export type LightboxPhoto = {
   id: string | number
@@ -20,6 +22,8 @@ type Props = {
   taped: boolean
   // Present only when the gallery has client favorites turned on (TYN-13).
   favorites?: { slug: string }
+  // Present only when the gallery has a download limit (TYN-11).
+  downloads?: DownloadsProp
 }
 
 const NAV_BTN: React.CSSProperties = {
@@ -42,7 +46,8 @@ const NAV_BTN: React.CSSProperties = {
   transition: 'background 0.15s',
 }
 
-export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
+export function GalleryViewer({ photos: allPhotos, taped, favorites, downloads }: Props) {
+  const limit = useDownloadLimit(downloads)
   const fav = useFavorites(favorites?.slug ?? null)
   const [onlyFavorites, setOnlyFavorites] = useState(false)
   // With no list there are no favorites to narrow to ("Not you?", or the list
@@ -141,6 +146,7 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
 
   return (
     <>
+      {limit.enabled && <DownloadsBar downloads={limit} />}
       {fav.enabled && (
         <FavoritesBar
           favorites={fav}
@@ -174,12 +180,13 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
               />
             </div>
           )
-          // The heart is a sibling of the photo, not a child: the photo is
+          // The buttons are siblings of the photo, not children: the photo is
           // itself a button, and buttons cannot be nested.
-          const image = fav.enabled ? (
+          const image = fav.enabled || limit.enabled ? (
             <div className={favStyles.heartSlot}>
               {slot}
-              <FavoriteHeart favorites={fav} photoId={Number(photo.id)} position={position} />
+              {limit.enabled && <PhotoDownloadButton downloads={limit} photoId={Number(photo.id)} position={position} />}
+              {fav.enabled && <FavoriteHeart favorites={fav} photoId={Number(photo.id)} position={position} />}
             </div>
           ) : slot
           return (
@@ -262,6 +269,13 @@ export function GalleryViewer({ photos: allPhotos, taped, favorites }: Props) {
             >
               &#8594;
             </button>
+          )}
+
+          {limit.enabled && (
+            <PhotoDownloadButton downloads={limit} photoId={Number(current.id)} position={positionOf(current)} variant="lightbox" />
+          )}
+          {limit.enabled && (
+            <LightboxDownloadNote downloads={limit} photoId={Number(current.id)} />
           )}
 
           {fav.enabled && (

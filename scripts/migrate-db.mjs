@@ -1254,6 +1254,25 @@ async function run() {
     `)
     console.log('✓ photos.original_key column ready')
 
+    // ------------------------------------------------------------------
+    // Migration 20261214_100000: download limit per gallery (TYN-11).
+    // The limit on the gallery, and one row per photo downloaded from it.
+    // gallery_downloads is not a Payload collection: it is only read and
+    // written by app/lib/galleryDownloads.ts.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "galleries" ADD COLUMN IF NOT EXISTS "download_limit" numeric
+    `)
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "gallery_downloads" (
+        "gallery_id" integer NOT NULL REFERENCES "galleries"("id") ON DELETE CASCADE,
+        "photo_id"   integer NOT NULL,
+        "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+        PRIMARY KEY ("gallery_id", "photo_id")
+      )
+    `)
+    console.log('✓ gallery download limit ready')
+
     // Payload 3.90 added a column to each of two existing tables, and Payload
     // selects every column of a collection, so a database without them fails
     // every users and photos query. Both are nullable and need no backfill.
@@ -1317,6 +1336,24 @@ async function run() {
       END $$
     `)
     console.log('✓ inquiries table ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261208_100000: when the emailed temporary password of an
+    // invite stops working. Empty for everyone invited before this.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "temp_password_expires_at" timestamp(3) with time zone
+    `)
+    console.log('✓ users.temp_password_expires_at ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261211_100000: the photo chosen for the link preview
+    // picture. Empty keeps the photo that ships with the site.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "site_config" ADD COLUMN IF NOT EXISTS "share_image_url" varchar
+    `)
+    console.log('✓ site_config.share_image_url ready')
   } finally {
     client.release()
     await pool.end()

@@ -13,6 +13,7 @@ import { publicCover } from '@/app/lib/publicCover'
 import { excludePhotoIds, getPrivateOnlyPhotoIds, isGalleryPubliclyVisible } from '@/app/lib/galleryVisibility'
 import { isSafeLink } from '@/app/lib/safeLink'
 import { computeBookingDateBounds } from '@/app/lib/validation'
+import { getContactNotice } from '@/app/lib/availability'
 import { usableAlt } from '@/app/lib/photoAlt'
 import { publicPostsWhere } from '@/app/lib/publicPosts'
 
@@ -151,7 +152,9 @@ export async function getPortfolioPhotos(category: unknown) {
 // /api/subscribe's own rule and answers only yes or no: the link never leaves the server.
 export async function isFreebieReady(): Promise<boolean> {
   const payload = await db()
-  const site = await payload.findGlobal({ slug: 'site-config' })
+  // Only the one column: the home page is built with this, and a preview build shares
+  // the live database, which does not have a newly added setting until main is built.
+  const site = await payload.findGlobal({ slug: 'site-config', select: { freebieUrl: true } })
   const link = (site.freebieUrl ?? '').trim()
   return Boolean(link) && isSafeLink(link)
 }
@@ -168,5 +171,16 @@ export async function getBookingDateBounds() {
     })
   } catch {
     return computeBookingDateBounds()
+  }
+}
+
+// Her away message, so someone about to write knows before they send. A form without it still works.
+export async function getAwayNotice() {
+  try {
+    const payload = await db()
+    const availability = await payload.findGlobal({ slug: 'availability' })
+    return getContactNotice(availability?.blockedRanges ?? [])
+  } catch {
+    return null
   }
 }

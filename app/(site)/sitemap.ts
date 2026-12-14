@@ -4,6 +4,7 @@ import config from '@payload-config'
 import { isGalleryPubliclyVisible } from '@/app/lib/galleryVisibility'
 import { CANONICAL_URL } from '@/app/lib/constants'
 import { publicPostsWhere } from '@/app/lib/publicPosts'
+import { getEmptyPages } from '@/app/lib/emptyPages'
 
 export const revalidate = 3600
 
@@ -124,5 +125,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const entry of [...staticPages, ...galleryPages, ...postPages, ...builderPageEntries]) {
     if (!seen.has(entry.url)) seen.set(entry.url, entry)
   }
+  for (const href of await getEmptyPages()) seen.delete(`${BASE_URL}${href}`)
   return [...seen.values()]
 }

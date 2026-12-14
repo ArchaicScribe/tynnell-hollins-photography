@@ -1,0 +1,58 @@
+/* Download buttons on a gallery with a limit (TYN-11). The chip itself is the favorite heart's;
+   only the place differs: top left of a photo, and left of the heart in the full-screen view. */
+
+.tile {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 1;
+  opacity: 0.8;
+}
+
+.lightbox {
+  position: absolute;
+  top: 1rem;
+  right: 7.5rem;
+}
+
+.tile[aria-busy='true'],
+.lightbox[aria-busy='true'] {
+  animation: busy 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes busy {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile[aria-busy='true'],
+  .lightbox[aria-busy='true'] {
+    animation: none;
+  }
+}
+
+/* Above the caption and the photo number at the foot of the full-screen view. */
+.note {
+  position: absolute;
+  bottom: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88vw;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  background: rgba(12, 12, 12, 0.82);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.note p {
+  margin: 0;
+}
+
+.note a {
+  color: #fff;
+}

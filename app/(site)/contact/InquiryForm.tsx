@@ -3,8 +3,8 @@ import { useState, useEffect, useRef, useId, FormEvent, KeyboardEvent, ReactNode
 import styles from './ContactForm.module.css'
 import { CONTACT_EMAIL } from '@/app/lib/constants'
 import Turnstile from '@/app/components/Turnstile/Turnstile'
-import { PORTRAIT_SESSIONS } from '@/app/lib/inquiry'
-import { CONTACT_MAX_LENGTHS } from '@/app/lib/validation'
+import { PORTRAIT_SESSIONS, validateKindFields } from '@/app/lib/inquiry'
+import { CONTACT_MAX_LENGTHS, isValidEmail } from '@/app/lib/validation'
 
 // Same public Turnstile key and fail-open rule as ContactForm.tsx: unset means
 // no widget here and no check on the server.
@@ -53,6 +53,15 @@ export default function InquiryForm({ kind, minDate, maxDate }: { kind: Kind | '
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+
+    // Checked here as well as on the server: every send counts toward the hourly
+    // limit, so a missed field must not use one up.
+    const problem = validateKindFields(active, { ...fields }) ?? (isValidEmail(fields.email) ? null : 'Please check your email address.')
+    if (problem) {
+      setStatus('error')
+      setErrorMessage(problem)
+      return
+    }
 
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
       setStatus('error')

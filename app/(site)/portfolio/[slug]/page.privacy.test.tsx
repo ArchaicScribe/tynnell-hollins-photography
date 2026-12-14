@@ -118,3 +118,18 @@ describe('the back link', () => {
     }
   })
 })
+
+describe('booking from an album anyone can open', () => {
+  const openWith = async (services: unknown[]) => {
+    find.mockImplementation(async ({ collection }: { collection: string }) => ({ docs: collection === 'galleries' ? [gallery({})] : collection === 'services' ? services : [] }))
+    return sent(await GalleryPage(props))
+  }
+
+  it('is offered once a package can be booked, and not before', async () => {
+    expect(await openWith([{ id: 1, depositAmount: 200 }])).toContain('"/book"')
+
+    const before = await openWith([])
+    expect(before).not.toContain('"/book"')
+    expect(before).toContain('"/contact"')
+  })
+})

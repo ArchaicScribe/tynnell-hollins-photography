@@ -6,6 +6,7 @@ import Navbar from '../components/Navbar/Navbar'
 import Footer from '../components/Footer/Footer'
 import { PageFade } from '../components/PageFade/PageFade'
 import { getBuilderNavLinks } from '@/app/lib/nav'
+import { getEmptyPages } from '@/app/lib/emptyPages'
 import { getSiteDesign, themeToCssVars } from '@/app/lib/siteDesign'
 import { getSiteConfig } from '@/app/lib/siteConfig'
 import { CANONICAL_URL } from '@/app/lib/constants'
@@ -36,10 +37,10 @@ export async function generateMetadata(): Promise<Metadata> {
     // opengraph-image file convention, which is what actually generates the
     // share card. That override is why every share preview kept showing the
     // static public/og-image.jpg, a charcoal card from before the Rising Roots
-    // palette landed, while app/(site)/opengraph-image.tsx sat unused.
+    // palette landed, while app/(site)/opengraph-image sat unused.
     //
-    // With these removed, the generated route wins and the card tracks
-    // SiteDesign and SiteConfig automatically. Twitter falls back to og:image
+    // With these removed, the generated route wins and the picture follows
+    // Site Settings automatically. Twitter falls back to og:image
     // when twitter:image is absent, so the card still resolves.
     openGraph: {
       type: 'website',
@@ -70,8 +71,9 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const [builderLinks, theme, site] = await Promise.all([
+  const [builderLinks, emptyPages, theme, site] = await Promise.all([
     getBuilderNavLinks(),
+    getEmptyPages(),
     getSiteDesign(),
     getSiteConfig(),
   ])
@@ -96,7 +98,7 @@ export default async function RootLayout({
       </head>
       <body suppressHydrationWarning>
         <a href="#main-content" className="skipLink">Skip to content</a>
-        <Navbar builderLinks={builderLinks} logoUrl={theme.logoUrl} siteTitle={site.title} menuCards={site.menuCards} />
+        <Navbar builderLinks={builderLinks} emptyPages={emptyPages} logoUrl={theme.logoUrl} siteTitle={site.title} menuCards={site.menuCards} />
         <div id="main-content" tabIndex={-1}><PageFade>{children}</PageFade></div>
         <Footer logoUrl={theme.logoUrl} />
         <DesignPreviewBridge />

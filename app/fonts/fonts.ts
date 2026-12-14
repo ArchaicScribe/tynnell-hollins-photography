@@ -18,6 +18,13 @@ import localFont from 'next/font/local'
 // `const POPPINS_ALL = [...]` array both fail the build with "Font loader
 // values must be explicitly written literals." Do not refactor these into
 // helpers.
+//
+// PRELOAD: no face is preloaded, and none should be. Turbopack puts every font rule in this
+// file into one style sheet shared by all layouts, so a preloaded face is fetched on every
+// page, the coming soon page included, whether the page uses it or not. And never declare a
+// file a second time to preload a copy: a preloaded file is served from a different address
+// than the same file without preload, so the browser downloads both and never uses the early
+// one (about 240 KB a page until 2026-12-10). A face loads when text first uses it.
 
 export const tangerine = localFont({
   src: [
@@ -26,12 +33,14 @@ export const tangerine = localFont({
   ],
   variable: '--font-display',
   display: 'swap',
+  preload: false,
 })
 
 export const abrilFatface = localFont({
   src: [{ path: './google/abril-fatface-400-normal.woff2', weight: '400', style: 'normal' }],
   variable: '--font-display-bold',
   display: 'swap',
+  preload: false,
 })
 
 // Two Poppins instances so heading and body each get their own CSS variable,
@@ -47,6 +56,7 @@ export const poppinsHeading = localFont({
   ],
   variable: '--font-heading',
   display: 'swap',
+  preload: false,
 })
 
 export const poppinsBody = localFont({
@@ -60,6 +70,7 @@ export const poppinsBody = localFont({
   ],
   variable: '--font-body',
   display: 'swap',
+  preload: false,
 })
 
 // Rising Roots faces. NyghtSerif and Nostalgia (what the reference template
@@ -80,6 +91,7 @@ export const cormorant = localFont({
   ],
   variable: '--font-serif',
   display: 'swap',
+  preload: false,
 })
 
 export const barlow = localFont({
@@ -91,6 +103,7 @@ export const barlow = localFont({
   ],
   variable: '--font-sans',
   display: 'swap',
+  preload: false,
 })
 
 export const jost = localFont({
@@ -101,12 +114,14 @@ export const jost = localFont({
   ],
   variable: '--font-label',
   display: 'swap',
+  preload: false,
 })
 
 export const parisienne = localFont({
   src: [{ path: './google/parisienne-400-normal.woff2', weight: '400', style: 'normal' }],
   variable: '--font-script',
   display: 'swap',
+  preload: false,
 })
 
 // The closest free match found (2026-11-24) to Nostalgia, the paid script the reference
@@ -116,6 +131,7 @@ export const birthstone = localFont({
   src: [{ path: './google/birthstone-400-normal.woff2', weight: '400', style: 'normal' }],
   variable: '--font-script-birthstone',
   display: 'swap',
+  preload: false,
 })
 
 // Studio / admin surfaces (studio, studio-manager, gallery-editor,
@@ -134,6 +150,7 @@ export const archivo = localFont({
   ],
   variable: '--font-heading',
   display: 'swap',
+  preload: false,
 })
 
 export const robotoMono = localFont({
@@ -145,4 +162,5 @@ export const robotoMono = localFont({
   ],
   variable: '--font-body',
   display: 'swap',
+  preload: false,
 })

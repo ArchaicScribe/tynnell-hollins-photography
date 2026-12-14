@@ -62,6 +62,25 @@ describe('the long contact form', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent('48 hours')
   })
 
+  it('points out a mistake without sending, so it does not use up one of the hourly tries', () => {
+    render(<ContactForm />)
+    fill()
+    type(/^Message/, '  ')
+    send()
+    expect(screen.getByRole('alert')).toHaveTextContent('Please fill in the fields marked with an asterisk.')
+
+    type(/^Message/, typed.message)
+    type(/^Email/, 'jane@example')
+    send()
+    expect(screen.getByRole('alert')).toHaveTextContent('Please check your email address.')
+    // The old message goes once the only thing left is the phone number.
+    type(/^Email/, typed.email)
+    type(/^Phone/, '12')
+    send()
+    expect(screen.queryByText('Please check your email address.')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('keeps what was typed and gives another way to reach her when sending fails', async () => {
     reply(500, { error: 'Failed' })
     render(<ContactForm />)

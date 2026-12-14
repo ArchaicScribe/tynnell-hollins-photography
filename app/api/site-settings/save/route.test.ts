@@ -42,7 +42,7 @@ beforeEach(() => {
 
 describe('POST /api/site-settings/save, menu cards', () => {
   it('saves the contact details and wording along with the "Work with me" menu cards', async () => {
-    const details = { title: 'Tynnell Hollins Photography', tagline: 'Photos', email: 'hello@example.com', phone: '555-123-4567' }
+    const details = { title: 'Tynnell Hollins Photography', email: 'hello@example.com', phone: '555-123-4567' }
     const res = await POST(makeRequest({ ...details, menuCards: [card] }))
 
     expect(res.status).toBe(200)
@@ -254,6 +254,23 @@ describe('POST /api/site-settings/save, social links', () => {
     const plain = await POST(makeRequest({ instagramUrl: 'http://example.com/tynnell' }))
 
     expect(plain.status).toBe(400)
+    expect(updateGlobalMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/site-settings/save, link preview photo', () => {
+  it('saves the photo she chose from her library', async () => {
+    const photo = 'https://media.tynnellhollinsphotography.com/bride-1200x900.jpg'
+    await POST(makeRequest({ shareImageUrl: photo }))
+
+    expect(updateGlobalMock.mock.calls[0][0].data).toEqual({ shareImageUrl: photo })
+  })
+
+  it('says so instead of saving a picture from somewhere else, which links could never show', async () => {
+    const res = await POST(makeRequest({ shareImageUrl: 'https://example.com/someone-elses.jpg' }))
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/photo library/)
     expect(updateGlobalMock).not.toHaveBeenCalled()
   })
 })

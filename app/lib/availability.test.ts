@@ -79,6 +79,41 @@ describe('whether she is away today', () => {
   })
 })
 
+// She can enter a trip inside her holiday, or a second block starting the day after the first
+// ends. Visitors must be told the day she is really back, not the end of the first block she
+// happens to have listed first.
+describe('time off entered as more than one block', () => {
+  const around = (from: number, to: number, more: Partial<BlockedRange> = {}): BlockedRange =>
+    ({ startDate: isoDateOffset(from), endDate: isoDateOffset(to), applyReturnBuffer: false, customerMessage: '{returnDate}', ...more })
+  const longDay = (days: number) =>
+    parseLocalDate(dayOffset(days)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+
+  it('says she is back after the later block when two blocks overlap, whichever is listed first', () => {
+    const holiday = around(-5, 5)
+    const trip = around(-1, 12)
+
+    expect(getActiveOoo([holiday, trip])?.message).toBe(longDay(13))
+    expect(getActiveOoo([trip, holiday])?.message).toBe(longDay(13))
+  })
+
+  it('says she is back after the last of two blocks that run on from each other', () => {
+    const first = around(-2, 2)
+    const second = around(3, 8)
+
+    expect(getActiveOoo([first, second])?.message).toBe(longDay(9))
+    expect(getBlockedDateResult(dayOffset(1), [first, second])?.message).toBe(longDay(9))
+  })
+
+  it('tells the landing page visitors the dates of both blocks, not only the first', () => {
+    const first = around(10, 14)
+    const second = around(15, 20)
+    const shown = getLandingTimeOff([first, second])
+
+    expect(shown?.dates).toBe(`${longDay(10)} to ${longDay(20)}`)
+    expect(shown?.lastDay).toBe(longDay(20).replace(/, \d{4}$/, ''))
+  })
+})
+
 describe('the contact page notice before a trip', () => {
   const longDay = (days: number) =>
     parseLocalDate(dayOffset(days)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -92,7 +127,9 @@ describe('the contact page notice before a trip', () => {
       customerMessage: 'I am currently away. Please check back on {returnDate}.',
     }
 
-    expect(getContactNotice([trip])).toBe(`I will be away from ${longDay(3)} through ${longDay(5)}.`)
+    const notice = getContactNotice([trip])
+    expect(notice).toContain(`I will be away from ${longDay(3)} through ${longDay(5)}.`)
+    expect(notice).not.toContain('currently away')
   })
 
   it('says nothing more than a week ahead', () => {

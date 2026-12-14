@@ -7,8 +7,8 @@ import { SiteSettingsClient } from './SiteSettingsClient'
 // succeed or fail on its own, and what Tynnell sees has to say which.
 
 const site = {
-  title: 'Tynnell Hollins Photography', tagline: '', email: '', phone: '', instagramUrl: '', facebookUrl: '',
-  tiktokUrl: '', pinterestUrl: '', footerBio: '', footerLocation: '', freebieTitle: '', freebieUrl: '', menuCards: [],
+  title: 'Tynnell Hollins Photography', email: '', phone: '', instagramUrl: '', facebookUrl: '',
+  tiktokUrl: '', pinterestUrl: '', shareImageUrl: '', footerBio: '', footerLocation: '', freebieTitle: '', freebieUrl: '', menuCards: [],
 }
 const presets = { defaultCategory: '', defaultStatus: 'draft', defaultTapedStyle: false, defaultAllowDownload: false }
 const templates = {

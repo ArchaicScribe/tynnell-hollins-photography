@@ -2,10 +2,11 @@
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { GalleryIcon } from './GalleryIcon'
 
-// `studio` is set while the website is hidden: it names whose gallery this is, in place of
-// the link back into the website.
-type Props = { slug: string; studio?: string }
+// `studio` is set while the website is hidden: it names whose gallery this is and how to
+// write to them, in place of the link back into the website.
+type Props = { slug: string; studio?: { title: string; email: string } }
 
 export function GalleryPasswordGate({ slug, studio }: Props) {
   const [password, setPassword] = useState('')
@@ -50,12 +51,7 @@ export function GalleryPasswordGate({ slug, studio }: Props) {
       padding: '2rem',
     }}>
       <div style={{ textAlign: 'center', maxWidth: 420, width: '100%' }}>
-        <div style={{
-          fontSize: '2rem',
-          marginBottom: '1.5rem',
-          opacity: 0.35,
-          color: 'var(--color-detail, #9B9A9A)',
-        }} aria-hidden="true">&#128274;</div>
+        <GalleryIcon name="lock" />
 
         {studio && (
           <p style={{
@@ -65,7 +61,7 @@ export function GalleryPasswordGate({ slug, studio }: Props) {
             letterSpacing: '0.18em',
             textTransform: 'uppercase',
             margin: '0 0 0.75rem',
-          }}>{studio}</p>
+          }}>{studio.title}</p>
         )}
 
         <h1 style={{
@@ -81,8 +77,8 @@ export function GalleryPasswordGate({ slug, studio }: Props) {
         </h1>
 
         <p style={{
-          fontFamily: 'var(--font-heading, Archivo, sans-serif)',
-          fontSize: '0.88rem',
+          fontFamily: 'var(--font-body, Archivo, sans-serif)',
+          fontSize: '1rem',
           color: 'var(--color-detail, #9B9A9A)',
           margin: '0 0 2rem',
           lineHeight: 1.6,
@@ -117,8 +113,8 @@ export function GalleryPasswordGate({ slug, studio }: Props) {
 
           {error && (
             <p role="alert" style={{
-              fontFamily: 'var(--font-heading, Archivo, sans-serif)',
-              fontSize: '0.78rem',
+              fontFamily: 'var(--font-body, Archivo, sans-serif)',
+              fontSize: '0.88rem',
               color: 'var(--color-error, #c87171)',
               margin: 0,
             }}>{error}</p>
@@ -148,7 +144,17 @@ export function GalleryPasswordGate({ slug, studio }: Props) {
           </button>
         </form>
 
-        {!studio && (
+        {studio ? (
+          <p style={{
+            fontFamily: 'var(--font-body, Archivo, sans-serif)',
+            fontSize: '0.88rem',
+            color: 'var(--color-detail, #9B9A9A)',
+            margin: '1.75rem 0 0',
+          }}>
+            Trouble with your password?{' '}
+            <a href={`mailto:${studio.email}`} style={{ color: 'inherit' }}>Get in touch</a>
+          </p>
+        ) : (
           <Link href="/portfolio" style={{
             display: 'inline-block',
             marginTop: '1.75rem',

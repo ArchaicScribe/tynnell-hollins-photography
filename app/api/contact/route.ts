@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { isValidEmail, isValidPhone, isValidSessionDate, escapeHtml, oneLine, anyFieldTooLong, CONTACT_MAX_LENGTHS, MIN_LEAD_TIME_HOURS, MAX_BOOKING_MONTHS } from '@/app/lib/validation'
@@ -9,8 +10,9 @@ import { ackName, ackSessionType } from '@/app/lib/ackWords'
 import { isAllowedOrigin } from '@/app/lib/cors'
 import { inquiryEmailHtml, clientAcknowledgmentEmailHtml } from '@/app/lib/emails'
 import { getEmailBrand } from '@/app/lib/emailBrand'
+import { getEmptyPages } from '@/app/lib/emptyPages'
 import { CONTACT_EMAIL, EMAIL_FROM, RATE_LIMIT_ERROR } from '@/app/lib/constants'
-import { getActiveOoo, getBlockedDateResult } from '@/app/lib/availability'
+import { getReplyNotice, getBlockedDateResult } from '@/app/lib/availability'
 import { verifyTurnstile } from '@/app/lib/turnstile'
 import { parseInquiryKind, validateKindFields } from '@/app/lib/inquiry'
 import { saveInquiry, markInquiryEmailed } from '@/app/lib/inquiryRecord'
@@ -24,12 +26,8 @@ export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
-  let body: Record<string, unknown>
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<Record<string, unknown>>(request)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { name, email, phone, contactPreference, date, location, message, howHeard, website, turnstileToken } = body
   let { sessionType } = body
 
@@ -62,6 +60,12 @@ export async function POST(request: Request) {
     if (kind === 'wedding') sessionType = 'Wedding'
   } else if (!name || !email || !phone || !contactPreference || !sessionType || !date || !message) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+
+  // The length limits only measure text, and anything else would reach her as a blank.
+  const typed = { name, phone, contactPreference, sessionType, partnerName, date, location, message, howHeard }
+  if (Object.values(typed).some((value) => value != null && typeof value !== 'string')) {
+    return NextResponse.json({ error: 'Invalid field types' }, { status: 400 })
   }
 
   if (anyFieldTooLong({ name, phone, contactPreference, sessionType, partnerName, date, location, message, howHeard }, CONTACT_MAX_LENGTHS)) {
@@ -137,8 +141,8 @@ export async function POST(request: Request) {
     }
   }
 
-  // Check if today is within an OOO period - used to set acknowledgment expectations
-  const activeOoo = blockedRanges.length > 0 ? getActiveOoo(blockedRanges) : null
+  // Replaces the 48 hour promise while she is away or about to be.
+  const replyNotice = getReplyNotice(blockedRanges)
 
   // Saved before the email, so it is kept even if the email fails.
   const copy = await saveInquiry({
@@ -178,6 +182,7 @@ export async function POST(request: Request) {
     }
 
     const brand = await getEmailBrand()
+    const noServices = (await getEmptyPages()).includes('/services')
     const confirmName = ackName(String(name))
     const addressKey = createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex')
     const mayConfirm = (await safeLimit(contactAckRatelimit, addressKey)).success
@@ -211,7 +216,8 @@ export async function POST(request: Request) {
             name: escapeHtml(confirmName || 'there'),
             sessionType: escapeHtml(ackSessionType(String(sessionType))),
             date: safeDate,
-            oooMessage: activeOoo?.message ? escapeHtml(activeOoo.message) : undefined,
+            oooMessage: replyNotice ? escapeHtml(replyNotice) : undefined,
+            noServices,
           }, brand),
         })
         : Promise.resolve({ error: null }),
@@ -231,7 +237,7 @@ export async function POST(request: Request) {
 
     console.log('[contact] inquiry sent. ID:', inquiryResult.data?.id, '| ack sent:', !ackResult.error)
     // While she is away the thank-you screen shows her words, not a 48 hour promise.
-    return NextResponse.json({ success: true, ...(activeOoo ? { awayMessage: activeOoo.message } : {}) })
+    return NextResponse.json({ success: true, ...(replyNotice ? { awayMessage: replyNotice } : {}) })
   } catch (e) {
     console.error('[contact] unexpected error:', e)
     return NextResponse.json({ error: 'Failed to send message. Please try again.' }, { status: 500 })

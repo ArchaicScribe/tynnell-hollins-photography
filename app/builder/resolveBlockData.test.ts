@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { Data } from '@measured/puck'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Render } from '@measured/puck/rsc'
 
 // Public pages used to fill their live blocks by calling the live site over HTTP. A call that
 // failed left the section empty and that copy of the page was saved, and a preview showed the
@@ -83,6 +86,16 @@ describe('live blocks on a public page', () => {
     findGlobal.mockRejectedValue(new Error('database unavailable'))
 
     expect(await resolved('InquiryForm')).toMatchObject({ resolvedMinDate: expect.any(String), resolvedMaxDate: expect.any(String) })
+  })
+
+  // Someone writing from the Wedding or Portraits page should know she is away before they send.
+  it.each(['InquiryForm', 'ContactFormBlock'])('shows her away message with the %s while she is away', async (type) => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString()
+    findGlobal.mockResolvedValue({ blockedRanges: [{ startDate: day(-3), endDate: day(3), customerMessage: 'Away until spring.' }] })
+
+    const page = await resolveBlockData({ root: {}, content: [block(type, { kind: 'wedding' })] } as Data)
+
+    expect(renderToStaticMarkup(createElement(Render, { config: serverConfig, data: page }))).toContain('Away until spring.')
   })
 
   it('fills a block placed inside a freeform section', async () => {

@@ -32,6 +32,8 @@ describe('collectDownloads', () => {
 
     expect(Object.keys(result.files)).toEqual(['a.jpg'])
     expect(result).toMatchObject({ failed: 2, unauthorized: false })
+    // Only what was really saved counts against a download limit.
+    expect(result.counted).toEqual([photos[0].id])
   })
 
   it('stops at the first 401 and reports it', async () => {
@@ -40,7 +42,18 @@ describe('collectDownloads', () => {
     const result = await collectDownloads(photos, 'smith-wedding', undefined, fetchImpl)
 
     expect(fetchImpl).toHaveBeenCalledTimes(1)
-    expect(result).toEqual({ files: {}, failed: 3, unauthorized: true })
+    expect(result).toEqual({ files: {}, counted: [], failed: 3, unauthorized: true })
+  })
+})
+
+describe('someone signed in to the studio', () => {
+  it('gets every photo and none of them counts', async () => {
+    const uncounted = async () => new Response(new Uint8Array([1]), { headers: { 'x-download-counted': 'no' } })
+
+    const result = await collectDownloads(photos, 'smith-wedding', undefined, vi.fn().mockImplementation(uncounted))
+
+    expect(Object.keys(result.files)).toHaveLength(3)
+    expect(result.counted).toEqual([])
   })
 })
 

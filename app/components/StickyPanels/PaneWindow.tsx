@@ -55,7 +55,7 @@ export default function PaneWindow({
         <PinOffset />
         {backgroundImage && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={backgroundImage} alt="" className={styles.backdrop} />
+          <img loading="lazy" decoding="async" src={backgroundImage} alt="" className={styles.backdrop} />
         )}
         {heading?.trim() && <h2 className={styles.before}>{heading}</h2>}
         {photos.length > 0 && (
@@ -63,7 +63,7 @@ export default function PaneWindow({
             {photos.map((p) => (
               <div key={p.imageUrl} className={styles.photo} data-pane-photo="" data-active={p.imageUrl === current ? '' : undefined}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.imageUrl} alt={p.heading} aria-hidden={p.imageUrl === current ? undefined : true} />
+                <img loading="lazy" decoding="async" src={p.imageUrl} alt={p.heading} aria-hidden={p.imageUrl === current ? undefined : true} />
               </div>
             ))}
           </div>

@@ -6,6 +6,7 @@ const findGlobalMock = vi.fn()
 const safeLimitMock = vi.fn()
 const createMock = vi.fn()
 const updateMock = vi.fn()
+const findMock = vi.fn()
 
 vi.mock('resend', () => ({
   Resend: class {
@@ -14,7 +15,7 @@ vi.mock('resend', () => ({
 }))
 
 vi.mock('payload', () => ({
-  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock, create: createMock, update: updateMock }),
+  getPayload: vi.fn().mockResolvedValue({ findGlobal: findGlobalMock, create: createMock, update: updateMock, find: findMock }),
 }))
 
 vi.mock('@payload-config', () => ({ default: {} }))
@@ -169,6 +170,15 @@ describe("a visitor's inquiry", () => {
     expect((await res.json()).awayMessage).toBe('Back soon <3 <a href="https://x.example">here</a>')
   })
 
+  it('tells a visitor who writes the day before her time off, on screen and by email', async () => {
+    herSettings({ blockedRanges: [{ startDate: payloadDate(1), endDate: payloadDate(20), applyReturnBuffer: false }] })
+
+    const res = await POST(makeRequest(validBody({ date: futureDate(40) })))
+
+    expect((await res.json()).awayMessage).toContain('I will be away from')
+    expect(confirmation().html).not.toContain('48 hours')
+  })
+
   it('is confirmed with the business name and contact email saved in Site Settings', async () => {
     herSettings({ site: { title: 'Rowan Lee Photography', email: 'hi@rowanlee.test' } })
 
@@ -201,6 +211,18 @@ describe('the confirmation, which goes to whatever address was typed', () => {
     expect(JSON.stringify(confirmation())).not.toMatch(/evil.example|555 123/)
   })
 
+  it('does not send the visitor to a services page with nothing on it', async () => {
+    findMock.mockResolvedValue({ docs: [] })
+    await POST(makeRequest(validBody()))
+    expect(confirmation().html).toContain('/portfolio')
+    expect(confirmation().html).not.toContain('/services')
+
+    sendMock.mockClear()
+    findMock.mockResolvedValue({ docs: [{ id: 1 }] })
+    await POST(makeRequest(validBody()))
+    expect(confirmation().html).toContain('/services')
+  })
+
   it('leaves out a session type the form does not offer', async () => {
     await POST(makeRequest(validBody({ sessionType: 'FREE MONEY at evil.example' })))
 
@@ -224,6 +246,22 @@ describe('the confirmation, which goes to whatever address was typed', () => {
     const [first, second] = safeLimitMock.mock.calls.filter(([limiter]) => limiter.name === 'ack').map((call) => call[1])
     expect(first).toBe(second)
     expect(first).not.toContain('client')
+  })
+})
+
+// The forms only ever send text. Anything else would slip past the length limits and reach her
+// as an empty name or message.
+describe('an inquiry with something other than text in a field', () => {
+  it.each([
+    ['the name', validBody({ name: ['A'.repeat(5000)] })],
+    ['the message', validBody({ message: { text: 'hello' } })],
+    ['the place, on the wedding form', weddingBody({ location: ['somewhere'] })],
+  ])('is refused, not sent half empty: %s', async (_field, body) => {
+    const res = await POST(makeRequest(body))
+
+    expect(res.status).toBe(400)
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(createMock).not.toHaveBeenCalled()
   })
 })
 
@@ -339,7 +377,7 @@ describe('the shorter wedding and portrait forms', () => {
     for (const body of [
       weddingBody({ name: '   ' }),
       weddingBody({ partnerName: '' }),
-      portraitBody({ sessionType: 'Other' }),
+      portraitBody({ sessionType: 'Skydiving' }),
       weddingBody({ kind: 'admin' }),
     ]) {
       expect.soft((await POST(makeRequest(body))).status, JSON.stringify(body)).toBe(400)
@@ -372,5 +410,23 @@ describe("the studio's copy of an inquiry", () => {
       data: { name: 'Ana Reyes', email: 'ana@example.com', form: 'Wedding form', details: expect.stringContaining('Partner: Sam Ortiz'), message: 'We are getting married!' },
     })
     expect(updateMock.mock.calls[0][0]).toMatchObject({ collection: 'inquiries', id: 7, data: { emailed: true } })
+  })
+})
+
+describe('a request that is not a real form post', () => {
+  // A hand-made request can send valid JSON that is not an object. It must be turned away
+  // with a plain refusal, not crash the server and show up as an error in the logs.
+  it('turns away a body of just null without saving or sending anything', async () => {
+    const res = await POST(
+      new Request('https://tynnellhollinsphotography.com/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', origin: ALLOWED_ORIGIN },
+        body: 'null',
+      }),
+    )
+
+    expect(res.status).toBe(400)
+    expect(createMock).not.toHaveBeenCalled()
+    expect(sendMock).not.toHaveBeenCalled()
   })
 })

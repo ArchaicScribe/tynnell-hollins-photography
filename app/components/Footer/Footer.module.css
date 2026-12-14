@@ -133,7 +133,7 @@
   text-indent: 0.42em;
   text-transform: uppercase;
   margin-top: 0.3rem;
-  opacity: 0.8;
+  opacity: 0.92;
 }
 
 .bio {
@@ -224,7 +224,8 @@
 
 .copy {
   margin: 0;
-  opacity: 0.8;
+  /* Full strength: faded to 80% this 12px line measured 3.5:1 against the olive footer,
+     under the 4.5:1 that small text needs. */
 }
 
 .legal {
@@ -307,5 +308,12 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
+  }
+}
+
+/* The narrowest phones: closer letters keep the email address on one line. */
+@media (max-width: 359px) {
+  .link[href^='mailto:'] {
+    letter-spacing: 0.4px;
   }
 }

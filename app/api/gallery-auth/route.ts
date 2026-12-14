@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readJsonObject } from '@/app/lib/requestBody'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { timingSafeEqual } from 'crypto'
@@ -27,15 +28,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 })
   }
 
-  let body: { slug?: string; password?: string }
-  try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const body = await readJsonObject<{ slug?: string; password?: string }>(req)
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   const { slug, password } = body
 
-  if (!slug || !password) {
+  if (typeof slug !== 'string' || typeof password !== 'string' || !slug || !password) {
     return NextResponse.json({ error: 'Missing slug or password' }, { status: 400 })
   }
 

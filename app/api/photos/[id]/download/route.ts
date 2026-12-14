@@ -7,6 +7,7 @@ import { isGalleryExpired } from '@/app/lib/galleryExpiry'
 import { r2OriginalsStore } from '@/app/lib/privateOriginals'
 import { attachmentHeader } from '@/app/lib/contentDisposition'
 import { checkGalleryToken, galleryCookieName } from '@/app/lib/galleryAccess'
+import { claimDownload, downloadLimitOf } from '@/app/lib/galleryDownloads'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -99,6 +100,21 @@ export async function GET(req: NextRequest, { params }: Props) {
     body = upstream.body
     contentType = upstream.headers.get('content-type') ?? 'image/jpeg'
   }
+
+  // Claimed only once storage has the file, so a failed fetch does not use up a download. Someone
+  // signed in to the studio is checking the gallery, not spending the client's downloads.
+  // A HEAD request (Next answers it with this handler) saves nothing, so it claims nothing.
+  const limit = downloadLimitOf(gallery)
+  let counted = true
+  if (limit !== null && req.method === 'GET') {
+    const { user } = await payload.auth({ headers: req.headers })
+    counted = !user
+    if (counted && !(await claimDownload(payload, gallery.id, photoId, limit))) {
+      await body?.cancel()
+      return new NextResponse('Download limit reached', { status: 403 })
+    }
+  }
+
   const ext = contentType.split('/')[1]?.split(';')[0] ?? 'jpg'
   const filename = photo.filename ?? `photo-${photoId}.${ext}`
 
@@ -107,6 +123,8 @@ export async function GET(req: NextRequest, { params }: Props) {
       'Content-Type': contentType,
       'Content-Disposition': attachmentHeader(filename),
       'Cache-Control': 'private, no-store',
+      // Tells the gallery page to leave its count alone.
+      ...(counted ? {} : { 'X-Download-Counted': 'no' }),
     },
   })
 }
