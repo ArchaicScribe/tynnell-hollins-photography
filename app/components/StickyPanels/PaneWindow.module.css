@@ -182,20 +182,135 @@
   }
 }
 
-/* Without motion the stage does not stay put, so the panels need their own
-   dark ground to keep the cream words readable. Mirrors motionAllowed(). */
+/* Each panel carries its photo for when the framed one cannot follow along. */
+.still {
+  display: none;
+}
+
+/* Without motion the stage does not stay put, so it keeps only its words, and
+   each panel has its own photo and a dark ground to keep the cream words
+   readable. Mirrors motionAllowed(), so every rule is here twice. */
 @media (prefers-reduced-motion: reduce) {
-  .panel {
-    background: var(--color-btn-hover, #46402c);
-    min-height: 0;
+  /* !important and twice as specific: every pinned section is held to a
+     full screen (.pk-pin), which this one no longer is. */
+  .stage[data-pin] {
+    height: auto;
+    min-height: 50svh !important;
   }
 
-  .photo {
-    transition: none;
+  .frame {
+    display: none;
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: 45vw 1fr;
+    align-items: center;
+    background: var(--color-btn-hover, #46402c);
+    min-height: 0;
+    padding: 2rem 6vw 2rem 9vw;
+  }
+
+  .still {
+    display: block;
+    width: min(32vw, calc(66svh * 0.8));
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  .words {
+    grid-column: 2;
   }
 }
 
+:global(html[data-animations='off']) .stage[data-pin] {
+  height: auto;
+  min-height: 50svh !important;
+}
+
+:global(html[data-animations='off']) .frame {
+  display: none;
+}
+
 :global(html[data-animations='off']) .panel {
+  display: grid;
+  grid-template-columns: 45vw 1fr;
+  align-items: center;
   background: var(--color-btn-hover, #46402c);
   min-height: 0;
+  padding: 2rem 6vw 2rem 9vw;
+}
+
+:global(html[data-animations='off']) .still {
+  display: block;
+  width: min(32vw, calc(66svh * 0.8));
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+:global(html[data-animations='off']) .words {
+  grid-column: 2;
+}
+
+/* Phones without motion: one column, each photo above its words. */
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .stage[data-pin] {
+    min-height: 0 !important;
+    padding: 5.5rem 2rem 1.5rem;
+    align-items: center;
+  }
+
+  .before,
+  .after {
+    position: relative;
+    inset: auto;
+  }
+
+  .panel {
+    grid-template-columns: 1fr;
+    padding: 2rem;
+  }
+
+  .still {
+    width: 100%;
+    margin-bottom: 1.5rem;
+  }
+
+  .words {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  :global(html[data-animations='off']) .stage[data-pin] {
+    min-height: 0 !important;
+    padding: 5.5rem 2rem 1.5rem;
+    align-items: center;
+  }
+
+  :global(html[data-animations='off']) .before,
+  :global(html[data-animations='off']) .after {
+    position: relative;
+    inset: auto;
+  }
+
+  :global(html[data-animations='off']) .panel {
+    grid-template-columns: 1fr;
+    padding: 2rem;
+  }
+
+  :global(html[data-animations='off']) .still {
+    width: 100%;
+    margin-bottom: 1.5rem;
+  }
+
+  :global(html[data-animations='off']) .words {
+    grid-column: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    transition: none;
+  }
 }
