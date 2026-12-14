@@ -988,7 +988,7 @@ export const config: Config = {
         bandImageUrl: imageField('Photo behind the portrait (Title over portrait, optional)'),
         height: {
           type: 'select',
-          label: 'Height',
+          label: 'Height (not used by Title over portrait)',
           options: [
             { label: 'Full screen', value: '100vh' },
             { label: 'Tall', value: '80vh' },
@@ -1096,7 +1096,7 @@ export const config: Config = {
                   )}
                   <div style={{ position: 'absolute', inset: 0, ...scrimStyle(0.7) }} />
                 </div>
-                {heading?.trim() && <h1 style={{ ...headingStyle('clamp(2.75rem,6.25vw,5rem)'), position: 'relative', zIndex: 1, color: HERO_TEXT, lineHeight: 1, maxWidth: '12ch', margin: '0 auto -0.4em', padding: '0 1rem' }}>{heading}</h1>}
+                {heading?.trim() && <h1 style={{ ...headingStyle('clamp(2.75rem,6.25vw,5rem)'), position: 'relative', zIndex: 1, color: HERO_TEXT, textShadow: '0 1px 18px rgba(12,12,12,0.55)', lineHeight: 1, maxWidth: '12ch', margin: '0 auto -0.4em', padding: '0 1rem' }}>{heading}</h1>}
                 <div style={{ position: 'relative', minHeight: imageUrl ? undefined : '6rem' }}>
                   {imageUrl && <PageImage className="pk-hero-portrait-photo" src={imageUrl} alt="" />}
                 </div>

@@ -24,6 +24,8 @@ function canvasHasPhoto(props: Props): boolean {
 function opensPage(type: string, props: Props): boolean {
   if (props.hideOnMobile || props.hideOnDesktop) return false
   if (type === 'FreeformSection') return canvasIsEdgeToEdge(props) && canvasHasPhoto(props)
+  // A portrait opening can have only the darkened photo behind it.
+  if (type === 'Hero' && props.layout === 'portrait' && props.bandImageUrl) return true
   if (!props.imageUrl) return false
   if (type === 'FullWidthImage') return true
   // The split layout is half photo, half text on the page ground: not a hero

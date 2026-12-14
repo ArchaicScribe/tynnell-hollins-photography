@@ -48,6 +48,7 @@ export const FREEFORM_CONVERSIONS: Record<string, (props: Record<string, any>) =
 
   CTA: (p) => {
     const els: FreeformElementSeed[] = []
+    if (p.eyebrow) els.push({ type: 'TextElement', props: { text: p.eyebrow, variant: 'eyebrow', align: 'center', x: 15, y: 14, width: 70, height: 9, rotate: 0 } })
     if (p.heading) els.push({ type: 'TextElement', props: { text: p.heading, variant: 'heading', align: 'center', x: 15, y: 25, width: 70, height: 20, rotate: 0 } })
     if (p.subtext) els.push({ type: 'TextElement', props: { text: p.subtext, variant: 'body', align: 'center', x: 20, y: 48, width: 60, height: 15, rotate: 0 } })
     if (p.buttonText) els.push({ type: 'ButtonElement', props: { text: p.buttonText, href: p.buttonHref ?? '', align: 'center', x: 38, y: 66, width: 24, height: 9, rotate: 0 } })
@@ -121,6 +122,7 @@ export function conversionLosses(componentType: string, p: Record<string, any>):
   const lost: string[] = []
   if (componentType === 'Hero' && (filled(p.wordmark) || filled(p.wordmarkImageUrl))) lost.push('the wordmark')
   if (componentType === 'Hero' && (filled(p.cornerLeft) || filled(p.cornerRight))) lost.push('the corner labels')
+  if (componentType === 'Hero' && p.layout === 'portrait' && filled(p.bandImageUrl)) lost.push('the photo behind the portrait')
   if (componentType === 'SplitImageText' && (p.extraPhotos ?? []).some((photo: any) => filled(photo?.imageUrl))) lost.push('the extra photos')
   if (componentType === 'FullWidthImage' && filled(p.caption)) lost.push('the caption under the photo')
   if (p.hideUntilFilled) lost.push('"Hide until filled in", so visitors will see the section even if it is unfinished')
