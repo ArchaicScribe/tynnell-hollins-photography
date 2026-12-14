@@ -33,7 +33,8 @@
 }
 
 /* Above the caption and the photo number at the foot of the full-screen view. */
-.note {
+.note,
+.notice {
   position: absolute;
   bottom: 4.5rem;
   left: 50%;
@@ -49,10 +50,30 @@
   text-align: center;
 }
 
-.note p {
+/* The same box, held at the foot of the screen over the grid. */
+.notice {
+  position: fixed;
+  bottom: 1rem;
+  z-index: 20;
+}
+
+.note p,
+.notice p {
   margin: 0;
 }
 
-.note a {
+.note a,
+.notice a {
   color: #fff;
+}
+
+.close {
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
 }

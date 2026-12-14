@@ -1053,7 +1053,7 @@ export function GalleryEditorClient({
                         placeholder="No limit"
                         style={{ background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '0.5rem 0.65rem', color: '#e6e1de', fontSize: '0.875rem', outline: 'none', fontFamily: ui }}
                       />
-                      <span style={{ fontSize: '0.67rem', color: '#3a3a3a', fontFamily: ui }}>The most different photos that can be downloaded. Everyone who can open the gallery shares this number, so set a password too. Leave blank for no limit.</span>
+                      <span style={{ fontSize: '0.67rem', color: '#8a8989', fontFamily: ui }}>The most different photos that can be downloaded. Everyone who can open the gallery shares this number, so set a password too. Leave blank for no limit.</span>
                     </label>
                   )}
 

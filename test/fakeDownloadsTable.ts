@@ -17,9 +17,13 @@ export function fakeDownloadsTable() {
 
   const connect = async () => {
     let unlock: (() => void) | undefined
+    let inTransaction = false
     return {
       query: async (text: string, params?: unknown[]) => {
+        if (text === 'BEGIN') inTransaction = true
         if (text.includes('pg_advisory_xact_lock')) {
+          // Outside a transaction the database lets the lock go at once.
+          if (!inTransaction) return { rows: [] }
           const held = lock
           let done!: () => void
           lock = new Promise<void>(resolve => { done = resolve })

@@ -43,6 +43,15 @@ describe('an album with downloads on', () => {
     expect(await open(5)).not.toContain('original-')
   })
 
+  // A small export has no large display copy; the full original must not stand in for it.
+  it('never sends a full-size original for a photo without a large copy', async () => {
+    const small = { id: 1, url: 'https://media.example/original-1.jpg', sizes: { card: { url: 'https://media.example/card-1.jpg' }, hero: { url: null } } }
+    find.mockResolvedValue({ docs: [{ id: 5, slug: 'smith', title: 'Smith', category: 'family', status: 'published', allowDownload: false, coverPhoto: small, photos: [{ photo: small }] }] })
+    const page: ReactNode = await GalleryPage({ params: Promise.resolve({ slug: 'smith' }), searchParams: Promise.resolve({}) })
+
+    expect(JSON.stringify(page, (key, value) => (key === 'default' ? undefined : value))).not.toContain('original-')
+  })
+
   it('gives every photo its own download, with or without a limit', async () => {
     expect(await open(null)).toContain('"downloads":{')
     expect(await open(5)).toContain('"downloads":{')
