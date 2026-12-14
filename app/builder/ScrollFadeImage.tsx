@@ -38,6 +38,7 @@ export function ScrollFadeImage({ src, alt, style }: { src: string; alt?: string
     // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={ref}
+      loading="lazy"
       src={src}
       alt={describe(src, alt)}
       style={{
