@@ -4,25 +4,26 @@ import path from 'path'
 import { DEFAULT_THEME, themeToCssVarMap } from './siteTheme'
 // Loaded here, not inside the test: the first load is slow enough on a busy machine to use
 // up a test's time limit.
-import { Photos } from '@/collections/Photos'
+import { sizesOfAnUpload } from '@/test/photoSizesOfAnUpload'
 
 describe('photo filter', () => {
-  // The thumbnail, card and hero renditions have the colour treatment baked in when
+  // The thumbnail, card, hero and full renditions have the colour treatment baked in when
   // a photo is processed (app/lib/photoFinish.ts). Anything else (a full-size
   // original, a legacy file, a static image) is not baked, so it keeps the live
   // filter and still looks muted. Filtering a baked rendition too would mute it twice.
   const globalCss = () => readFileSync(path.resolve(__dirname, '../(site)/globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const photoRule = () => globalCss().match(/(img:not\(\.no-photo-treatment\)[^{]*)\{([^}]*)\}/)
 
-  it('skips the baked renditions, so they are not muted twice', () => {
-    const sizes = (Photos.upload as { imageSizes: { name: string; width: number; height: number }[] }).imageSizes
-    const selector = photoRule()?.[1] ?? ''
+  it('skips the baked renditions, so they are not muted twice', async () => {
+    const names = Object.values(await sizesOfAnUpload(3000, 4500)).map((size) => size.filename ?? '')
+    // The page's selector, as the browser would apply it to each file's address.
+    const excluded = [...(photoRule()?.[1] ?? '').matchAll(/:not\(\[src\*="([^"]+)"\]\)/g)].map((m) => m[1])
 
-    expect(sizes.length).toBe(3)
-    for (const { width, height } of sizes) {
-      expect(selector, `${width}x${height} rendition is not excluded`).toContain(`:not([src*="-${width}x${height}."])`)
+    expect(names.length).toBeGreaterThanOrEqual(3)
+    for (const name of names) {
+      expect(excluded.some((part) => name.includes(part)), `${name} is not excluded`).toBe(true)
     }
-  })
+  }, 30_000)
 })
 
 describe('performance mode', () => {

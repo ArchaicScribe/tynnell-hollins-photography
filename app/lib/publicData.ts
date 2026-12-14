@@ -143,7 +143,7 @@ export async function getPortfolioPhotos(category: unknown) {
         alt: usableAlt(photo.alt),
         caption: photo.caption ?? null,
         imageUrl: photo.sizes?.card?.url ?? photo.url ?? null,
-        fullUrl: photo.sizes?.hero?.url ?? photo.url ?? null,
+        fullUrl: photo.sizes?.full?.url ?? photo.sizes?.hero?.url ?? photo.url ?? null,
       }
     })
 }
