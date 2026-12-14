@@ -206,6 +206,13 @@ const HERO_CSS = `
 .pk-hero-brand-rule{width:3rem !important;height:1px !important;align-self:center !important}
 .pk-hero-brand-tagline{text-align:center !important}
 }
+.pk-hero-portrait-photo{display:block;width:var(--pk-portrait);aspect-ratio:369/514;object-fit:cover;margin:0 auto}
+.pk-hero-portrait-labels{position:absolute;left:0;right:0;top:calc(100% - var(--pk-overhang) + 1.25rem);display:flex;justify-content:space-between}
+.pk-hero-portrait-labels>span{width:calc(50% - var(--pk-portrait) / 2);padding:0 1rem;box-sizing:border-box;text-align:center}
+@media (max-width:760px){
+.pk-hero-portrait-labels{position:static;justify-content:center;flex-direction:column;align-items:center;gap:.5rem;margin-top:1.25rem}
+.pk-hero-portrait-labels>span{width:auto}
+}
 `
 
 // Editorial bleed/offset for Split Image + Text (issue 5). The image runs off
@@ -548,6 +555,17 @@ const HERO_LAYOUT_OPTIONS: LayoutOption[] = [
         <div style={diagramBar({ left: 38, top: 16, width: 1, height: 15, opacity: 0.8 })} />
         <div style={diagramBar({ left: 42, top: 19, width: 16, height: 3, opacity: 0.6 })} />
         <div style={diagramBar({ left: 42, top: 25, width: 12, height: 3, opacity: 0.6 })} />
+      </>
+    ),
+  },
+  {
+    value: 'portrait',
+    label: 'Title over portrait',
+    preview: (
+      <>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '68%', background: '#2a2a2a' }} />
+        <div style={diagramBar({ left: '50%', top: 14, width: 16, height: 22, transform: 'translateX(-50%)' })} />
+        <div style={diagramBar({ left: '50%', top: 8, width: 30, height: 4, opacity: 0.6, transform: 'translateX(-50%)' })} />
       </>
     ),
   },
@@ -966,6 +984,8 @@ export const config: Config = {
         heading: { type: 'text', label: 'Heading' },
         subheading: { type: 'textarea', label: 'Subheading' },
         imageUrl: imageField('Background image'),
+        // Portrait layout only: imageUrl is the photo in front, this is the darkened one behind it.
+        bandImageUrl: imageField('Photo behind the portrait (Title over portrait, optional)'),
         height: {
           type: 'select',
           label: 'Height',
@@ -1011,6 +1031,7 @@ export const config: Config = {
         heading: 'Refined. Editorial. Artful. Lasting.',
         subheading: 'Photos that feel like your favorite memory.',
         imageUrl: '',
+        bandImageUrl: '',
         height: '60vh',
         backgroundBehavior: 'scroll',
         photoMovement: 'gentle',
@@ -1022,7 +1043,7 @@ export const config: Config = {
         scrollOverlap: false,
         ...responsiveDefaults,
       },
-      render: ({ layout, wordmark, wordmarkImageUrl, eyebrow, heading, subheading, imageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, scrollOverlap, hideOnMobile, hideOnDesktop, navHero }: any) => {
+      render: ({ layout, wordmark, wordmarkImageUrl, eyebrow, heading, subheading, imageUrl, bandImageUrl, height, backgroundBehavior, photoMovement, align, buttonText, buttonHref, cornerLeft, cornerRight, scrollOverlap, hideOnMobile, hideOnDesktop, navHero }: any) => {
         const cls = visClass(hideOnMobile, hideOnDesktop)
         const pin = scrollOverlap ? '' : undefined
         const pinStyle: React.CSSProperties = scrollOverlap ? { position: 'sticky', top: 0 } : {}
@@ -1052,6 +1073,43 @@ export const config: Config = {
             <section className={pinClass(scrollOverlap, cls)} data-pin={pin} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', ...pinStyle }}>
               {pinOffset}
               {imageLeft ? <>{img}{txt}</> : <>{txt}{img}</>}
+            </section>
+          )
+        }
+
+        // Title over portrait, the reference's inner-page opening: a darkened photo band, the
+        // title across the top of a centred portrait that hangs below it, a label either side.
+        // Height does not apply: the photo in front sets it.
+        if (layout === 'portrait') {
+          const band = bandImageUrl || imageUrl
+          const overhang = imageUrl ? 'clamp(3rem,10.6vw,8.5rem)' : '0px'
+          const sideLabel: React.CSSProperties = { ...eyebrowStyle, margin: 0, color: C.detail }
+          return (
+            <section className={pinClass(scrollOverlap, cls)} data-nav-hero={navHero && band ? '' : undefined} data-pin={pin} style={{ position: 'relative', paddingBottom: 'clamp(2rem,4vw,3.5rem)', textAlign: 'center', '--pk-portrait': 'clamp(220px,29vw,370px)', '--pk-overhang': overhang, ...pinStyle } as React.CSSProperties}>
+              {pinOffset}
+              <div style={{ position: 'relative', paddingTop: HERO_NAV_ROOM }}>
+                <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 'var(--pk-overhang)', overflow: 'hidden', background: 'linear-gradient(135deg,#1a1a1a,#0c0c0c)' }}>
+                  {band && (
+                    <ParallaxLayer level={photoMovement}>
+                      <PageImage decorative src={band} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </ParallaxLayer>
+                  )}
+                  <div style={{ position: 'absolute', inset: 0, ...scrimStyle(0.7) }} />
+                </div>
+                {heading?.trim() && <h1 style={{ ...headingStyle('clamp(2.75rem,6.25vw,5rem)'), position: 'relative', zIndex: 1, color: HERO_TEXT, lineHeight: 1, maxWidth: '12ch', margin: '0 auto -0.4em', padding: '0 1rem' }}>{heading}</h1>}
+                <div style={{ position: 'relative', minHeight: imageUrl ? undefined : '6rem' }}>
+                  {imageUrl && <PageImage className="pk-hero-portrait-photo" src={imageUrl} alt="" />}
+                </div>
+                {(cornerLeft || cornerRight) && (
+                  <div className="pk-hero-portrait-labels">
+                    <span style={sideLabel}>{cornerLeft}</span>
+                    <span style={sideLabel}>{cornerRight}</span>
+                  </div>
+                )}
+              </div>
+              {eyebrow && <p style={{ ...eyebrowStyle, marginTop: '2rem' }}>{eyebrow}</p>}
+              {subheading && <p style={{ margin: '1.5rem auto 0', maxWidth: '50ch', padding: '0 1rem', color: C.body, fontStyle: 'italic' }}>{subheading}</p>}
+              {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
             </section>
           )
         }
@@ -1393,15 +1451,28 @@ export const config: Config = {
             { label: 'Pull quote', value: 'quote' },
           ],
         },
+        // A whole paragraph in display type is hard to read; "Reading size" sets it like body text.
+        textSize: {
+          type: 'radio' as const,
+          label: 'Text size (Text style)',
+          options: [
+            { label: 'Large', value: 'large' },
+            { label: 'Reading size', value: 'reading' },
+          ],
+        },
         align: alignField,
         hideUntilFilled: hideUntilFilledField,
         ...styleFields,
         ...responsiveFields,
       },
-      defaultProps: { lead: '', text: '', closing: '', style: 'text', align: 'center', hideUntilFilled: true, ...styleDefaults, ...responsiveDefaults },
-      render: ({ lead, text, closing, style, align, hideUntilFilled, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => {
+      defaultProps: { lead: '', text: '', closing: '', style: 'text', textSize: 'large', align: 'center', hideUntilFilled: true, ...styleDefaults, ...responsiveDefaults },
+      render: ({ lead, text, closing, style, textSize, align, hideUntilFilled, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop, puck }: any) => {
         const centered = align === 'center'
         const line: React.CSSProperties = { ...headingStyle('clamp(1.75rem, 3.4vw, 3rem)'), lineHeight: 1.2, margin: '0 0 1rem', whiteSpace: 'pre-wrap' }
+        const reading = style !== 'quote' && textSize === 'reading'
+        const paragraph: React.CSSProperties = reading
+          ? { fontFamily: BODY_FONT, color: C.body, fontSize: '1.05rem', lineHeight: 1.85, maxWidth: '34em', margin: centered ? '0 auto 1.5rem' : '0 0 1.5rem', whiteSpace: 'pre-wrap' }
+          : line
         return (
           <GateEmpty hide={hideUntilFilled} empty={statementIsEmpty({ lead, text, closing })} editing={puck?.isEditing} label="statement">
             <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
@@ -1409,8 +1480,8 @@ export const config: Config = {
                 {lead && <p style={line}><strong style={{ fontWeight: 600 }}>{lead}</strong></p>}
                 {text && (style === 'quote'
                   ? <blockquote style={{ ...line, margin: '0 0 1rem', fontFamily: 'var(--font-script-role, var(--font-heading))', fontSize: 'clamp(2rem, 4.4vw, 3.5rem)' }}>{text}</blockquote>
-                  : <p style={line}>{text}</p>)}
-                {closing && <p style={line}>{closing}</p>}
+                  : <p style={paragraph}>{text}</p>)}
+                {closing && <p style={reading ? { ...line, fontStyle: 'italic', fontSize: 'clamp(1.35rem, 2.2vw, 1.85rem)' } : line}>{closing}</p>}
               </div>
             </Section>
           </GateEmpty>
@@ -1873,15 +1944,19 @@ export const config: Config = {
     CTA: {
       label: 'Call to Action',
       fields: {
+        eyebrow: { type: 'text', label: 'Small label above the heading (optional)' },
         heading: { type: 'text', label: 'Heading' },
         subtext: { type: 'textarea', label: 'Subtext (optional)' },
         buttonText: { type: 'text', label: 'Button text' },
         buttonHref: { type: 'text', label: 'Button link' },
+        align: alignField,
         hideUntilFilled: hideUntilFilledField,
         ...styleFields,
         ...responsiveFields,
       },
       defaultProps: {
+        eyebrow: '',
+        align: 'center',
         heading: 'Ready to create something beautiful?',
         subtext: '',
         buttonText: 'Book a Session',
@@ -1891,12 +1966,14 @@ export const config: Config = {
         hideUntilFilled: false,
         ...responsiveDefaults,
       },
-      render: ({ heading, subtext, buttonText, buttonHref, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
+      render: ({ eyebrow, align, heading, subtext, buttonText, buttonHref, hideUntilFilled, puck, background, backgroundImage, backgroundFade, scrollFadeIn, scrollOverlap, photoMovement, textFadeUp, spacing, hideOnMobile, hideOnDesktop }: any) => (
         <GateEmpty hide={hideUntilFilled} empty={ctaIsEmpty({ heading })} editing={puck?.isEditing} label="call to action">
         <Section background={background} backgroundImage={backgroundImage} backgroundFade={backgroundFade} scrollFadeIn={scrollFadeIn} scrollOverlap={scrollOverlap} photoMovement={photoMovement} textFadeUp={textFadeUp} spacing={spacing} className={visClass(hideOnMobile, hideOnDesktop)}>
-          <div style={{ textAlign: 'center' }}>
-            {heading?.trim() && <h2 style={headingStyle()}>{heading}</h2>}
-            {subtext && <p style={{ marginTop: '0.85rem', color: C.detail, maxWidth: '60ch', margin: '0.85rem auto 0' }}>{subtext}</p>}
+          {/* Pages saved before the alignment field existed have no value: they stay centred. */}
+          <div style={align === 'left' ? { textAlign: 'left', maxWidth: '1000px', margin: '0 auto' } : { textAlign: 'center' }}>
+            {eyebrow && <p style={{ ...eyebrowStyle, color: C.detail }}>{eyebrow}</p>}
+            {heading?.trim() && <h2 style={align === 'left' ? { ...headingStyle(), maxWidth: '18ch' } : headingStyle()}>{heading}</h2>}
+            {subtext && <p style={{ color: C.detail, maxWidth: '60ch', margin: align === 'left' ? '0.85rem 0 0' : '0.85rem auto 0' }}>{subtext}</p>}
             {buttonText && <a href={buttonHref || '#'} {...btnProps()}>{buttonText}</a>}
           </div>
         </Section>

@@ -34,6 +34,7 @@ export const BUTTON_OPTIONS: { label: string; value: SiteTheme['buttonStyle'] }[
   { label: 'Sharp', value: 'sharp' },
   { label: 'Rounded', value: 'rounded' },
   { label: 'Pill', value: 'pill' },
+  { label: 'Rounded, one square corner', value: 'leaf' },
 ]
 export const GRAIN_OPTIONS: { label: string; value: SiteTheme['paperGrain'] }[] = [
   { label: 'None', value: 'none' },
