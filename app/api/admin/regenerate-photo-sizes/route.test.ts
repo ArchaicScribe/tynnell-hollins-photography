@@ -131,6 +131,7 @@ describe('POST /api/admin/regenerate-photo-sizes', () => {
       filename: 'DSC07442-1.JPG',
       mimeType: 'image/jpeg',
       finishSignature,
+      sizes: { full: { filename: 'DSC07442-1-1707x2560-uncropped.jpg' } },
     })
 
     it('skips a photo already finished with the current settings, without downloading or rebuilding it', async () => {
@@ -142,6 +143,16 @@ describe('POST /api/admin/regenerate-photo-sizes', () => {
       expect(await res.json()).toEqual({ ok: true, id: 7, skipped: true })
       expect(updateMock).not.toHaveBeenCalled()
       expect(fetch).not.toHaveBeenCalled()
+    })
+
+    // So that one press of "Apply to all photos" gives every older photo its full-screen copy.
+    it('rebuilds a photo that has no full-screen copy yet, even at the current look', async () => {
+      findByIDMock.mockResolvedValue({ ...photo('sat=0.65;sharp=none;wm=none'), sizes: { full: { filename: null } } })
+
+      const res = await POST(request({ id: 7, onlyIfStale: true }))
+
+      expect((await res.json()).skipped).toBeUndefined()
+      expect(updateMock).toHaveBeenCalledTimes(1)
     })
 
     // A photo uploaded before the signature existed has none: it has to be rebuilt.

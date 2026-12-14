@@ -1,7 +1,7 @@
 import type { CollectionAfterOperationHook, CollectionBeforeChangeHook } from 'payload'
 import type { Photo } from '@/payload-types'
 
-// Payload rebuilds a photo's three web sizes (thumbnail, card, hero) from the original
+// Payload rebuilds a photo's web sizes (thumbnail, card, hero, full) from the original
 // whenever a file goes in: a new upload, the regenerate route, and a crop or focal
 // point edit in the admin. The rebuilt files come out at natural colour, unsharpened
 // and unwatermarked, so they have to be finished afterwards (colour treatment,

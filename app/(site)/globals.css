@@ -78,7 +78,7 @@ body::before {
 }
 
 /* ── Photo color treatment ────────────────────────────────── */
-/* Rising Roots runs its photography desaturated. The thumbnail, card and hero
+/* Rising Roots runs its photography desaturated. The thumbnail, card, hero and full
    renditions have the treatment baked in when a photo is processed (see
    app/lib/photoFinish.ts), because a CSS filter on a large photo is GPU work on
    every frame while scrolling. Anything else (a full-size original, a legacy file, a
@@ -90,7 +90,7 @@ body::before {
    applied to inline SVG (social icons, the logo mark) which should keep their
    own color, and skipped for anything opting out with .no-photo-treatment. */
 
-img:not(.no-photo-treatment):not([src*="-400x300."]):not([src*="-1200x900."]):not([src*="-2560x1440."]) {
+img:not(.no-photo-treatment):not([src*="-400x300."]):not([src*="-1200x900."]):not([src*="-2560x1440."]):not([src*="-uncropped."]) {
   /* --photo-filter is "none" at natural colour and "saturate(x)" otherwise (see
      themeToCssVarMap). */
   filter: var(--photo-filter, none);

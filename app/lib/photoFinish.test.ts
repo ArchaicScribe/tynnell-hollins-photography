@@ -78,6 +78,7 @@ describe("finishing a photo's stored sizes", () => {
     thumbnail: { filename: 'a-400x300.jpg', mimeType: 'image/jpeg' },
     card: { filename: 'a-1200x900.jpg', mimeType: 'image/jpeg' },
     hero: { filename: 'a-2560x1440.jpg', mimeType: 'image/jpeg' },
+    full: { filename: 'a-400x200-uncropped.jpg', mimeType: 'image/jpeg' },
   }
   const uploads = new Map<string, Buffer>()
   const downloads: string[] = []
@@ -116,7 +117,7 @@ describe("finishing a photo's stored sizes", () => {
 
     expect(await run()).toBe(finishSignature(design(all)))
 
-    const names = ['a-400x300.jpg', 'a-1200x900.jpg', 'a-2560x1440.jpg']
+    const names = ['a-400x300.jpg', 'a-1200x900.jpg', 'a-2560x1440.jpg', 'a-400x200-uncropped.jpg']
     expect(downloads).toEqual(names)
     expect([...uploads.keys()]).toEqual(names)
     for (const name of names) {
@@ -139,7 +140,7 @@ describe("finishing a photo's stored sizes", () => {
 
     expect(await run()).toBeNull()
 
-    expect([...uploads.keys()]).toEqual(['a-1200x900.jpg', 'a-2560x1440.jpg'])
+    expect([...uploads.keys()]).toEqual(['a-1200x900.jpg', 'a-2560x1440.jpg', 'a-400x200-uncropped.jpg'])
   })
 
   it.each([
@@ -151,7 +152,7 @@ describe("finishing a photo's stored sizes", () => {
 
     expect(await run()).toBeNull()
 
-    expect(uploads.size).toBe(3)
+    expect(uploads.size).toBe(Object.keys(sizes).length)
     expect(spread(await pixel(uploads.get('a-1200x900.jpg')!, 20, 20))).toBeLessThanOrEqual(3)
   })
 
@@ -193,7 +194,7 @@ describe("finishing a photo's stored sizes", () => {
 
       expect(await withMain()).toBeNull()
 
-      expect([...uploads.keys()]).toEqual(['a-400x300.jpg', 'a-1200x900.jpg', 'a-2560x1440.jpg'])
+      expect([...uploads.keys()]).toEqual(['a-400x300.jpg', 'a-1200x900.jpg', 'a-2560x1440.jpg', 'a-400x200-uncropped.jpg'])
     })
   })
 

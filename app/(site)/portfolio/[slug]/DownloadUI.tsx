@@ -3,8 +3,8 @@ import type { DownloadLimit } from './useDownloadLimit'
 import favStyles from './favorites.module.css'
 import styles from './downloads.module.css'
 
-// The pieces of the download limit (TYN-11) drawn on the gallery page: the button on each photo
-// and the count above the grid. They share the look of the favorite heart and its bar.
+// The pieces of photo downloads (TYN-11) drawn on the gallery page: the button on each photo and,
+// where there is a limit, the count above the grid. They share the look of the favorite heart and its bar.
 
 type ButtonProps = {
   downloads: DownloadLimit
@@ -46,7 +46,7 @@ function AskForMore({ email }: { email: string }) {
 // The full-screen view covers the bar above the grid, so it says these things itself.
 export function LightboxDownloadNote({ downloads, photoId }: { downloads: DownloadLimit; photoId: number }) {
   const blocked = !downloads.canSave(photoId)
-  if (!downloads.error && downloads.saving === null && !blocked) return null
+  if (!downloads.error && downloads.saving === null && !blocked && !downloads.refused) return null
   return (
     <div className={styles.note} onClick={e => e.stopPropagation()}>
       {downloads.error ? (
@@ -54,8 +54,24 @@ export function LightboxDownloadNote({ downloads, photoId }: { downloads: Downlo
       ) : downloads.saving !== null ? (
         <p role="status">Downloading...</p>
       ) : (
-        <p>You have used your {downloads.limit} downloads. <AskForMore email={downloads.studioEmail} /></p>
+        <p>You have used your {downloads.limit} {downloads.limit === 1 ? 'download' : 'downloads'}. <AskForMore email={downloads.studioEmail} /></p>
       )}
+    </div>
+  )
+}
+
+// A download turned down or gone wrong, said where the client is: the bar above the grid may be
+// far off screen.
+export function DownloadNotice({ downloads }: { downloads: DownloadLimit }) {
+  if (!downloads.error && !downloads.refused) return null
+  return (
+    <div className={styles.notice}>
+      <p role="alert">
+        {downloads.error || (
+          <>You have used your {downloads.limit} {downloads.limit === 1 ? 'download' : 'downloads'}. <AskForMore email={downloads.studioEmail} /></>
+        )}
+      </p>
+      <button type="button" className={styles.close} onClick={downloads.dismiss}>Close</button>
     </div>
   )
 }
@@ -63,7 +79,7 @@ export function LightboxDownloadNote({ downloads, photoId }: { downloads: Downlo
 export function DownloadsBar({ downloads }: { downloads: DownloadLimit }) {
   return (
     <div className={favStyles.bar}>
-      <p className={favStyles.count} role="status">{downloads.count} of {downloads.limit} downloads used</p>
+      {downloads.limit !== null && <p className={favStyles.count} role="status">{downloads.count} of {downloads.limit} downloads used</p>}
       <p className={favStyles.hint}>
         {downloads.saving !== null ? (
           'Downloading...'
@@ -75,7 +91,6 @@ export function DownloadsBar({ downloads }: { downloads: DownloadLimit }) {
           'Use the arrow on a photo to download it.'
         )}
       </p>
-      {downloads.error && <p className={favStyles.error} role="alert">{downloads.error}</p>}
     </div>
   )
 }

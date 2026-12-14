@@ -91,6 +91,18 @@ export const Photos: CollectionConfig = {
         position: 'centre',
         formatOptions: { format: 'jpeg', options: { quality: 88 } },
       },
+      {
+        // For the full-screen view (TYN-361). The sizes above are cut to a fixed shape; this
+        // one keeps the photo's own, and a small photo is not enlarged. The name ends the
+        // same way for every shape, which is how globals.css knows it is already treated.
+        name: 'full',
+        width: 2560,
+        height: 2560,
+        fit: 'inside',
+        withoutEnlargement: true,
+        generateImageName: ({ originalName, width, height, extension }) => `${originalName}-${width}x${height}-uncropped.${extension}`,
+        formatOptions: { format: 'jpeg', options: { quality: 88 } },
+      },
     ],
     // TYN-11: the formats the upload route accepts. Anything else (TIFF, say)
     // gets no display copy and would be published at full resolution.

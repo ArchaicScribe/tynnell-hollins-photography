@@ -273,6 +273,7 @@ export const SiteDesign: GlobalConfig = {
         { label: 'Sharp', value: 'sharp' },
         { label: 'Rounded', value: 'rounded' },
         { label: 'Pill', value: 'pill' },
+        { label: 'Rounded, one square corner', value: 'leaf' },
       ],
     },
     {

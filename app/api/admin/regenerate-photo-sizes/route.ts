@@ -24,7 +24,8 @@ export const maxDuration = 60
 // With onlyIfStale the photo is left alone when it is already marked as finished with the
 // current site design (Photo.finishSignature, see collections/photoSizePipeline.ts). That
 // is what lets "Apply to all photos" resume an interrupted run and do nothing when
-// nothing has changed. Without the flag it always rebuilds.
+// nothing has changed. A photo made before the full-screen copy existed is rebuilt all the
+// same. Without the flag it always rebuilds.
 
 async function fetchBuffer(url: string): Promise<Buffer> {
   const res = await fetch(url)
@@ -59,7 +60,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Photo not found or has no url' }, { status: 404 })
     }
 
-    if (onlyIfStale && photo.finishSignature && photo.finishSignature === (await currentFinishSignature())) {
+    const current = onlyIfStale && photo.sizes?.full?.filename && photo.finishSignature
+    if (current && current === (await currentFinishSignature())) {
       return NextResponse.json({ ok: true, id, skipped: true })
     }
 

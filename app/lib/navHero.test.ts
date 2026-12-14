@@ -17,6 +17,10 @@ describe('markNavHero', () => {
     expect(flagged(doc({ type, props: photo }))).toEqual([true])
   })
 
+  it('flags a portrait opening that has only the photo behind it', () => {
+    expect(flagged(doc({ type: 'Hero', props: { layout: 'portrait', imageUrl: '', bandImageUrl: '/b.jpg' } }))).toEqual([true])
+  })
+
   it('flags nothing otherwise', () => {
     const cases: [string, Data][] = [
       ['not first', doc({ type: 'SectionHeading', props: {} }, { type: 'FullWidthImage', props: photo })],

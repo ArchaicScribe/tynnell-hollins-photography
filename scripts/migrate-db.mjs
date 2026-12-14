@@ -1273,6 +1273,12 @@ async function run() {
     `)
     console.log('✓ gallery download limit ready')
 
+    // ------------------------------------------------------------------
+    // Migration 20261214_160000: the 'leaf' button shape (TYN-359).
+    // ------------------------------------------------------------------
+    await client.query(`ALTER TYPE "enum_site_design_button_style" ADD VALUE IF NOT EXISTS 'leaf'`)
+    console.log('✓ leaf button shape ready')
+
     // Payload 3.90 added a column to each of two existing tables, and Payload
     // selects every column of a collection, so a database without them fails
     // every users and photos query. Both are nullable and need no backfill.
@@ -1354,6 +1360,26 @@ async function run() {
       ALTER TABLE "site_config" ADD COLUMN IF NOT EXISTS "share_image_url" varchar
     `)
     console.log('✓ site_config.share_image_url ready')
+
+    // ------------------------------------------------------------------
+    // Migration 20261214_180000: the "full" photo size (TYN-361), a copy in
+    // the photo's own shape for the full-screen view. The other sizes are
+    // cut to a fixed shape. Empty until a photo's sizes are next rebuilt.
+    // ------------------------------------------------------------------
+    await client.query(`
+      ALTER TABLE "photos"
+        ADD COLUMN IF NOT EXISTS "sizes_full_url" varchar,
+        ADD COLUMN IF NOT EXISTS "sizes_full_width" numeric,
+        ADD COLUMN IF NOT EXISTS "sizes_full_height" numeric,
+        ADD COLUMN IF NOT EXISTS "sizes_full_mime_type" varchar,
+        ADD COLUMN IF NOT EXISTS "sizes_full_filesize" numeric,
+        ADD COLUMN IF NOT EXISTS "sizes_full_filename" varchar
+    `)
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "photos_sizes_full_sizes_full_filename_idx"
+        ON "photos" USING btree ("sizes_full_filename")
+    `)
+    console.log('✓ photos full size columns ready')
   } finally {
     client.release()
     await pool.end()

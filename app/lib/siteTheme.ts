@@ -53,7 +53,7 @@ export interface SiteTheme {
   paperGrain: PaperGrain
   photoTreatment: PhotoTreatment
   spacingScale: 'compact' | 'normal' | 'spacious'
-  buttonStyle: 'sharp' | 'rounded' | 'pill'
+  buttonStyle: 'sharp' | 'rounded' | 'pill' | 'leaf'
   animationsEnabled: boolean
   performanceMode: boolean
   // Band sections (olive, deep olive) fade into their neighbours at the top and bottom
@@ -164,6 +164,8 @@ const BTN_RADIUS: Record<SiteTheme['buttonStyle'], string> = {
   sharp: '2px',
   rounded: '8px',
   pill: '999px',
+  // Rising Roots: rounded on three corners, the bottom-left one square.
+  leaf: '23px 23px 23px 0',
 }
 
 // Variables themeToCssVarMap only writes while they have a value. The live

@@ -5,7 +5,7 @@ import { photoSaturation, type SiteTheme } from './siteTheme'
 import { streamToBuffer } from './r2Stream'
 import { isStoredFileUrl } from './r2'
 
-// Finishes a photo's web renditions (thumbnail, card, hero) after Payload has
+// Finishes a photo's web renditions (thumbnail, card, hero, full) after Payload has
 // generated and stored them: colour treatment, then sharpening, then the watermark.
 // Each rendition is downloaded once, all three steps run in memory, and it is encoded
 // once, at the quality Payload generated that size with, and uploaded in place at the
@@ -43,7 +43,7 @@ export type FinishPlan = {
 }
 
 // The JPEG qualities collections/Photos.ts generates each size at.
-const SLOT_QUALITY: Record<'thumbnail' | 'card' | 'hero', number> = { thumbnail: 80, card: 85, hero: 88 }
+const SLOT_QUALITY: Record<'thumbnail' | 'card' | 'hero' | 'full', number> = { thumbnail: 80, card: 85, hero: 88, full: 88 }
 
 // The quality privateOriginals.displayCopy encodes the display copy at.
 const DISPLAY_COPY_JPEG_QUALITY = 92
@@ -217,7 +217,7 @@ async function watermarkDisplayCopy(params: { s3: S3Client; bucket: string; wate
 export async function finishPhotoSizes(params: {
   s3: S3Client
   bucket: string
-  sizes: { thumbnail?: SizeSlot; card?: SizeSlot; hero?: SizeSlot } | null | undefined
+  sizes: { thumbnail?: SizeSlot; card?: SizeSlot; hero?: SizeSlot; full?: SizeSlot } | null | undefined
   /** TYN-11: the photo's own public file, a display-size copy. Only the watermark is applied to it. */
   main?: SizeSlot
   /** For log lines only. */
@@ -232,10 +232,11 @@ export async function finishPhotoSizes(params: {
   const watermarkWanted = Boolean(theme.watermarkEnabled && theme.watermarkUrl)
   if (isNoop(plan)) return watermarkWanted ? null : signature // wanted but not fetched, or nothing to do
 
-  const slots: ['thumbnail' | 'card' | 'hero', SizeSlot][] = [
+  const slots: [keyof typeof SLOT_QUALITY, SizeSlot][] = [
     ['thumbnail', sizes?.thumbnail],
     ['card', sizes?.card],
     ['hero', sizes?.hero],
+    ['full', sizes?.full],
   ]
   const start = Date.now()
   let complete = watermarkWanted ? plan.watermark !== null : true

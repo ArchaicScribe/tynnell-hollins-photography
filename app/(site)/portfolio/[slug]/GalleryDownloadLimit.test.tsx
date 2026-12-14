@@ -34,6 +34,19 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('a gallery with downloads and no limit', () => {
+  it('lets a client save a single photo, with nothing to count', async () => {
+    const user = userEvent.setup()
+    render(<GalleryViewer photos={photos} taped={false} downloads={{ slug: 'smith', limit: null, used: [], studioEmail: '', filenames: { 2: 'b.jpg' } }} />)
+
+    await user.click(button(2))
+
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled())
+    expect(asked()).toEqual(['/api/photos/2/download?gallery=smith'])
+    expect(screen.queryByText(/downloads used/i)).not.toBeInTheDocument()
+  })
+})
+
 describe('a gallery with a download limit', () => {
   it('counts a download, and after the last one points the client to the studio', async () => {
     const user = userEvent.setup()
@@ -67,6 +80,44 @@ describe('a gallery with a download limit', () => {
 
     await screen.findByText('2 of 2 downloads used')
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled()
+  })
+
+  // The server has counted it by then, so the page must too, and trying it again is free.
+  it('lets a download that broke off part way be tried again, even when it was the last one', async () => {
+    const user = userEvent.setup()
+    const broken = new ReadableStream({ start: controller => controller.error(new Error('connection lost')) })
+    fetchMock.mockResolvedValueOnce(new Response(broken))
+    open([1])
+
+    await user.click(button(2))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be downloaded/i)
+    expect(screen.getByText('2 of 2 downloads used')).toBeInTheDocument()
+    await user.click(button(2))
+
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1))
+  })
+
+  // This page cannot know which photos the other device saved, so it asks the server.
+  it('still asks for another photo after hearing that none are left', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockResolvedValueOnce(new Response('Download limit reached', { status: 403 }))
+    open([])
+
+    await user.click(button(1))
+    await screen.findByText('2 of 2 downloads used')
+    await user.click(button(2))
+
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled())
+  })
+
+  // The count above the grid may be far off screen.
+  it('says why when a photo can no longer be downloaded is tapped', async () => {
+    const user = userEvent.setup()
+    open([1, 2])
+
+    await user.click(button(3))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/used your 2 downloads/i)
   })
 
   it('does not count a download that failed', async () => {

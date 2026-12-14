@@ -261,6 +261,14 @@ export interface Photo {
       filesize?: number | null;
       filename?: string | null;
     };
+    full?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
   };
 }
 /**
@@ -822,6 +830,16 @@ export interface PhotosSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
+        full?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
       };
 }
 /**
@@ -1249,7 +1267,7 @@ export interface SiteDesign {
   paperGrain?: ('none' | 'subtle' | 'medium' | 'strong') | null;
   photoTreatment?: ('color' | 'muted' | 'faded' | 'bw') | null;
   spacingScale?: ('compact' | 'normal' | 'spacious') | null;
-  buttonStyle?: ('sharp' | 'rounded' | 'pill') | null;
+  buttonStyle?: ('sharp' | 'rounded' | 'pill' | 'leaf') | null;
   animationsEnabled?: boolean | null;
   performanceMode?: boolean | null;
   softBandEdges?: boolean | null;
