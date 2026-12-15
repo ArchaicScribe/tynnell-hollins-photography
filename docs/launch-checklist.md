@@ -33,9 +33,11 @@ signed in or not (client gallery links still work, see CLAUDE.md).
      be read back from the dashboard.
    - Stripe: two-step sign-in is on for every login on the account, and Radar (fraud screening)
      is on, which is the default.
-   - One real deposit with a real card, then refund it in Stripe. Confirm Tynnell gets the
-     booking email and the payer gets the receipt, and that the thank-you page says
-     "Deposit Received."
+   - One real deposit with a real card, then refund it in Stripe. Booking is closed to the public
+     until launch ("Booking is not open yet."), so make it while signed in to the studio. Confirm
+     Tynnell gets the booking email and the payer gets the receipt, and that the thank-you page
+     says "Deposit Received."
+   - The reasoning behind each rule is in `docs/security.md`.
 
 ## Launch
 
@@ -49,6 +51,8 @@ signed in or not (client gallery links still work, see CLAUDE.md).
    - `/robots.txt` allows the site and blocks `/admin`, `/builder`, `/api/` and `/gallery-editor`.
    - The menu, footer and every link on the home page open a real page.
    - `/contact`: send one inquiry and confirm it arrives.
+   - `/book`: with `COMING_SOON` off the booking checkout opens to everyone. Start one as a
+     visitor, confirm it reaches Stripe's page with the right amount, then close it without paying.
 4. Open the address in a message to yourself and check the link preview picture and wording.
    Messaging apps remember a preview for a while, so check it before sharing widely.
 5. Search Console: add the site and submit `https://www.tynnellhollinsphotography.com/sitemap.xml`.
