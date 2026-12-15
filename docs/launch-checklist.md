@@ -6,6 +6,8 @@ signed in or not (client gallery links still work, see CLAUDE.md).
 
 ## Before launch
 
+Tracked in Linear: TYN-368 (Stripe), TYN-369 (email records), TYN-370 (database backup, not blocking), TYN-371 (final checks and lifting Coming Soon), TYN-372 (words, photos, a bookable service).
+
 1. **Real words and photos are in.** Pages with nothing on them hide themselves and drop out of
    the menu and the sitemap, so the site can open with few pages. Any text still starting
    `[Placeholder]` is hidden on the public pages, but check each page once as a visitor.
@@ -31,7 +33,7 @@ signed in or not (client gallery links still work, see CLAUDE.md).
    - Stripe > Developers > Webhooks: one endpoint for
      `https://www.tynnellhollinsphotography.com/api/webhooks/stripe` that listens to
      `checkout.session.completed` and `checkout.session.async_payment_succeeded` and nothing else.
-     Roll its signing secret once (Linear TYN-182) and set the new one as `STRIPE_WEBHOOK_SECRET`.
+     Roll its signing secret once (Linear TYN-368) and set the new one as `STRIPE_WEBHOOK_SECRET`.
    - Vercel: mark `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as **Sensitive** so they cannot
      be read back from the dashboard.
    - Stripe: two-step sign-in is on for every login on the account, and Radar (fraud screening)
