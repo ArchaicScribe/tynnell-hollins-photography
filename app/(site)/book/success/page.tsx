@@ -13,6 +13,10 @@ export const metadata: Metadata = {
 // What Stripe says about the checkout this visitor came back from. Anyone can type this
 // page's address, so nothing is called received until Stripe says it was paid.
 async function paymentState(sessionId: string): Promise<'paid' | 'confirming' | 'none'> {
+  // A real checkout id is "cs_live_" or "cs_test_" and some letters and numbers. Anything else is
+  // not asked about: Stripe's answer to a malformed id would read as "could not check" below, and
+  // each address typed here would spend a call from the allowance the booking checkout uses.
+  if (!/^cs_(live|test)_[A-Za-z0-9_]{1,200}$/.test(sessionId)) return 'none'
   try {
     const stripe = new Stripe(requireEnv('STRIPE_SECRET_KEY'))
     const session = await stripe.checkout.sessions.retrieve(sessionId)

@@ -40,6 +40,17 @@ describe('coming back from the booking checkout', () => {
     await expect(visit('cs_test_abandoned')).rejects.toThrow('sent to /book')
   })
 
+  it('does not ask Stripe about an address that cannot be a checkout, and never says confirming for it', async () => {
+    // Stripe answers a malformed id with an error that is not "not found", which would show a
+    // stranger "Confirming Your Payment", and every typed address would spend a call from the
+    // same allowance the booking checkout uses.
+    stripe.retrieve.mockRejectedValue(new Error('Invalid string'))
+    for (const junk of ['abc', 'cs_test_', 'cs_test_' + 'a'.repeat(500), 'cs_test_a b', '../../x']) {
+      await expect(visit(junk)).rejects.toThrow('sent to /book')
+    }
+    expect(stripe.retrieve).not.toHaveBeenCalled()
+  })
+
   it('does not call money received while it is still being confirmed', async () => {
     // A bank payment: the checkout is finished, the money is not in yet.
     stripe.retrieve.mockResolvedValue({ status: 'complete', payment_status: 'unpaid' })
