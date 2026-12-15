@@ -27,7 +27,9 @@ Looks, layout and motion are not covered by automated tests (see "Testing standa
 - Pinned and sticky sections still stick (nothing hides overflow on the whole page).
 - Headings are light, not bold, in the chosen fonts and never Times. The Birthstone script loads.
 - Words on photos are cream, not white, over a wash in the palette colour (not neutral black), painted once.
-- Olive and deep olive bands: words, buttons, cards and form errors can all be read on them.
+- Olive and deep olive bands: words, buttons, cards and form errors can all be read on them, and so can the small uppercase line above a heading (full cream, not faded).
+- Coming soon page: the labels and the "(optional)" hints read over the photo on a wide screen as well as a phone. The bright dress in the photo sits behind the Event Date hint, so check that one.
+- Small text over a photo is measured, not judged by eye: take a screenshot with the text made transparent, then compare each line's colour with the pixels behind it (4.5 to 1 for small text, 3 to 1 for large). Scroll the page first so fade-ups have appeared, or they read as hidden. Olive link text on the bone ground is about 4.2 to 1 by Tynnell's choice of green; do not darken it without asking.
 - Where a band meets another band or the footer there is no hard line and no light stripe.
 - Taped photos: both tape strips lie on top of the photo.
 - The booking page title is light on its dark photo.
