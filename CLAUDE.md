@@ -334,7 +334,7 @@ TYN-338 is the reference example: the taped/polaroid photo-frame mat and tape-st
 | `/blog/[slug]` | Full post with BlogPosting JSON-LD + "More from the Journal" related posts |
 | `/contact` | 9-field form wired to `/api/contact` |
 | `/book` | Stripe Checkout integration |
-| `/book/success`, `/book/cancel` | Post-payment pages |
+| `/book/success`, `/book/cancel` | Post-payment pages. Success asks Stripe about the `session_id`: only a paid checkout says "Deposit Received."; an unfinished or made-up id goes back to `/book`; unpaid or Stripe unreachable says "Confirming Your Payment." |
 | `/[...slug]` | Published builder pages (Puck), when the slug is not an explicit route |
 | `/builder`, `/builder/[slug]` | Visual page builder (auth-gated, admin only) |
 | `/sitemap.xml` | Auto-generated from Payload |
