@@ -44,6 +44,7 @@ import { LayoutVariantField, type LayoutOption } from './LayoutVariantField'
 import { GateEmpty, hideUntilFilledField } from './hideUntilFilled'
 import { BUSINESS_NAME } from '@/app/lib/constants'
 import { cssUrl } from '@/app/lib/cssUrl'
+import { blendBackground } from './blendSpacer'
 import { statementIsEmpty, pathChoiceIsEmpty, statsIsEmpty, splitIsEmpty, ctaIsEmpty, albumsIsEmpty, testimonialsIsEmpty, signupIsEmpty, packagesIsEmpty, stepsIsEmpty, columnsIsEmpty, faqIsEmpty, linesOf } from './emptyRules'
 
 // CSS-var-backed (TYN-314) so page-builder content follows the site-wide
@@ -666,6 +667,17 @@ const GALLERY_LAYOUT_OPTIONS: LayoutOption[] = [
       </div>
     ),
   },
+]
+
+// The colours a Spacer can blend between (see blendSpacer.ts): the ground of the page and the
+// section backgrounds above. All follow /design.
+const BLEND_OPTIONS = [
+  { label: 'None (plain space)', value: 'none' },
+  { label: 'Page background', value: 'var(--color-ground, #E4E2D8)' },
+  { label: 'Olive band', value: BAND_OLIVE },
+  { label: 'Deep olive band', value: BAND_DEEP },
+  { label: 'Accent', value: 'var(--color-bg-accent, #131313)' },
+  { label: 'Dark', value: 'var(--color-bg, #0C0C0C)' },
 ]
 
 // Per-section style controls (TYN-221), spread into each content block's fields.
@@ -3828,12 +3840,25 @@ export const config: Config = {
             { label: 'Medium', value: '4rem' },
             { label: 'Large', value: '7rem' },
             { label: 'Extra Large', value: '11rem' },
+            { label: 'Gradual (for a long, soft blend)', value: '16rem' },
           ],
         },
+        // A blend turns the space into a slow fade from the section above into the section below.
+        // Choose the colour of each (the Background of that block). Left on None it is plain
+        // space, so every page saved before this existed is unchanged.
+        blendFrom: { type: 'select', label: 'Blend from (the block above)', options: BLEND_OPTIONS },
+        blendTo: { type: 'select', label: 'Blend into (the block below)', options: BLEND_OPTIONS },
         ...responsiveFields,
       },
-      defaultProps: { size: '4rem', ...responsiveDefaults },
-      render: ({ size, hideOnMobile, hideOnDesktop }: any) => <div className={visClass(hideOnMobile, hideOnDesktop)} style={{ height: size }} aria-hidden="true" />,
+      defaultProps: { size: '4rem', blendFrom: 'none', blendTo: 'none', ...responsiveDefaults },
+      render: ({ size, blendFrom, blendTo, hideOnMobile, hideOnDesktop }: any) => {
+        const background = blendBackground(blendFrom, blendTo)
+        // A blend overlaps each neighbour by a pixel, so a fractional screen size never leaves a hairline.
+        const style: React.CSSProperties = background
+          ? { height: `calc(${size} + 2px)`, margin: '-1px 0', background }
+          : { height: size }
+        return <div className={visClass(hideOnMobile, hideOnDesktop)} style={style} aria-hidden="true" />
+      },
     },
   },
 }
