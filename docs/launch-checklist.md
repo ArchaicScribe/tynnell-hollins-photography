@@ -9,6 +9,9 @@ signed in or not (client gallery links still work, see CLAUDE.md).
 1. **Real words and photos are in.** Pages with nothing on them hide themselves and drop out of
    the menu and the sitemap, so the site can open with few pages. Any text still starting
    `[Placeholder]` is hidden on the public pages, but check each page once as a visitor.
+   The database has no Services yet, so `/book` offers no package (it shows an empty state that
+   points to the inquiry form). An admin sets each service's Booking Deposit; a service with no
+   deposit is not offered for booking.
 2. **Email records at Cloudflare.** Add a `_dmarc` TXT record (`v=DMARC1; p=none;`) and keep only
    the `resend._domainkey` key that Resend shows as the right one (Resend > Domains). Without
    them the inquiry emails are more likely to land in spam.
