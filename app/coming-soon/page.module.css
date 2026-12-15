@@ -171,6 +171,9 @@
   font-style: italic;
   letter-spacing: 0;
   text-transform: none;
+  /* On a wide screen the bride's dress in the photo sits behind the Event Date hint; the label grey
+     is only 3.8 to 1 against it, so the hint uses the lighter heading colour (5.8 to 1). */
+  color: var(--color-heading);
 }
 
 .input,
