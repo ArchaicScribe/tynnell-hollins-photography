@@ -75,6 +75,18 @@ Type Check" check to pass before a merge. The rules do not apply to the repo own
 are all in dev tooling (eslint's `glob` and `minimatch`, `esbuild`) except `uuid` inside the page
 editor, which has no fix without a breaking change and is only reachable when signed in.
 
+## Addresses
+
+The site is served at `www.tynnellhollinsphotography.com` (the apex redirects to it) and also at
+the project's own `tynnell-hollins-photography.vercel.app`, which Vercel adds on its own. Preview
+deployments (the other `*.vercel.app` addresses) are behind Vercel sign-in. The `vercel.app` alias
+is not redirected: Vercel's scheduled jobs may call the site through a `vercel.app` address, and
+canonical links, the sitemap and `robots.txt` all name the `www` address, so search engines
+consolidate on it. Form and checkout requests are only accepted from the two real addresses and a
+deployment's own address (`app/lib/cors.ts`), so the alias cannot submit them. A new address that
+needs to sign in to the studio must be added to `app/lib/siteOrigins.ts` and one that needs to
+submit forms or the checkout to `app/lib/cors.ts`.
+
 ## Sweep of 2026-12-15
 
 Checked, nothing exploitable found:
