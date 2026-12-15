@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache'
 import type { CollectionConfig } from 'payload'
+import { isAdmin } from '@/app/lib/access'
 
 // Runs after a save and after a delete.
 const revalidateService = () => {
@@ -105,6 +106,9 @@ export const Services: CollectionConfig = {
       name: 'depositAmount',
       type: 'number',
       label: 'Booking Deposit (USD)',
+      // The checkout charges this amount, so only an admin sets it. An editor can still
+      // change the words around it.
+      access: { create: isAdmin, update: isAdmin },
       admin: {
         description:
           'The deposit amount clients pay to secure their date, in dollars. For example, enter 500 for a $500 deposit. Leave blank to hide the booking button for this service.',
