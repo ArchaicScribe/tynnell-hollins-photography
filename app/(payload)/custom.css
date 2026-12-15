@@ -240,7 +240,7 @@ select,
   text-transform: uppercase;
 }
 
-/* ── Hide the API tab — not relevant to content editors ─────── */
+/* ── Hide the API tab - not relevant to content editors ─────── */
 
 /* Current Payload markup renders the API tab as a plain a.doc-tab with no
    wrapping list-item, so the old :has() selector (targeting a
@@ -541,7 +541,7 @@ tbody tr td,
 
 /* ── Roboto Mono stays for data/code contexts only ──────────── */
 
-/* Slug fields, URL fields, timestamps — mono reinforces "this is a key" */
+/* Slug fields, URL fields, timestamps - mono reinforces "this is a key" */
 input[name='slug'],
 input[name='url'],
 .cell--createdAt,

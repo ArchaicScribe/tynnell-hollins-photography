@@ -30,7 +30,7 @@
   pointer-events: none;
 }
 
-/* "B L O G" — bottom-right corner, same as Pixieset */
+/* "B L O G" - bottom-right corner, same as Pixieset */
 .blogLabel {
   position: absolute;
   bottom: 2rem;
