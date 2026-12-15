@@ -1243,6 +1243,18 @@ async function run() {
     console.log('✓ client favorites (galleries columns + favorite_lists) ready')
 
     // ------------------------------------------------------------------
+    // Migration 20261110_120000: photos.original_key (TYN-11). Where each
+    // photo's full-resolution original sits in the private
+    // R2_ORIGINALS_BUCKET. Null for photos uploaded before it existed, until
+    // the backfill route moves them.
+    // ------------------------------------------------------------------
+
+    await client.query(`
+      ALTER TABLE "photos" ADD COLUMN IF NOT EXISTS "original_key" varchar
+    `)
+    console.log('✓ photos.original_key column ready')
+
+    // ------------------------------------------------------------------
     // Migration 20261214_100000: download limit per gallery (TYN-11).
     // The limit on the gallery, and one row per photo downloaded from it.
     // gallery_downloads is not a Payload collection: it is only read and
