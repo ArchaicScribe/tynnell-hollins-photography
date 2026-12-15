@@ -102,7 +102,8 @@ function bandText(background?: string): React.CSSProperties {
     '--color-body': 'var(--band-cream)',
     // The page's error red is mixed from its dark text colour, unreadable on a band.
     '--color-error': 'var(--band-cream)',
-    '--color-detail': 'color-mix(in srgb, var(--band-cream) 92%, transparent)',
+    // Full cream: the small eyebrow lines use this, and a 92 percent mix measured 3.6 to 1 on olive.
+    '--color-detail': 'var(--band-cream)',
     '--color-btn-bg': 'var(--band-cream)',
     '--color-btn-text': 'var(--color-bg)',
     '--color-btn-hover': 'color-mix(in srgb, var(--band-cream) 85%, white)',
