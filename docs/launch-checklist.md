@@ -16,6 +16,26 @@ signed in or not (client gallery links still work, see CLAUDE.md).
    Tynnell's inbox, that the sender gets the reply, and that replying works.
 4. **A look on a real phone**, including "Download All" on a large client gallery.
 5. **Tynnell has signed in once** and saved something in the studio.
+6. **Payments are locked down at Stripe** (the code side is done and tested: the deposit is
+   checked against the saved service price, only an admin can change that price, the webhook
+   checks Stripe's signature, and card details never touch the site). What is left is in the
+   Stripe and Vercel dashboards:
+   - Stripe > Developers > API keys: replace the full secret key with a **restricted key** that
+     can only write Checkout Sessions and read PaymentIntents and Charges (the booking page
+     creates and checks sessions, and the studio revenue and recent orders views read payments;
+     the site uses nothing else), then put it in Vercel as `STRIPE_SECRET_KEY`. Open the studio
+     revenue page afterwards to confirm it still loads.
+   - Stripe > Developers > Webhooks: one endpoint for
+     `https://www.tynnellhollinsphotography.com/api/webhooks/stripe` that listens to
+     `checkout.session.completed` and `checkout.session.async_payment_succeeded` and nothing else.
+     Roll its signing secret once (Linear TYN-182) and set the new one as `STRIPE_WEBHOOK_SECRET`.
+   - Vercel: mark `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as **Sensitive** so they cannot
+     be read back from the dashboard.
+   - Stripe: two-step sign-in is on for every login on the account, and Radar (fraud screening)
+     is on, which is the default.
+   - One real deposit with a real card, then refund it in Stripe. Confirm Tynnell gets the
+     booking email and the payer gets the receipt, and that the thank-you page says
+     "Deposit Received."
 
 ## Launch
 
