@@ -65,6 +65,16 @@ refused requests, account changes, deletions, album password misses, rate limits
 refusals and cron refusals. Search Vercel runtime logs for `[security]`. Never pass passwords,
 tokens or visitors' email addresses to it. The Hobby plan keeps only about an hour of logs.
 
+## Repository
+
+The repo is public, so nothing secret may ever be committed (a scan of tracked files and history
+was clean, and GitHub secret scanning has no open alerts). Branch rules set 2026-12-15: `main`,
+`dev`, `qa` and `staging` refuse force pushes and deletion, and `main` also needs the "Lint and
+Type Check" check to pass before a merge. The rules do not apply to the repo owner as an admin
+(`enforce_admins` is off), so a real emergency fix can still go through. Dependabot's open alerts
+are all in dev tooling (eslint's `glob` and `minimatch`, `esbuild`) except `uuid` inside the page
+editor, which has no fix without a breaking change and is only reachable when signed in.
+
 ## Sweep of 2026-12-15
 
 Checked, nothing exploitable found:
@@ -80,6 +90,8 @@ Checked, nothing exploitable found:
   `Access-Control-Allow-Origin`.
 - The Stripe webhook answered 400 with no signature and with a bad one.
 - Secrets scan of tracked files and git history: clean (only fake database addresses in two tests).
+- Published advisories: none open for the versions in use (Next 16.4.6 is past the 16.4.5 fixes,
+  Payload 3.94.2 is past the 2026-12-04 fixes; stripe-node has none).
 - `npm audit --omit=dev`: 7 moderate (a tooling chain through `drizzle-kit`, and `uuid` through
   `@measured/puck`), none high.
 

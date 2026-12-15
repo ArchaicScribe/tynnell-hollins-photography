@@ -82,7 +82,7 @@ Dev server runs on **port 3000**. Secrets come from `op://Personal/Tynnell_Holli
 
 ## Branch strategy
 
-- **Permanent branches:** `main`, `staging`, `qa`, `dev` — never delete
+- **Permanent branches:** `main`, `staging`, `qa`, `dev` — never delete. GitHub refuses force pushes and deletion on all four, and `main` needs the "Lint and Type Check" check to pass (rules set 2026-12-15, see `docs/security.md`)
 - **Feature flow:** cut from `main` → merge to `dev` → `qa` → `staging` → `main`
 - **Hotfixes:** cut from `main` → back to `main` → backfill down
 - **Naming format:** `feature/NNNNNNN-TYN-XX-short-slug` (7-digit zero-padded counter)
