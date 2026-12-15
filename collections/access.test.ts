@@ -63,6 +63,19 @@ describe('an editor', () => {
     expect(ask(role.access?.update, editor, 2)).toBe(false)
   })
 
+  // The checkout charges whatever deposit is saved on the service, so changing it changes
+  // what every client is charged.
+  it('cannot change what a booking deposit costs, though an admin can', () => {
+    const deposit = (Services.fields as Field[]).find((f) => 'name' in f && f.name === 'depositAmount') as {
+      access?: { create?: unknown; update?: unknown }
+    }
+    const admin = { id: 1, role: 'admin' }
+    for (const operation of ['create', 'update'] as const) {
+      expect.soft(ask(deposit.access?.[operation], editor), `editor ${operation}`).toBe(false)
+      expect.soft(ask(deposit.access?.[operation], admin), `admin ${operation}`).toBe(true)
+    }
+  })
+
   it('sees and changes only their own account', () => {
     for (const operation of ['read', 'update'] as const) {
       expect.soft(ask(Users.access?.[operation], editor, 2), `own ${operation}`).toBe(true)
